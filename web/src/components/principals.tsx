@@ -55,17 +55,22 @@ import { useResource } from "@/lib/use-resource";
 function PrincipalForm({
   principal,
   providers,
+  maxDaily,
   onDone,
   onClose,
 }: {
   principal?: Principal;
   providers: string[];
+  maxDaily?: number;
   onDone: (result: { principal: Principal; token?: string }) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState(principal?.name ?? ""),
     [daily, setDaily] = useState(
-      String((principal?.daily_micros ?? 5000000) / 1e6),
+      String(
+        Math.min(principal?.daily_micros ?? 5000000, maxDaily ?? Infinity) /
+          1e6,
+      ),
     );
   const [selected, setSelected] = useState(principal?.allowed_providers ?? []),
     [all, setAll] = useState(!principal?.allowed_providers?.length);
@@ -79,6 +84,10 @@ function PrincipalForm({
         setError(null);
         if (!/^\d+(\.\d{1,6})?$/.test(daily) || Number(daily) <= 0) {
           setError("每日额度需要大于零，最多保留 6 位小数。");
+          return;
+        }
+        if (maxDaily && Number(daily) * 1e6 > maxDaily) {
+          setError(`每日额度不能超过服务总额度 ${money(maxDaily)}。`);
           return;
         }
         if (!all && !selected.length) {
@@ -142,7 +151,9 @@ function PrincipalForm({
             inputMode="decimal"
           />
           <p className="text-xs leading-5 text-zinc-400">
-            按 UTC 日计算，受服务总额度约束。预留费用也会占用额度。
+            按 UTC 日计算，
+            {maxDaily ? `不能超过服务总额度 ${money(maxDaily)}。` : "受服务总额度约束。"}
+            预留费用也会占用额度。
           </p>
         </div>
         <fieldset className="space-y-3">
@@ -212,11 +223,13 @@ export function PrincipalsPage({
   refresh,
   current,
   providers,
+  maxDaily,
   notify,
 }: {
   refresh: number;
   current: Principal;
   providers: string[];
+  maxDaily?: number;
   notify: (message: string) => void;
 }) {
   const resource = useResource<{ items?: Principal[] }>("/principals", refresh);
@@ -417,6 +430,7 @@ export function PrincipalsPage({
               key={editing === "new" ? "new" : editing.id}
               principal={editing === "new" ? undefined : editing}
               providers={providers}
+              maxDaily={maxDaily}
               onDone={complete}
               onClose={() => setEditing(null)}
             />

@@ -100,9 +100,62 @@ func normalizeUsage(a *core.Attempt) error {
 		u.UnsettledAttempts = 0
 		return nil
 	}
+	// A call that completed or was definitively rejected has no unknown outcome, so
+	// it must not hold a reservation forever. Providers that never report a price
+	// are charged at the declared per-call ceiling as an estimate; an explicit
+	// non-uncertain failure carries no charge. Only an uncertain outcome stays
+	// reserved until SettleStale reconciles it.
+	switch {
+	case a.Status == "succeeded":
+		u.EstimatedMicros = a.MaxMicros
+		u.ReservedMicros = 0
+		u.UnsettledAttempts = 0
+		return nil
+	case a.Status == "failed" && a.Error != nil && !a.Error.Uncertain:
+		*u = core.Usage{CostKnown: true}
+		return nil
+	}
 	u.ReservedMicros = a.MaxMicros
 	u.UnsettledAttempts = 1
 	return nil
+}
+
+// SettleStale reconciles attempts that kept a reservation after their run ended,
+// including rows written before completed calls were settled automatically. Each
+// is settled at its original worst-case ceiling, recorded as an estimate, so an
+// unknown outcome stops blocking the budget without being treated as free.
+func (s *Store) SettleStale(ctx context.Context, olderThan time.Duration) (int, error) {
+	cutoff := time.Now().Add(-olderThan).UnixNano()
+	rows, e := s.db.QueryContext(ctx, `SELECT a.id FROM attempts a JOIN runs r ON r.id=a.run_id WHERE a.reserved>0 AND a.status!='in_flight' AND r.status IN ('succeeded','partial','failed','cancelled') AND r.updated_at<?`, cutoff)
+	if e != nil {
+		return 0, e
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if e = rows.Scan(&id); e != nil {
+			rows.Close()
+			return 0, e
+		}
+		ids = append(ids, id)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return 0, e
+	}
+	n := 0
+	for _, id := range ids {
+		a, e := s.GetAttempt(ctx, id)
+		if e != nil {
+			return n, e
+		}
+		if e = s.SettleAttempt(ctx, id, core.Usage{EstimatedMicros: a.MaxMicros}); e != nil {
+			return n, e
+		}
+		n++
+	}
+	return n, nil
 }
 func (s *Store) EndAttempt(ctx context.Context, a core.Attempt) error {
 	tx, e := s.db.BeginTx(ctx, nil)

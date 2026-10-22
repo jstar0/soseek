@@ -117,7 +117,7 @@ func (s *Store) Submit(ctx context.Context, p core.Principal, key string, req co
 	if !errors.Is(e, sql.ErrNoRows) {
 		return empty, false, e
 	}
-	if budgetErr != nil || budget <= 0 || globalDailyMicros <= 0 || queueLimit <= 0 {
+	if budgetErr != nil || budget <= 0 || globalDailyMicros < 0 || queueLimit <= 0 {
 		return empty, false, core.E("invalid_request", "positive task, deployment and queue limits required")
 	}
 	var daily int64
@@ -153,7 +153,8 @@ func (s *Store) Submit(ctx context.Context, p core.Principal, key string, req co
 	if budget > daily-personal {
 		return empty, false, core.E("budget_exceeded", "principal daily budget would be exceeded")
 	}
-	if budget > globalDailyMicros-total {
+	// A zero deployment limit means no deployment-wide cap; per-identity budgets still apply.
+	if globalDailyMicros > 0 && budget > globalDailyMicros-total {
 		return empty, false, core.E("budget_exceeded", "deployment daily budget would be exceeded")
 	}
 	id, e := randomID("run_")

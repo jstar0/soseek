@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -202,9 +203,15 @@ func (s *Server) principalInput(w http.ResponseWriter, r *http.Request) (princip
 		return in, 0, err
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	if len(in.Name) == 0 || len(in.Name) > 100 || strings.ContainsAny(in.Name, "\n\r\x00") {
+		return in, 0, core.E("invalid_request", "name must be 1-100 bytes without line breaks")
+	}
 	m, err := core.ParseUSD(in.DailyUSD)
-	if err != nil || m <= 0 || m > s.cfg.Limits.DailyMicros || len(in.Name) == 0 || len(in.Name) > 100 || strings.ContainsAny(in.Name, "\n\r\x00") {
-		return in, 0, core.E("invalid_request", "name (1-100 bytes) and positive daily budget within deployment limit required")
+	if err != nil || m <= 0 {
+		return in, 0, core.E("invalid_request", "daily budget must be a positive USD amount")
+	}
+	if s.cfg.Limits.DailyMicros > 0 && m > s.cfg.Limits.DailyMicros {
+		return in, 0, core.E("invalid_request", fmt.Sprintf("daily budget exceeds the deployment limit of $%s", strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.6f", float64(s.cfg.Limits.DailyMicros)/1e6), "0"), ".")))
 	}
 	known := map[string]bool{}
 	for _, ch := range s.cfg.Channels {

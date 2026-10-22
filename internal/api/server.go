@@ -348,6 +348,11 @@ func (s *Server) Start(ctx context.Context) {
 			if e := s.db.Cleanup(ctx, s.cfg.Limits.RetentionDays); e != nil && ctx.Err() == nil {
 				log.Print("retention cleanup failed")
 			}
+			if n, e := s.db.SettleStale(ctx, time.Hour); e != nil && ctx.Err() == nil {
+				log.Print("stale reservation settlement failed")
+			} else if n > 0 {
+				log.Printf("settled %d stale reservations at their worst-case ceiling", n)
+			}
 			s.cleanArtifacts()
 			select {
 			case <-ctx.Done():

@@ -497,6 +497,7 @@ export default function App() {
               refresh={refresh}
               current={principal}
               providers={providers}
+              maxDaily={Number(overview.data?.limits?.daily_micros) || undefined}
               notify={notify}
             />
           )}

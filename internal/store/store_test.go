@@ -688,3 +688,54 @@ func TestIdempotentLookupIndependentOfNewPlan(t *testing.T) {
 	_, _, e = s.LookupIdempotent(ctx, p.ID, "stable-key", req)
 	requireCode(t, e, "idempotency_conflict")
 }
+
+func TestSucceededUnpricedAttemptDoesNotHoldReservation(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	p := person(t, s, "alice", 1000)
+	r := submit(t, s, p, "q", 200)
+	claim(t, s)
+	a, e := s.BeginAttempt(ctx, r.ID, core.Attempt{MaxMicros: 40})
+	if e != nil {
+		t.Fatal(e)
+	}
+	a.Status = "succeeded"
+	if e = s.EndAttempt(ctx, a); e != nil {
+		t.Fatal(e)
+	}
+	got, e := s.GetAttempt(ctx, a.ID)
+	if e != nil || got.Usage.ReservedMicros != 0 || got.Usage.EstimatedMicros != 40 || got.Usage.UnsettledAttempts != 0 {
+		t.Fatalf("succeeded attempt kept a reservation: %+v %v", got.Usage, e)
+	}
+}
+
+func TestSettleStaleReleasesUncertainReservation(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	p := person(t, s, "alice", 1000)
+	r := submit(t, s, p, "q", 200)
+	claim(t, s)
+	a, e := s.BeginAttempt(ctx, r.ID, core.Attempt{MaxMicros: 40})
+	if e != nil {
+		t.Fatal(e)
+	}
+	a.Status = "uncertain"
+	a.Error = &core.Error{Code: "upstream_timeout", Uncertain: true}
+	if e = s.EndAttempt(ctx, a); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.Finish(ctx, r.ID, core.Result{Status: "failed"}); e != nil {
+		t.Fatal(e)
+	}
+	if n, e := s.SettleStale(ctx, time.Hour); e != nil || n != 0 {
+		t.Fatalf("settled a fresh reservation: %d %v", n, e)
+	}
+	n, e := s.SettleStale(ctx, 0)
+	if e != nil || n != 1 {
+		t.Fatalf("stale settlement: %d %v", n, e)
+	}
+	u, e := s.Usage(ctx, p.ID)
+	if e != nil || u["reserved_micros"].(int64) != 0 || u["estimated_micros"].(int64) != 40 {
+		t.Fatalf("reservation not released at worst case: %v %v", u, e)
+	}
+}
