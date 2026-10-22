@@ -28,6 +28,8 @@ type Config struct {
 type Limits struct {
 	Workers          int   `json:"workers"`
 	Queue            int   `json:"queue"`
+	IdentityActive   int   `json:"identity_active,omitempty"`
+	QueueWaitSeconds int   `json:"queue_wait_seconds,omitempty"`
 	DailyMicros      int64 `json:"daily_micros"`
 	DefaultRunMicros int64 `json:"default_run_micros"`
 	MaxRunMicros     int64 `json:"max_run_micros"`

@@ -335,6 +335,7 @@ func fail(w http.ResponseWriter, err error) {
 }
 
 func (s *Server) Start(ctx context.Context) {
+	s.db.SetConcurrency(s.cfg.Limits.IdentityActive, time.Duration(s.cfg.Limits.QueueWaitSeconds)*time.Second)
 	for i := 0; i < s.cfg.Limits.Workers; i++ {
 		s.wg.Add(1)
 		go func() { defer s.wg.Done(); s.worker(ctx) }()

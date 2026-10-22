@@ -192,6 +192,24 @@ func (s *Store) Submit(ctx context.Context, p core.Principal, key string, req co
 
 // Claim uses least-recently-served identity scheduling and at most one active
 // task per identity. Expired queued tasks are finalized without contacting upstream.
+// SetConcurrency configures how many tasks one identity may run at once and how
+// long a task may wait in the queue before it expires unstarted.
+func (s *Store) SetConcurrency(perPrincipal int, maxQueueWait time.Duration) {
+	s.concurrency.Store(int64(perPrincipal))
+	s.queueWait.Store(int64(maxQueueWait))
+}
+func (s *Store) perPrincipal() int {
+	if n := int(s.concurrency.Load()); n > 0 {
+		return n
+	}
+	return 1
+}
+func (s *Store) maxQueueWait() time.Duration {
+	if n := time.Duration(s.queueWait.Load()); n > 0 {
+		return n
+	}
+	return 10 * time.Minute
+}
 func (s *Store) Claim(ctx context.Context) (*core.Run, error) {
 	tx, e := s.db.BeginTx(ctx, nil)
 	if e != nil {
@@ -200,7 +218,7 @@ func (s *Store) Claim(ctx context.Context) (*core.Run, error) {
 	defer tx.Rollback()
 	for {
 		var id string
-		e = tx.QueryRowContext(ctx, `SELECT r.id FROM runs r JOIN principals p ON p.id=r.principal_id WHERE r.status='queued' AND p.revoked=0 AND NOT EXISTS(SELECT 1 FROM runs active WHERE active.principal_id=r.principal_id AND active.status='running') ORDER BY p.last_claimed,r.created_at,r.id LIMIT 1`).Scan(&id)
+		e = tx.QueryRowContext(ctx, `SELECT r.id FROM runs r JOIN principals p ON p.id=r.principal_id WHERE r.status='queued' AND p.revoked=0 AND (SELECT count(*) FROM runs active WHERE active.principal_id=r.principal_id AND active.status='running')<? ORDER BY p.last_claimed,r.created_at,r.id LIMIT 1`, s.perPrincipal()).Scan(&id)
 		if errors.Is(e, sql.ErrNoRows) {
 			if e = tx.Commit(); e != nil {
 				return nil, e
@@ -213,6 +231,15 @@ func (s *Store) Claim(ctx context.Context) (*core.Run, error) {
 		r, e := getRun(ctx, tx, id)
 		if e != nil {
 			return nil, e
+		}
+		// The execution window starts when work starts; queue wait is bounded
+		// separately so a busy service cannot spend a task's time before it runs.
+		window := r.Deadline.Sub(r.CreatedAt)
+		if wait := s.maxQueueWait(); time.Since(r.CreatedAt) < wait {
+			r.Deadline = time.Now().Add(window)
+			if _, e = tx.ExecContext(ctx, `UPDATE runs SET deadline=? WHERE id=?`, r.Deadline.UnixNano(), id); e != nil {
+				return nil, e
+			}
 		}
 		if !time.Now().Before(r.Deadline) {
 			result := core.Result{SchemaVersion: core.SchemaVersion, RunID: id, Status: "failed", Operation: r.Request.Operation, StopReason: "deadline_exceeded", Results: []core.Source{}, Attempts: []core.Attempt{}, Warnings: []string{"Task deadline elapsed while queued."}}

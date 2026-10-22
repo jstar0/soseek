@@ -76,6 +76,12 @@ func Defaults(c *core.Config) {
 	if l.Queue == 0 {
 		l.Queue = 20
 	}
+	if l.IdentityActive == 0 {
+		l.IdentityActive = l.Workers
+	}
+	if l.QueueWaitSeconds == 0 {
+		l.QueueWaitSeconds = 600
+	}
 	if l.DefaultRunMicros == 0 {
 		l.DefaultRunMicros = 1_000_000
 	}
@@ -141,6 +147,9 @@ func Validate(c core.Config) error {
 	}
 	if c.Limits.Workers < 1 || c.Limits.Workers > 32 || c.Limits.Queue < 1 || c.Limits.Queue > 10000 {
 		return fmt.Errorf("invalid workers or queue limit")
+	}
+	if c.Limits.IdentityActive < 1 || c.Limits.IdentityActive > c.Limits.Workers || c.Limits.QueueWaitSeconds < 1 {
+		return fmt.Errorf("invalid concurrency limits")
 	}
 	if c.Limits.DefaultRunMicros <= 0 || c.Limits.MaxRunMicros < c.Limits.DefaultRunMicros || c.Limits.DailyMicros < 0 || (c.Limits.DailyMicros > 0 && c.Limits.DailyMicros < c.Limits.DefaultRunMicros) {
 		return fmt.Errorf("invalid budget limits")

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/samekind/soseek/internal/core"
@@ -24,6 +25,9 @@ import (
 type Store struct {
 	db   *sql.DB
 	path string
+
+	concurrency atomic.Int64
+	queueWait   atomic.Int64
 }
 
 var _ core.ExecutionStore = (*Store)(nil)

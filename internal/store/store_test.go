@@ -739,3 +739,26 @@ func TestSettleStaleReleasesUncertainReservation(t *testing.T) {
 		t.Fatalf("reservation not released at worst case: %v %v", u, e)
 	}
 }
+
+func TestIdentityConcurrencyAndDeadlineStartsOnClaim(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+	s.SetConcurrency(2, time.Hour)
+	p := person(t, s, "alice", 10000)
+	a := submit(t, s, p, "one", 100)
+	submit(t, s, p, "two", 100)
+	submit(t, s, p, "three", 100)
+	// Simulate time spent queued: the first task was accepted long ago.
+	old := time.Now().Add(-100 * time.Second)
+	if _, e := s.db.ExecContext(ctx, `UPDATE runs SET created_at=?,deadline=? WHERE id=?`, old.UnixNano(), old.Add(60*time.Second).UnixNano(), a.ID); e != nil {
+		t.Fatal(e)
+	}
+	r1 := claim(t, s)
+	if r1.Deadline.Before(time.Now().Add(50 * time.Second)) {
+		t.Fatalf("deadline not restarted at claim: %v", r1.Deadline)
+	}
+	claim(t, s)
+	if third, e := s.Claim(ctx); e != nil || third != nil {
+		t.Fatalf("third concurrent task for one identity was claimed: %v %v", third, e)
+	}
+}
