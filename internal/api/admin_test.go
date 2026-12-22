@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/samekind/soseek/internal/config"
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/credentials"
-	"github.com/samekind/soseek/internal/engine"
-	"github.com/samekind/soseek/internal/store"
+	"github.com/jstar0/soseek/internal/config"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/engine"
+	"github.com/jstar0/soseek/internal/store"
 )
 
 func TestAdminSessionIsolationCSRFAndCredentialManagement(t *testing.T) {

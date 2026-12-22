@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 func (s *Server) source(w http.ResponseWriter, r *http.Request) {

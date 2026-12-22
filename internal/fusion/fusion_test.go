@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 func TestCanonicalURLPreservesResourceIdentity(t *testing.T) {

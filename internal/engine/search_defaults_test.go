@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/provider"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/provider"
 )
 
 func TestStandardExaSearchDefaultsKeepBudgetAndNativeMeaning(t *testing.T) {

@@ -12,9 +12,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/fusion"
-	"github.com/samekind/soseek/internal/provider"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/fusion"
+	"github.com/jstar0/soseek/internal/provider"
 )
 
 type execution struct {

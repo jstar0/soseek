@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 func TestRejectUnsafeConfiguration(t *testing.T) {

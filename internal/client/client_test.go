@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 func TestValidateURL(t *testing.T) {

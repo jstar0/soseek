@@ -1,6 +1,6 @@
 # soseek
 
-[Source](https://github.com/samekind/soseek) · [Releases](https://github.com/samekind/soseek/releases)
+[Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
 
 Search, read, and research from your terminal—with one provider, several providers,
 or a cloud Grok agent that decides what to look up next.
@@ -71,7 +71,7 @@ install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
 
 Ensure `$HOME/.local/bin` is on `PATH`, or use `./bin/soseek` directly. Source
 builds are available now. Prebuilt archives are available from the organization's
-[releases](https://github.com/samekind/soseek/releases) through
+[releases](https://github.com/jstar0/soseek/releases) through
 [the release installer](scripts/install.sh).
 The installer downloads an existing release and verifies its checksum; it does
 not build from source or create an account.

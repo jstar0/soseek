@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 func adminFixture(t *testing.T) (*Store, core.Principal, string) {

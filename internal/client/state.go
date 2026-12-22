@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 type Config struct {

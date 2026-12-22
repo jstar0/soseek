@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/credentials"
 )
 
 func TestCredentialManagerRotationAppliesToCallAndComplete(t *testing.T) {

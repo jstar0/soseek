@@ -3,7 +3,7 @@ package provider
 import (
 	"strings"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 const searchHighlightCharacters = 500

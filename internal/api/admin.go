@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/samekind/soseek/internal/adminui"
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/adminui"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/credentials"
 )
 
 const sessionCookie = "soseek_admin_session"

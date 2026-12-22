@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/samekind/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/core"
 )
 
 const AdminSessionTTL = 12 * time.Hour

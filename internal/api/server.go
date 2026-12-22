@@ -16,11 +16,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/samekind/soseek/internal/core"
-	"github.com/samekind/soseek/internal/credentials"
-	"github.com/samekind/soseek/internal/engine"
-	"github.com/samekind/soseek/internal/store"
-	"github.com/samekind/soseek/schemas"
+	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/engine"
+	"github.com/jstar0/soseek/internal/store"
+	"github.com/jstar0/soseek/schemas"
 )
 
 type Server struct {

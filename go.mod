@@ -1,4 +1,4 @@
-module github.com/samekind/soseek
+module github.com/jstar0/soseek
 
 go 1.27.1
 
