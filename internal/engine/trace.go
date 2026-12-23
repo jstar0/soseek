@@ -39,7 +39,7 @@ func safeToolArguments(tool core.ToolCall) map[string]any {
 	if json.Unmarshal([]byte(tool.Function.Arguments), &input) != nil {
 		return map[string]any{"invalid_json": true, "argument_bytes": len(tool.Function.Arguments)}
 	}
-	allowed := map[string][]string{"search": {"query", "provider", "providers"}, "read": {"url", "provider"}, "inspect": {"source_id", "query", "offset", "max_chars"}}[tool.Function.Name]
+	allowed := map[string][]string{"search": {"query", "provider", "providers"}, "read": {"url", "provider", "about"}, "inspect": {"source_id", "query", "offset", "max_chars"}}[tool.Function.Name]
 	out := map[string]any{}
 	if tool.Function.Name == "finish" {
 		if summary, ok := input["summary"].(string); ok {

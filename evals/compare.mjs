@@ -1,19 +1,19 @@
 // Compares ways for a coding agent to answer the same question: its built-in web
 // tools, soseek search/read, and one delegated soseek answer. Real calls cost
-// money. Usage: node evals/compare.mjs OUT.json [model] [runs]
+// money. Usage: node evals/compare.mjs OUT.json [model] [runs] [question ID pattern]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [out, model = 'sonnet', runs = '1'] = process.argv.slice(2);
+const [out, model = 'sonnet', runs = '1', only = ''] = process.argv.slice(2);
 if (!out) throw Error('usage: node evals/compare.mjs OUT.json [model] [runs]');
-const questions = JSON.parse(fs.readFileSync(new URL('./compare-questions.json', import.meta.url)));
+const questions = JSON.parse(fs.readFileSync(new URL('./compare-questions.json', import.meta.url))).filter(q => new RegExp(only).test(q.id));
 const finish = 'Answer in at most three sentences and name the source URL.';
 const arms = {
   builtin: { tools: 'WebSearch,WebFetch', prompt: 'Research the question on the web with your tools.' },
-  'soseek-search': { tools: 'Bash', prompt: 'Research the question only with the soseek command: `soseek search "QUERY" --json` finds pages with excerpts, `soseek read URL --json` returns page text, `soseek runs source RUN_ID SOURCE_ID --offset N --json` returns more of a page.' },
-  'soseek-answer': { tools: 'Bash', prompt: 'Delegate the question with one command, `soseek answer "QUESTION" --json --wait-timeout 9m` (Bash timeout 600000), and report its result.' },
+  'soseek-search': { tools: 'Bash', prompt: 'Research the question only with the soseek command: `soseek search "QUERY"` returns ranked results with excerpts; `soseek read URL --about "what you need"` returns the matching parts of a page.' },
+  'soseek-answer': { tools: 'Bash', prompt: 'Delegate the question with one command, `soseek answer "QUESTION" --wait-timeout 9m` (Bash timeout 600000), and report its result.' },
 };
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'soseek-compare-'));
 const context = u => (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);

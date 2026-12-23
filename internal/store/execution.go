@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"time"
@@ -445,7 +444,7 @@ func (s *Store) Backup(ctx context.Context, path string) error {
 }
 
 func checkSnapshot(ctx context.Context, path string) error {
-	u := url.URL{Scheme: "file", Path: path}
+	u := fileURL(path)
 	q := u.Query()
 	q.Set("mode", "ro")
 	// VACUUM INTO produces a complete standalone snapshot; immutable mode also

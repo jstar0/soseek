@@ -109,7 +109,8 @@ func TestPlannerFailureHasActualStopReason(t *testing.T) {
 		return core.Completion{}, core.E("model_context_limit", "test execution envelope")
 	}
 	r := run(t, e, core.Request{Operation: "research", Query: "q"}, "r", "p")
-	if r.StopReason != "model_context_limit" || r.Status != "failed" {
-		t.Fatal("planner failure reported completed", r)
+	// The automatic first search still delivers its evidence.
+	if r.StopReason != "model_context_limit" || r.Status != "partial" || len(r.Results) == 0 || len(r.Gaps) == 0 {
+		t.Fatal("planner failure reported completed", r.Status, r.StopReason)
 	}
 }

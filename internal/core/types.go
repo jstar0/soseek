@@ -21,9 +21,11 @@ type Config struct {
 	SearchOrder    []string  `json:"search_order"`
 	ReadOrder      []string  `json:"read_order"`
 	PlannerChannel string    `json:"planner_channel"`
-	Limits         Limits    `json:"limits"`
-	Revision       string    `json:"-"`
-	TrustedProxies []string  `json:"trusted_proxies,omitempty"`
+	// PlannerFallbacks take over, in order, when the research model fails.
+	PlannerFallbacks []string `json:"planner_fallbacks,omitempty"`
+	Limits           Limits   `json:"limits"`
+	Revision         string   `json:"-"`
+	TrustedProxies   []string `json:"trusted_proxies,omitempty"`
 }
 type Limits struct {
 	Workers          int   `json:"workers"`

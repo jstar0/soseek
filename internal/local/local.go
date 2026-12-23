@@ -44,7 +44,7 @@ type Service struct {
 
 func Open() (*Service, error) {
 	if !supported {
-		return nil, errors.New("local mode runs on macOS and Linux; on Windows use WSL, or connect to a server with soseek auth login")
+		return nil, errors.New("local mode is not available on this system; connect to a server with soseek auth login")
 	}
 	configDir, err := client.ConfigDir()
 	if err != nil {
@@ -93,6 +93,13 @@ func (s *Service) read() (core.Config, error) {
 func (s *Service) write(c core.Config) error {
 	c.SearchOrder = configuredOrder(c, c.SearchOrder, "search")
 	c.ReadOrder = configuredOrder(c, c.ReadOrder, "read")
+	// Any other model that has been added takes over when the first one fails.
+	c.PlannerFallbacks = nil
+	for _, ch := range c.Channels {
+		if ch.ID != c.PlannerChannel && c.PlannerChannel != "" && provider.CanPlan(ch.Provider) && ch.Model != "" && !ch.Disabled {
+			c.PlannerFallbacks = append(c.PlannerFallbacks, ch.ID)
+		}
+	}
 	config.Defaults(&c)
 	if err := config.Validate(c); err != nil {
 		return err
@@ -338,6 +345,9 @@ func (s *Service) Status() (Status, error) {
 		if ch.ID == c.PlannerChannel {
 			out.ResearchModel = ch.Provider + " " + ch.Model
 		}
+	}
+	for _, id := range c.PlannerFallbacks {
+		out.ResearchModel += ", then " + id
 	}
 	if c.Limits.DailyMicros > 0 {
 		out.DailyLimitUSD = core.USD(c.Limits.DailyMicros)

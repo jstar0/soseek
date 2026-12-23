@@ -12,10 +12,8 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/jstar0/soseek/internal/client"
@@ -198,10 +196,10 @@ func (s *Service) Serve(ctx context.Context) error {
 	if err = s.ensureToken(ctx, db); err != nil {
 		return err
 	}
-	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	ctx, drain, stop := controls(ctx)
 	defer stop()
 	defer os.Remove(s.statePath())
-	return server.Run(ctx, cfg, db, server.Options{Idle: s.Idle, Drain: drainRequested(ctx), Ready: func(addr net.Addr) error {
+	return server.Run(ctx, cfg, db, server.Options{Idle: s.Idle, Drain: drain, Ready: func(addr net.Addr) error {
 		return client.WritePrivate(s.statePath(), state{PID: os.Getpid(), Address: addr.String(), Fingerprint: fingerprint})
 	}})
 }

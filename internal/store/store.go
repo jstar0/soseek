@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/private"
 	_ "modernc.org/sqlite"
 )
 
@@ -53,7 +54,7 @@ func Open(path string) (*Store, error) {
 	if err = os.Chmod(abs, 0600); err != nil {
 		return nil, err
 	}
-	u := url.URL{Scheme: "file", Path: abs}
+	u := fileURL(abs)
 	q := u.Query()
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "foreign_keys(1)")
@@ -106,6 +107,15 @@ func Open(path string) (*Store, error) {
 }
 func (s *Store) Close() error { return s.db.Close() }
 
+// fileURL writes C:\dir\file as file:///C:/dir/file, the form SQLite expects.
+func fileURL(path string) url.URL {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return url.URL{Scheme: "file", Path: path}
+}
+
 func privateDir(path string) error {
 	if err := os.MkdirAll(path, 0700); err != nil {
 		return err
@@ -114,7 +124,7 @@ func privateDir(path string) error {
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode().Perm()&0077 != 0 {
+	if !info.IsDir() || !private.Owned(info) {
 		return fmt.Errorf("use a dedicated private state directory with mode 0700; existing directory %s was not modified", path)
 	}
 	return nil

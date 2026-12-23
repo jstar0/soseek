@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jstar0/soseek/internal/core"
 	"github.com/jstar0/soseek/internal/provider"
@@ -16,6 +17,7 @@ type Engine struct {
 	up      core.ProviderClient
 	mu      sync.Mutex
 	groups  map[string]*quota
+	rest    map[string]time.Time // research models that failed recently
 	resolve resolver
 }
 
@@ -41,7 +43,7 @@ func New(cfg core.Config, db core.ExecutionStore, up core.ProviderClient) *Engin
 	if cfg.Limits.MaxRunMicros <= 0 {
 		cfg.Limits.MaxRunMicros = 1000000
 	}
-	e := &Engine{cfg: cfg, db: db, up: up, groups: map[string]*quota{}, resolve: defaultResolve}
+	e := &Engine{cfg: cfg, db: db, up: up, groups: map[string]*quota{}, rest: map[string]time.Time{}, resolve: defaultResolve}
 	for _, c := range cfg.Channels {
 		g := c.QuotaGroup
 		if g == "" {
@@ -425,22 +427,55 @@ func (e *Engine) implemented(provider, op string) bool {
 	}
 	return false
 }
+
+// planner returns the first research model that can be used now.
 func (e *Engine) planner(p core.Principal) (core.Channel, error) {
-	for _, c := range e.cfg.Channels {
-		if c.ID == e.cfg.PlannerChannel && !c.Disabled && provider.CanPlan(c.Provider) && p.Allows(c.Provider) && has(c.Operations, "planner") {
+	available, err := e.planners(p)
+	if err != nil {
+		return core.Channel{}, err
+	}
+	return available[0], nil
+}
+
+// planners lists usable research models in the configured order. One that has
+// just failed moves to the end, so later tasks do not wait for it again.
+func (e *Engine) planners(p core.Principal) ([]core.Channel, error) {
+	var ready, resting []core.Channel
+	var problem error
+	for _, id := range append([]string{e.cfg.PlannerChannel}, e.cfg.PlannerFallbacks...) {
+		for _, c := range e.cfg.Channels {
+			if id == "" || c.ID != id || c.Disabled || !provider.CanPlan(c.Provider) || !p.Allows(c.Provider) || !has(c.Operations, "planner") {
+				continue
+			}
+			err := error(nil)
 			if reason := e.credentialUnavailable(c); reason != "" {
-				return c, core.E("planner_unavailable", "research model excluded: "+reason)
+				err = core.E("planner_unavailable", "research model excluded: "+reason)
+			} else if reason := e.groupUnavailable(c); reason != "" {
+				err = core.E("planner_unavailable", "research model excluded: "+reason)
+			} else {
+				_, err = costBound(c, "planner")
 			}
-			if reason := e.groupUnavailable(c); reason != "" {
-				return c, core.E("planner_unavailable", "research model excluded: "+reason)
+			e.mu.Lock()
+			rest := e.rest[c.ID].After(time.Now())
+			e.mu.Unlock()
+			switch {
+			case err != nil && problem == nil:
+				problem = err
+			case err != nil:
+			case rest:
+				resting = append(resting, c)
+			default:
+				ready = append(ready, c)
 			}
-			if _, err := costBound(c, "planner"); err != nil {
-				return c, err
-			}
-			return c, nil
 		}
 	}
-	return core.Channel{}, core.E("planner_unavailable", "no research model is configured or permitted; pipeline must be explicitly requested")
+	if ready = append(ready, resting...); len(ready) > 0 {
+		return ready, nil
+	}
+	if problem == nil {
+		problem = core.E("planner_unavailable", "no research model is configured or permitted; pipeline must be explicitly requested")
+	}
+	return nil, problem
 }
 
 // Resolve availability on every decision so vault disable/restore takes effect

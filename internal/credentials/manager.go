@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/private"
 )
 
 const maxKeyBytes = 16 << 10
@@ -97,7 +98,7 @@ func New(cfg core.Config) (*Manager, error) {
 		return nil, credentialError("credential vault directory could not be created")
 	}
 	before, err := parentRoot.Lstat("credentials")
-	if err != nil || !before.IsDir() || before.Mode()&os.ModeSymlink != 0 || before.Mode().Perm() != 0700 {
+	if err != nil || !before.IsDir() || before.Mode()&os.ModeSymlink != 0 || !private.Mode(before, 0700) {
 		return nil, credentialError("credential vault must be a private directory with mode 0700 and no symlink")
 	}
 	root, err := parentRoot.OpenRoot("credentials")
@@ -110,7 +111,7 @@ func New(cfg core.Config) (*Manager, error) {
 		return nil, credentialError("credential vault could not be opened safely")
 	}
 	after, err := dir.Stat()
-	if err != nil || !after.IsDir() || after.Mode().Perm() != 0700 || !os.SameFile(before, after) {
+	if err != nil || !after.IsDir() || !private.Mode(after, 0700) || !os.SameFile(before, after) {
 		dir.Close()
 		root.Close()
 		return nil, credentialError("credential vault changed while opening")
@@ -248,7 +249,7 @@ func (m *Manager) Reset(id string) error {
 	if err := m.root.Remove(name); err != nil {
 		return credentialError("credential override could not be removed")
 	}
-	if err := m.dir.Sync(); err != nil {
+	if err := private.SyncDir(m.dir); err != nil {
 		return credentialError("credential reset is effective but could not be durably synchronized")
 	}
 	return nil
@@ -281,7 +282,7 @@ func (m *Manager) known(id string) error {
 
 func (m *Manager) checkVault() error {
 	info, err := m.dir.Stat()
-	if err != nil || !info.IsDir() || info.Mode().Perm() != 0700 {
+	if err != nil || !info.IsDir() || !private.Mode(info, 0700) {
 		return credentialError("credential vault must remain a private directory with mode 0700")
 	}
 	return nil
@@ -320,7 +321,7 @@ func (m *Manager) overrideInfo(name string) (os.FileInfo, bool, error) {
 	if err != nil {
 		return nil, false, credentialError("credential override could not be inspected")
 	}
-	if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 {
+	if !info.Mode().IsRegular() || !private.Mode(info, 0600) {
 		return nil, false, credentialError("credential override must be a regular private file with mode 0600")
 	}
 	return info, true, nil
@@ -338,7 +339,7 @@ func (m *Manager) readOverride(id string) (override, bool, error) {
 	}
 	defer f.Close()
 	opened, err := f.Stat()
-	if err != nil || !opened.Mode().IsRegular() || opened.Mode().Perm() != 0600 || !os.SameFile(info, opened) {
+	if err != nil || !opened.Mode().IsRegular() || !private.Mode(opened, 0600) || !os.SameFile(info, opened) {
 		return override{}, true, credentialError("credential override changed while reading")
 	}
 	data, err := io.ReadAll(io.LimitReader(f, maxRecordBytes+1))
@@ -393,7 +394,7 @@ func (m *Manager) writeOverride(id string, record override) error {
 	if err = m.root.Rename(temp, id+".json"); err != nil {
 		return credentialError("credential update could not be installed")
 	}
-	if err = m.dir.Sync(); err != nil {
+	if err = private.SyncDir(m.dir); err != nil {
 		return credentialError("credential update is effective but could not be durably synchronized")
 	}
 	return nil

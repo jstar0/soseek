@@ -10,11 +10,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/private"
 )
 
 type Config struct {
@@ -60,7 +60,7 @@ func ReadPrivate(path string) ([]byte, error) {
 	if !info.Mode().IsRegular() {
 		return nil, errors.New("secret/state path must be a regular file")
 	}
-	if runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
+	if !private.Owned(info) {
 		return nil, fmt.Errorf("%s must be private (chmod 600)", path)
 	}
 	if info.Size() > 1<<20 {

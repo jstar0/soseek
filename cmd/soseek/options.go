@@ -21,6 +21,7 @@ func (f *multiFlag) Set(v string) error { *f = append(*f, v); return nil }
 
 type options struct {
 	provider, providers, channel, intent, profile, mode, budget, deadline, input, fields string
+	about                                                                                string
 	limit, maxChars                                                                      int
 	fresh, plan, detach, requireAll, full, compact, progress                             bool
 	waitTimeout                                                                          time.Duration
@@ -38,6 +39,7 @@ func newOutputOptions(fs *flag.FlagSet, a *app) *options {
 	fs.BoolVar(&o.requireAll, "require-all", false, "return exit 4 on a partial result")
 	fs.BoolVar(&o.full, "full", false, "return the complete stored result, including raw responses and attempts")
 	fs.BoolVar(&o.compact, "compact", false, "return the default compact evidence view (excludes --full)")
+	fs.StringVar(&o.about, "about", "", "show only the parts of a page that relate to this question")
 	fs.BoolVar(&o.progress, "progress", false, "show run status progress on stderr, including with --json")
 	return o
 }
@@ -292,7 +294,9 @@ func resultView(result core.Result, o *options, server string) (map[string]any, 
 	}
 	view := original
 	projected := o.fields != "" || !o.full
-	if o.fields != "" {
+	if o.about != "" && o.fields == "" && !o.full {
+		view = aboutView(compactView(original, result), result, o.about)
+	} else if o.fields != "" {
 		view = fieldView(original, o.fields, result)
 	} else if !o.full {
 		view = compactView(original, result)

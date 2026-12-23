@@ -46,6 +46,8 @@ type execution struct {
 	stop                           string
 	halt                           bool
 	finishRefused                  bool
+	cited                          map[string]bool
+	models                         []core.Channel
 }
 
 func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
@@ -131,7 +133,7 @@ func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
 			}
 		}
 	}
-	if req.Operation == "answer" && ctx.Err() == nil && len(s.sources) > 0 && !s.halt {
+	if req.Operation == "answer" && ctx.Err() == nil && len(s.sources) > 0 && !s.halt && s.answer == "" {
 		s.synthesize(ctx)
 	}
 	result := s.result(ctx)
@@ -176,7 +178,7 @@ func (s *execution) result(ctx context.Context) core.Result {
 	if sources == nil {
 		sources = []core.Source{}
 	}
-	r := core.Result{SchemaVersion: core.SchemaVersion, RunID: s.run.ID, Status: "succeeded", Operation: s.run.Request.Operation, Results: sources, Answer: s.answer, Routing: s.routing, Queries: s.queries, Citations: append([]core.Citation{}, s.citations...), RetrievalEvents: append([]core.RetrievalEvent{}, s.retrievalEvents...), Warnings: append([]string{}, s.warnings...), Gaps: append([]string{}, s.gaps...), StopReason: s.stop, Raw: s.raw}
+	r := core.Result{SchemaVersion: core.SchemaVersion, RunID: s.run.ID, Status: "succeeded", Operation: s.run.Request.Operation, Results: sources, Answer: s.answer, Routing: s.routing, Queries: s.queries, Citations: append([]core.Citation{}, s.citations...), RetrievalEvents: append([]core.RetrievalEvent{}, s.retrievalEvents...), Warnings: unique(s.warnings), Gaps: append([]string{}, s.gaps...), StopReason: s.stop, Raw: s.raw}
 	if s.errors > 0 {
 		if len(sources) > 0 || s.raw != nil {
 			r.Status = "partial"
@@ -229,6 +231,16 @@ func (s *execution) result(ctx context.Context) core.Result {
 		}
 	}
 	return r
+}
+
+func unique(values []string) []string {
+	out := []string{}
+	for _, v := range values {
+		if !has(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, queryID string) (core.Output, error) {

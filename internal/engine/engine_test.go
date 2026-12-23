@@ -314,6 +314,9 @@ func TestNativeSearchLimitIsSentAndViolationStopsPlanner(t *testing.T) {
 		return tool("search", `{"query":"q","provider":"grok"}`, "search-native"), nil
 	}
 	up.call = func(_ context.Context, ch core.Channel, c core.Call) (core.Output, error) {
+		if ch.Provider == "exa" { // the automatic first search
+			return core.Output{Sources: []core.Source{{URL: "https://example.org/first"}}, Usage: core.Usage{CostKnown: true}}, nil
+		}
 		if ch.Provider != "grok" || c.Input["max_tool_calls"] != 2 {
 			t.Fatalf("native envelope not sent: %+v", c)
 		}
@@ -428,7 +431,7 @@ func TestInspectFindsMiddleOfSavedTextAndPreservesForSynthesis(t *testing.T) {
 		return core.Completion{}, nil
 	}
 	r := run(t, e, core.Request{Operation: "answer", Query: "How many writers can WAL support?"}, "r", "p")
-	if upstream != 2 || rounds != 5 || r.Status != "succeeded" || r.Answer == "" {
+	if upstream != 3 || rounds != 5 || r.Status != "succeeded" || r.Answer == "" {
 		t.Fatalf("inspect triggered new upstream or failed: upstream=%d rounds=%d result=%+v", upstream, rounds, r)
 	}
 }
@@ -686,6 +689,13 @@ func tool(name, args, id string) core.Completion {
 }
 func TestAgentPerformsSearchReadFinishAndCitedAnswer(t *testing.T) {
 	e, db, up := fixture()
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		source := core.Source{URL: "https://example.org/article", Snippet: "excerpt"}
+		if c.Operation == "read" {
+			source.Content = "original evidence"
+		}
+		return core.Output{Sources: []core.Source{source}, Usage: core.Usage{CostKnown: true}}, nil
+	}
 	var rounds int
 	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, tools []core.Tool, _ int) (core.Completion, error) {
 		rounds++
@@ -710,7 +720,7 @@ func TestAgentPerformsSearchReadFinishAndCitedAnswer(t *testing.T) {
 		return core.Completion{}, nil
 	}
 	r := run(t, e, core.Request{Operation: "answer", Query: "research this"}, "r", "one")
-	if r.Status != "succeeded" || r.Answer == "" || len(r.Attempts) != 6 || r.Results[0].ID != "S1" {
+	if r.Status != "succeeded" || r.Answer == "" || len(r.Attempts) != 7 || r.Results[0].ID != "S1" {
 		t.Fatalf("rounds=%d result=%+v", rounds, r)
 	}
 	if len(db.checkpoints) < 3 {

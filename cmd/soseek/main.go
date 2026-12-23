@@ -384,6 +384,7 @@ func (a *app) source(ctx context.Context, args []string) (int, error) {
 	fs.BoolVar(&a.json, "json", a.json, "output one source window JSON object")
 	offset := fs.Int("offset", 0, "start offset in Unicode code points")
 	maxChars := fs.Int("max-chars", 4000, "window length in Unicode code points (1..20000)")
+	about := fs.String("about", "", "show only the parts that relate to this question")
 	if err := parseFlags(fs, args); err != nil {
 		return 2, err
 	}
@@ -400,6 +401,9 @@ func (a *app) source(ctx context.Context, args []string) (int, error) {
 	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
+	}
+	if *about != "" {
+		return a.sourceAbout(ctx, c, id, sourceID, *about)
 	}
 	window, err := c.Source(ctx, id, sourceID, *offset, *maxChars)
 	if err != nil {
@@ -572,6 +576,7 @@ func (a *app) finish(ctx context.Context, c *client.Client, run core.Run, o *opt
 	if result.Status == "" {
 		result.Status = run.Status
 	}
+	plain := false
 	view, err := resultView(*result, o, c.BaseURL)
 	if err != nil {
 		return 4, err
@@ -581,6 +586,9 @@ func (a *app) finish(ctx context.Context, c *client.Client, run core.Run, o *opt
 			view = map[string]any{"type": "result", "result": view}
 		}
 		err = a.emit(view)
+	} else if o.fields == "" && !o.full && o.maxChars == 0 && !strings.Contains(result.Operation, ".") {
+		a.textResult(*result, o)
+		plain = true
 	} else {
 		err = a.humanResult(view)
 	}
@@ -589,7 +597,7 @@ func (a *app) finish(ctx context.Context, c *client.Client, run core.Run, o *opt
 			a.localHint(attempt.Error.Code, attempt.Provider)
 		}
 	}
-	if result.Status == "partial" {
+	if result.Status == "partial" && !plain {
 		fmt.Fprintln(a.err, "Warning: partial result; inspect warnings and attempts.")
 	}
 	return statusCode(result.Status, o.requireAll), err

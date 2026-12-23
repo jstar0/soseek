@@ -1,5 +1,3 @@
-//go:build darwin || linux
-
 package main
 
 import (
@@ -12,7 +10,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
 
@@ -79,6 +76,17 @@ func servicePID(t *testing.T) int {
 	return st.PID
 }
 
+func kill(t *testing.T) {
+	t.Helper()
+	p, err := os.FindProcess(servicePID(t))
+	if err == nil {
+		err = p.Kill()
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func searchOK(t *testing.T, query string) {
 	t.Helper()
 	code, out, stderr := invoke(t, "search", query, "--json")
@@ -104,13 +112,11 @@ func TestLocalFromNothingToResult(t *testing.T) {
 		t.Fatal("each command started its own service")
 	}
 	// A crash must not need any repair by the user.
-	if err := syscall.Kill(first, syscall.SIGKILL); err != nil {
-		t.Fatal(err)
-	}
+	kill(t)
 	searchOK(t, "after a crash")
 	// The same while commands keep arriving: each one must still get its result.
 	for i := range 8 {
-		_ = syscall.Kill(servicePID(t), syscall.SIGKILL)
+		kill(t)
 		searchOK(t, fmt.Sprintf("crash %d", i))
 	}
 	if code, _, stderr = invoke(t, "research", "q", "--json"); code == 0 || !strings.Contains(stderr, "soseek local add openai") {

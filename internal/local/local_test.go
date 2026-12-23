@@ -11,6 +11,7 @@ import (
 	"github.com/jstar0/soseek/internal/config"
 	"github.com/jstar0/soseek/internal/core"
 	"github.com/jstar0/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/private"
 )
 
 func service(t *testing.T) *Service {
@@ -84,12 +85,22 @@ func TestAddReplaceAndRemove(t *testing.T) {
 		t.Fatal("a replaced key went unnoticed")
 	}
 	key := filepath.Join(s.configDir, "keys", "exa.key")
-	if info, err := os.Stat(key); err != nil || info.Mode().Perm() != 0600 {
+	if info, err := os.Stat(key); err != nil || !private.Mode(info, 0600) {
 		t.Fatalf("key file: %v %v", info, err)
 	}
 	b, _ := os.ReadFile(s.ConfigPath())
 	if strings.Contains(string(b), "three") {
 		t.Fatal("the key was copied into the settings")
+	}
+	add(t, s, "grok", AddOptions{Key: "g", Model: "g1"})
+	if c, _ := s.read(); c.PlannerChannel != "grok" || !reflect.DeepEqual(c.PlannerFallbacks, []string{"openai"}) {
+		t.Fatalf("research models: %s then %v", c.PlannerChannel, c.PlannerFallbacks)
+	}
+	if err = s.Remove("grok"); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := s.read(); c.PlannerChannel != "openai" || len(c.PlannerFallbacks) != 0 {
+		t.Fatalf("after removal: %s then %v", c.PlannerChannel, c.PlannerFallbacks)
 	}
 	if err = s.Remove("exa"); err != nil {
 		t.Fatal(err)

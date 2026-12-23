@@ -245,6 +245,9 @@ func (s *execution) selectedSources() []core.Source {
 	for id := range s.readSources {
 		wanted[id] = true
 	}
+	for id := range s.cited {
+		wanted[id] = true
+	}
 	for _, source := range fusion.Merge(s.sources, 0, 0) {
 		if wanted[source.ID] && !ids[source.ID] {
 			selected = append(selected, source)

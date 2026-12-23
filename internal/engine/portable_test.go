@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"strings"
 	"testing"
@@ -30,8 +31,8 @@ func TestResearchUsesAnyConfiguredModel(t *testing.T) {
 		return out, nil
 	}
 	r := run(t, e, core.Request{Operation: "research", Query: "q"}, "r", "p")
-	// Finishing before any search is questioned once and then accepted.
-	if len(r.Attempts) != 2 || r.Attempts[0].Usage.EstimatedMicros != 3000 || r.StopReason != "goal_completed" {
+	// The goal is searched first, so one round with the model can be enough.
+	if len(r.Attempts) != 2 || r.Attempts[0].Operation != "search" || r.Attempts[1].Usage.EstimatedMicros != 3000 || r.StopReason != "goal_completed" {
 		t.Fatalf("%s: %+v", r.StopReason, r.Attempts)
 	}
 }
@@ -42,7 +43,7 @@ func TestCutOffModelReplyIsNotACompletedPlan(t *testing.T) {
 		return core.Completion{Message: core.Message{Role: "assistant"}, FinishReason: "length", Usage: core.Usage{CostKnown: true}}, nil
 	}
 	r := run(t, e, core.Request{Operation: "research", Query: "q"}, "r", "p")
-	if r.Status != "failed" || r.StopReason != "planner_failed" || !strings.Contains(strings.Join(r.Warnings, " "), "max_output_tokens") {
+	if r.Status != "partial" || r.StopReason != "planner_failed" || !strings.Contains(strings.Join(r.Warnings, " "), "max_output_tokens") {
 		t.Fatalf("%s %s %v", r.Status, r.StopReason, r.Warnings)
 	}
 }
@@ -53,7 +54,7 @@ func TestCutOffAnswerIsKeptAndMarked(t *testing.T) {
 		return core.Completion{Message: core.Message{Role: "assistant", Content: "A long answer [S1]"}, FinishReason: "length", Usage: core.Usage{CostKnown: true}}, nil
 	}
 	r := run(t, e, core.Request{Operation: "answer", Mode: "pipeline", Query: "q"}, "r", "p")
-	if r.Answer != "A long answer [S1]" || !strings.Contains(strings.Join(r.Warnings, " "), "cut off") {
+	if r.Answer != "A long answer [S1]" || r.Status != "partial" || !strings.Contains(strings.Join(r.Gaps, " "), "cut off") {
 		t.Fatalf("%q %v", r.Answer, r.Warnings)
 	}
 }
@@ -106,6 +107,103 @@ func TestPlaceholderDNSOnlyPassesForNamedRemoteReads(t *testing.T) {
 		if publicReader(core.Channel{BaseURL: base}) != public {
 			t.Errorf("reader %q misjudged", base)
 		}
+	}
+}
+
+func finishWith(answer string) core.Completion {
+	b, _ := json.Marshal(map[string]any{"summary": "", "gaps": []string{}, "answer": answer})
+	return tool("finish", string(b), "f")
+}
+
+func TestAnswerIsWrittenInTheFinishingRound(t *testing.T) {
+	for name, tc := range map[string]struct {
+		answer string
+		rounds int
+	}{"checked": {"Yes [S1].", 1}, "invented source": {"Yes [S99].", 2}, "no source": {"Yes.", 2}} {
+		e, _, up := fixture()
+		rounds := 0
+		up.complete = func(_ context.Context, _ core.Channel, m []core.Message, tools []core.Tool, _ int) (core.Completion, error) {
+			if rounds++; len(tools) == 0 {
+				return core.Completion{Message: core.Message{Content: "Written separately [S1]."}, Usage: core.Usage{CostKnown: true}}, nil
+			}
+			if b, _ := json.Marshal(m); !strings.Contains(string(b), "original evidence") {
+				t.Error("the first round does not see the first search")
+			}
+			return finishWith(tc.answer), nil
+		}
+		r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+		if rounds != tc.rounds || r.Status != "succeeded" || !strings.Contains(r.Answer, "[S1]") || strings.Contains(r.Answer, "S99") {
+			t.Errorf("%s: rounds=%d %s %q", name, rounds, r.Status, r.Answer)
+		}
+	}
+}
+
+func TestReadShowsWhatWasAskedForAndIsNotPaidTwice(t *testing.T) {
+	e, _, up := fixture()
+	page := strings.Repeat("General introduction without details. ", 300) + "\n\n## Limits\n\nThe zebra limit is 42.\n\n" + strings.Repeat("Closing remarks. ", 300) + "\n\nThe giraffe limit is 7.\n"
+	reads, rounds := 0, 0
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		source := core.Source{URL: "https://example.org/page", Snippet: "a page"}
+		if c.Operation == "read" {
+			reads++
+			source.Content = page
+		}
+		return core.Output{Sources: []core.Source{source}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		last := ""
+		for _, message := range m {
+			if message.Role == "tool" {
+				last = message.Content.(string)
+			}
+		}
+		switch rounds++; rounds {
+		case 1:
+			return tool("read", `{"url":"https://example.org/page","about":"zebra limit"}`, "a"), nil
+		case 2:
+			if !strings.Contains(last, "zebra limit is 42") || len(last) > 5000 {
+				t.Errorf("the asked passage is missing or buried in %d bytes", len(last))
+			}
+			return tool("read", `{"url":"https://example.org/page","about":"giraffe limit"}`, "b"), nil
+		}
+		if !strings.Contains(last, "giraffe limit is 7") {
+			t.Error("a second question about the page went unanswered")
+		}
+		return finishWith("42 and 7 [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if reads != 1 || r.Status != "succeeded" {
+		t.Fatalf("reads=%d status=%s %v", reads, r.Status, r.Warnings)
+	}
+}
+
+func TestResearchContinuesWithAnotherModel(t *testing.T) {
+	e, _, up := fixture()
+	backup := e.cfg.Channels[3]
+	backup.ID, backup.QuotaGroup = "backup", "backup"
+	e.cfg.Channels = append(e.cfg.Channels, backup)
+	e.cfg.PlannerFallbacks = []string{"backup"}
+	asked := []string{}
+	up.complete = func(_ context.Context, c core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		asked = append(asked, c.ID)
+		if c.ID == "grok" {
+			return core.Completion{}, &core.Error{Code: "upstream_error", Message: "upstream returned HTTP 503", Uncertain: true}
+		}
+		return finishWith("Yes [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if r.Answer == "" || strings.Join(asked, ",") != "grok,backup" || !strings.Contains(strings.Join(r.Warnings, " "), "continued with backup") {
+		t.Fatalf("%v %s %v", asked, r.Status, r.Warnings)
+	}
+	// The next task does not wait for the failed one again.
+	asked = nil
+	run(t, e, core.Request{Operation: "answer", Query: "q2"}, "r2", "p")
+	if strings.Join(asked, ",") != "backup" {
+		t.Fatalf("asked %v", asked)
+	}
+	// Limits that hold for any model do not cause a switch.
+	if modelReplaceable(core.E("budget_exhausted", "")) || modelReplaceable(core.E("model_context_limit", "")) {
+		t.Fatal("switching models cannot help here")
 	}
 }
 

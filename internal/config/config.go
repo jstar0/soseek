@@ -164,7 +164,17 @@ func Validate(c core.Config) error {
 	}
 	seen := map[string]bool{}
 	declared := map[string]*core.HTTPAdapter{}
-	planner := c.PlannerChannel == ""
+	planners := map[string]bool{}
+	for _, id := range append([]string{c.PlannerChannel}, c.PlannerFallbacks...) {
+		if id != "" && planners[id] {
+			return fmt.Errorf("planner_fallbacks must not repeat a channel")
+		}
+		planners[id] = true
+	}
+	if c.PlannerChannel == "" && len(c.PlannerFallbacks) > 0 {
+		return fmt.Errorf("planner_fallbacks needs a planner_channel")
+	}
+	delete(planners, "")
 	for _, ch := range c.Channels {
 		if ch.ID == "" || seen[ch.ID] {
 			return fmt.Errorf("channel IDs must be unique and nonempty")
@@ -211,14 +221,14 @@ func Validate(c core.Config) error {
 				return fmt.Errorf("channel %s: cost bound required for %s", ch.ID, op)
 			}
 		}
-		if ch.ID == c.PlannerChannel {
+		if planners[ch.ID] {
 			if !provider.CanPlan(ch.Provider) || ch.Model == "" || ch.CostBounds["planner"] <= 0 {
 				return fmt.Errorf("planner channel requires provider grok or openai, a model, and a planner cost bound")
 			}
-			planner = true
+			delete(planners, ch.ID)
 		}
 	}
-	if !planner {
+	if len(planners) > 0 {
 		return fmt.Errorf("planner channel not found")
 	}
 	return nil

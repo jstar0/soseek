@@ -24,8 +24,19 @@ jobs:
         run: pnpm test
       - run: go test -race ./...
       - run: go vet ./...
-      - name: Build the CLI for Windows and macOS
-        run: GOOS=windows go build -o /dev/null ./cmd/soseek && GOOS=darwin go build -o /dev/null ./cmd/soseek
       - run: node --test evals/evaluate.test.mjs
       - run: go run ./cmd/soseekd check --config deploy/config.example.json
       - run: docker build -t soseek:ci .
+  local-mode:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test ./...
