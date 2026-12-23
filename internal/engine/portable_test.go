@@ -138,6 +138,17 @@ func TestAnswerIsWrittenInTheFinishingRound(t *testing.T) {
 	}
 }
 
+func TestFirstSearchLeavesRoomForTheModel(t *testing.T) {
+	e, db, up := fixture()
+	up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+		return tool("search", `{"query":"q"}`, "a"), nil
+	}
+	run(t, e, core.Request{Operation: "answer", Query: "q", BudgetUSD: "0.0105"}, "r", "p") // two model calls cost up to 0.01
+	if db.attempts[0].Operation != "planner" {
+		t.Fatalf("a tight budget was spent on %s first", db.attempts[0].Operation)
+	}
+}
+
 func TestReadShowsWhatWasAskedForAndIsNotPaidTwice(t *testing.T) {
 	e, _, up := fixture()
 	page := strings.Repeat("General introduction without details. ", 300) + "\n\n## Limits\n\nThe zebra limit is 42.\n\n" + strings.Repeat("Closing remarks. ", 300) + "\n\nThe giraffe limit is 7.\n"

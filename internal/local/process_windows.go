@@ -99,8 +99,12 @@ func controls(parent context.Context) (context.Context, <-chan struct{}, func())
 		go func() {
 			defer windows.CloseHandle(event)
 			for ctx.Err() == nil {
-				if status, _ := windows.WaitForSingleObject(event, 1000); status == windows.WAIT_OBJECT_0 {
+				switch status, _ := windows.WaitForSingleObject(event, 1000); status {
+				case windows.WAIT_OBJECT_0:
 					then()
+					return
+				case uint32(windows.WAIT_TIMEOUT):
+				default:
 					return
 				}
 			}

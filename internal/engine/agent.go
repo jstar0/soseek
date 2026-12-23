@@ -161,6 +161,12 @@ func (s *execution) firstSearch(ctx context.Context) any {
 	if err != nil {
 		return nil // the model sees the same limits and can choose another way
 	}
+	// It must not use up what the model needs for one round and the answer.
+	ceiling, _ := core.ParseUSD(plan.MaxCostUSD)
+	model, err := s.e.planner(s.run.Principal)
+	if err != nil || ceiling+model.CostBounds["planner"]+s.reserve > s.run.BudgetMicros-s.used {
+		return nil
+	}
 	s.search(ctx, plan.Request, "first-search", false)
 	if len(s.sources) == 0 {
 		return nil
