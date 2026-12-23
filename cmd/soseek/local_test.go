@@ -108,6 +108,11 @@ func TestLocalFromNothingToResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	searchOK(t, "after a crash")
+	// The same while commands keep arriving: each one must still get its result.
+	for i := range 8 {
+		_ = syscall.Kill(servicePID(t), syscall.SIGKILL)
+		searchOK(t, fmt.Sprintf("crash %d", i))
+	}
 	if code, _, stderr = invoke(t, "research", "q", "--json"); code == 0 || !strings.Contains(stderr, "soseek local add openai") {
 		t.Fatalf("research without a model: %d %s", code, stderr)
 	}

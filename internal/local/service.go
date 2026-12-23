@@ -227,8 +227,7 @@ func (s *Service) ensureToken(ctx context.Context, db *store.Store) error {
 
 // Client connects to the local service, starting it first when needed. Every new
 // connection looks the address up again: the service may have stopped between two
-// requests, and its old port may belong to another program by now. Nothing has
-// been sent when a dial fails, so no request is ever repeated.
+// requests, and its old port may belong to another program by now.
 func (s *Service) Client(ctx context.Context) (c *client.Client, stale bool, err error) {
 	if _, stale, err = s.Ensure(ctx); err != nil {
 		return nil, false, err
@@ -240,7 +239,9 @@ func (s *Service) Client(ctx context.Context) (c *client.Client, stale bool, err
 	if c, err = client.NewWithConnection(ServerURL, string(token), "direct"); err != nil {
 		return nil, false, err
 	}
-	c.HTTP.Transport.(*http.Transport).DialContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
+	transport := c.HTTP.Transport.(*http.Transport)
+	c.HTTP.Transport = resilient{transport}
+	transport.DialContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
 		var dialer net.Dialer
 		for attempt := 0; ; attempt++ {
 			st, ok := s.running()
@@ -259,6 +260,31 @@ func (s *Service) Client(ctx context.Context) (c *client.Client, stale bool, err
 		}
 	}
 	return c, stale, nil
+}
+
+// resilient repeats a request whose connection broke because the service went
+// away. It repeats only what cannot act twice: reads, and submissions carrying
+// an idempotency key, which the service stores together with the task.
+type resilient struct{ next http.RoundTripper }
+
+func (t resilient) RoundTrip(r *http.Request) (*http.Response, error) {
+	resp, err := t.next.RoundTrip(r)
+	for attempt := 0; err != nil && attempt < 3 && r.Context().Err() == nil; attempt++ {
+		if r.Method != http.MethodGet && r.Header.Get("Idempotency-Key") == "" {
+			break
+		}
+		again := r.Clone(r.Context())
+		if r.GetBody != nil {
+			body, bodyErr := r.GetBody()
+			if bodyErr != nil {
+				break
+			}
+			again.Body = body
+		}
+		time.Sleep(50 * time.Millisecond)
+		resp, err = t.next.RoundTrip(again)
+	}
+	return resp, err
 }
 
 // Stop ends the service now. Queued tasks resume on the next start; a task that
