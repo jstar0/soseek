@@ -22,11 +22,15 @@ func TestTextSearchIsMostlyEvidence(t *testing.T) {
 		result.Results = append(result.Results, core.Source{ID: fmt.Sprintf("S%d", i), Title: "A title", URL: "https://example.org/page", Snippet: "...\n" + strings.Repeat("Unrelated words here. ", 40) + "\n...\nThe zebra limit is 42.\n..."})
 	}
 	out, stderr := textOf(result, &options{})
-	if strings.Count(out, "zebra limit is 42") != shownResults || strings.Contains(out, "...") || strings.Contains(out, "S6") {
+	if strings.Count(out, "zebra limit is 42") != excerptsShown || strings.Contains(out, "...") || !strings.Contains(out, "[S5]") || strings.Contains(out, "S6") {
 		t.Fatal(out)
 	}
-	if !strings.Contains(stderr, "3 lower-ranked results") || !strings.Contains(stderr, "run_x · succeeded · $0.007") || strings.Contains(stderr, "bookkeeping") {
+	if stderr != "5 of 8 results · $0.007\n" {
 		t.Fatal(stderr)
+	}
+	result.Queries[0].Query = "斑马"
+	if out, _ = textOf(result, &options{}); strings.Count(out, "Unrelated words") < excerptsShown {
+		t.Fatalf("results in another language lost their text: %s", out)
 	}
 	if out, _ = textOf(result, &options{limit: 8}); !strings.Contains(out, "[S8]") {
 		t.Fatal("an explicit limit was ignored")

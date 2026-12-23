@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"reflect"
 	"strings"
 	"sync"
@@ -192,6 +193,7 @@ func TestEnvironmentIsReadAtCallTimeAndDisableDoesNotFallback(t *testing.T) {
 }
 
 func TestVaultAndOverridesUsePrivateModes(t *testing.T) {
+	unixModes(t)
 	cfg, _ := fixture(t)
 	m := openFixture(t, cfg)
 	id := metadataFor(t, m, "file").ID
@@ -259,7 +261,15 @@ func TestInvalidKeysAndIDsDoNotChangeStateOrLeak(t *testing.T) {
 	}
 }
 
+func unixModes(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("file modes do not express access on Windows")
+	}
+}
+
 func TestUnsafeVaultAndOverrideFilesFailClosed(t *testing.T) {
+	unixModes(t)
 	t.Run("vault-symlink", func(t *testing.T) {
 		cfg, _ := fixture(t)
 		outside := t.TempDir()

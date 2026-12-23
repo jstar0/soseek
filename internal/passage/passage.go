@@ -5,7 +5,6 @@ package passage
 
 import (
 	"math"
-	"sort"
 	"strings"
 	"unicode"
 )
@@ -110,26 +109,22 @@ func Select(text, question string, limit int) []Passage {
 			}
 		}
 	}
-	if len(chosen) == 0 {
-		return nil
-	}
-	order := []int{}
-	for i := range chosen {
-		order = append(order, i)
-	}
-	sort.Ints(order)
 	out := []Passage{}
-	for _, i := range order {
-		b := blocks[i]
-		if n := len(out); n > 0 && out[n-1].End == b.start && out[n-1].Heading == b.heading {
-			out[n-1].End = b.end
-			out[n-1].Text = string(runes[out[n-1].Start:b.end])
+	for i, b := range blocks { // in page order
+		if !chosen[i] {
 			continue
 		}
-		out = append(out, Passage{Start: b.start, End: b.end, Heading: b.heading, Text: string(runes[b.start:b.end])})
+		if n := len(out); n > 0 && out[n-1].End == b.start && out[n-1].Heading == b.heading {
+			out[n-1].End = b.end
+			continue
+		}
+		out = append(out, Passage{Start: b.start, End: b.end, Heading: b.heading})
 	}
 	for i := range out {
-		out[i].Text = strings.TrimSpace(out[i].Text)
+		out[i].Text = strings.TrimSpace(string(runes[out[i].Start:out[i].End]))
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }

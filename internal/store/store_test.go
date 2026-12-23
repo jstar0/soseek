@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/private"
 )
 
 func openTest(t *testing.T) *Store {
@@ -96,11 +98,11 @@ func TestAuthenticationIsolationAndRevoke(t *testing.T) {
 		t.Fatalf("queued revoke: %#v, %v", r, e)
 	}
 	info, e := os.Stat(s.path)
-	if e != nil || info.Mode().Perm() != 0600 {
+	if e != nil || !private.Mode(info, 0600) {
 		t.Fatalf("database permissions: %v, %v", info, e)
 	}
 	info, e = os.Stat(filepath.Dir(s.path))
-	if e != nil || info.Mode().Perm() != 0700 {
+	if e != nil || !private.Mode(info, 0700) {
 		t.Fatalf("directory permissions: %v, %v", info, e)
 	}
 }
@@ -547,6 +549,9 @@ func TestClaimExpiresQueuedDeadline(t *testing.T) {
 }
 
 func TestOpenDoesNotChangeSharedDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("file modes do not express access on Windows")
+	}
 	dir := filepath.Join(t.TempDir(), "shared")
 	if e := os.Mkdir(dir, 0755); e != nil {
 		t.Fatal(e)

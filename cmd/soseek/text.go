@@ -15,13 +15,12 @@ import (
 // program needs stays in --json: a field name repeated for each result costs as
 // much context as the text it labels.
 const (
-	aboutChars     = 2400 // one page, read for a question
-	pageChars      = 6000 // one page, read without a question
-	researchChars  = 700  // each source of a research run
-	topExcerpt     = 420  // the first results of a search
-	lowerExcerpt   = 200  // the others
-	topExcerptRank = 3
-	shownResults   = 5
+	aboutChars    = 2400 // one page, read for a question
+	pageChars     = 6000 // one page, read without a question
+	researchChars = 600  // each source of a research run
+	searchChars   = 500  // each of the first results of a search
+	excerptsShown = 3    // the results after these show title and address
+	shownResults  = 5
 )
 
 func (a *app) textResult(result core.Result, o *options) {
@@ -29,6 +28,7 @@ func (a *app) textResult(result core.Result, o *options) {
 	if question == "" && len(result.Queries) > 0 {
 		question = result.Queries[0].Query
 	}
+	shown := ""
 	switch {
 	case result.Operation == "answer" && result.Answer != "":
 		fmt.Fprintln(a.out, a.clean(strings.TrimSpace(result.Answer)))
@@ -47,29 +47,31 @@ func (a *app) textResult(result core.Result, o *options) {
 		if result.Operation == "search" && result.Answer != "" {
 			fmt.Fprintf(a.out, "%s\n\n", a.clean(strings.TrimSpace(result.Answer)))
 		}
-		for i, source := range result.Results {
-			if result.Operation == "search" && o.limit == 0 && i == shownResults {
-				fmt.Fprintf(a.err, "%d lower-ranked results not shown; use --limit %d to see them.\n", len(result.Results)-i, len(result.Results))
-				break
+		sources := result.Results
+		search := result.Operation == "search"
+		if search && o.limit == 0 && len(sources) > shownResults {
+			sources = sources[:shownResults]
+		}
+		for i, source := range sources {
+			text := source.Content
+			if text == "" {
+				text = source.Snippet
 			}
-			limit := lowerExcerpt
-			if i < topExcerptRank {
-				limit = topExcerpt
+			switch {
+			case search && i < excerptsShown:
+				text = excerpt(text, question, searchChars)
+			case search:
+				text = ""
+			default:
+				text = excerpt(text, question, researchChars)
 			}
-			text := source.Snippet
-			if result.Operation != "search" {
-				limit = researchChars
-				if source.Content != "" {
-					text = source.Content
-				}
-			} else if text == "" {
-				text = source.Content
+			a.sourceLine(source, text == "")
+			if text != "" {
+				fmt.Fprintf(a.out, "%s\n\n", a.clean(text))
 			}
-			a.sourceLine(source, false)
-			if text = excerpt(text, question, limit); text != "" {
-				fmt.Fprintln(a.out, a.clean(text))
-			}
-			fmt.Fprintln(a.out)
+		}
+		if len(sources) < len(result.Results) {
+			shown = fmt.Sprintf("%d of %d results · ", len(sources), len(result.Results))
 		}
 	}
 	for _, gap := range result.Gaps {
@@ -89,7 +91,12 @@ func (a *app) textResult(result core.Result, o *options) {
 			}
 		}
 	}
-	fmt.Fprintf(a.err, "%s · %s · %s\n", a.clean(result.RunID), result.Status, cost(result.Usage))
+	if result.Operation == "search" && result.Status == "succeeded" {
+		// A search saves no page to come back to, so its ID is left to --json.
+		fmt.Fprintf(a.err, "%s%s\n", shown, cost(result.Usage))
+		return
+	}
+	fmt.Fprintf(a.err, "%s%s · %s · %s\n", shown, a.clean(result.RunID), result.Status, cost(result.Usage))
 }
 
 func cost(u core.Usage) string {
@@ -138,7 +145,7 @@ func (a *app) page(runID string, source core.Source, about string) {
 				heading = p.Heading
 				fmt.Fprintln(a.out, a.clean(p.Text))
 			}
-			if more := passage.Sections(content, about, found, 500); len(more) > 0 {
+			if more := passage.Sections(content, about, found, 300); len(more) > 0 {
 				fmt.Fprintf(a.out, "\nRelated sections: %s\n", a.clean(strings.Join(more, "; ")))
 			}
 			return
@@ -163,17 +170,18 @@ var joints = regexp.MustCompile(`(?:\s*(?:\.\.\.|…)\s*)+`)
 
 func excerpt(text, question string, limit int) string {
 	text = strings.Trim(joints.ReplaceAllString(text, "\n\n"), " \n")
-	if len([]rune(text)) <= limit {
-		return compactLines(text)
-	}
-	if found := passage.Select(text, question, limit); found != nil {
+	if runes := []rune(text); len(runes) > limit {
+		found := passage.Select(text, question, limit)
+		if found == nil {
+			return compactLines(string(runes[:limit])) + "…"
+		}
 		parts := []string{}
 		for _, p := range found {
 			parts = append(parts, p.Text)
 		}
-		return compactLines(strings.Join(parts, " … "))
+		text = strings.Join(parts, " … ")
 	}
-	return compactLines(string([]rune(text)[:limit])) + "…"
+	return compactLines(text)
 }
 
 // compactLines removes blank lines. The words stay as they were.
