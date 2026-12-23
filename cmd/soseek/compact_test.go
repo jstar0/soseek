@@ -71,8 +71,8 @@ func TestCompactPreservesAnswerEvidenceLinksAndRisk(t *testing.T) {
 	if first["query_ids"].([]any)[0] != "q2" || first["found_by"].([]any)[0] != "exa" || v["queries"].([]any)[0].(map[string]any)["id"] != "q2" {
 		t.Fatal("subquestion attribution removed")
 	}
-	if utf8.RuneCountInString(first["snippet"].(string)) != 500 || utf8.RuneCountInString(first["content"].(string)) != 1200 || first["snippet_truncated"] != true || first["content_truncated"] != true || first["source_content_truncated"] != true {
-		t.Fatal("source text clipping is not explicit")
+	if first["snippet"] != nil || first["content"] != nil || first["title"] != "证据甲" || first["source_content_truncated"] != true {
+		t.Fatal("a finished answer should list what it cites, without the source text")
 	}
 	if _, ok := first["occurrences"]; ok {
 		t.Fatal("rank details retained in compact mode")
@@ -91,6 +91,26 @@ func TestCompactPreservesAnswerEvidenceLinksAndRisk(t *testing.T) {
 	}
 	if v["output_truncated"] != true || v["source_content_truncated"] != true || v["full_result_command"] != "soseek runs get run_evidence --full --json" {
 		t.Fatal("projection/upstream boundary or recovery command missing")
+	}
+}
+
+func TestAnswerListsCitedSourcesAndResearchShowsEvidence(t *testing.T) {
+	result := evidenceFixture()
+	result.Results = append(result.Results, core.Source{ID: "S9", URL: "https://example.org/c", Snippet: "read but not cited"})
+	view, _ := resultView(result, &options{}, "")
+	v := asJSONMap(t, view)
+	if len(v["results"].([]any)) != 2 || v["uncited_sources"] != float64(1) || v["source_command"] == nil {
+		t.Fatalf("cited sources: %v", v["results"])
+	}
+	// Without an answer the evidence is all there is.
+	for name, change := range map[string]func(*core.Result){"research": func(r *core.Result) { r.Operation = "research" }, "no answer": func(r *core.Result) { r.Answer = "" }} {
+		r := evidenceFixture()
+		change(&r)
+		view, _ := resultView(r, &options{}, "")
+		first := asJSONMap(t, view)["results"].([]any)[0].(map[string]any)
+		if utf8.RuneCountInString(first["snippet"].(string)) != 500 || utf8.RuneCountInString(first["content"].(string)) != 1200 || first["snippet_truncated"] != true || first["content_truncated"] != true {
+			t.Fatalf("%s: source text clipping is not explicit", name)
+		}
 	}
 }
 

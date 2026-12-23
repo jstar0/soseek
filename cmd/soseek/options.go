@@ -425,7 +425,15 @@ func compactView(original map[string]any, result core.Result) map[string]any {
 	view := map[string]any{}
 	copyFields(view, original, "schema_version", "run_id", "status", "operation", "answer", "usage", "warnings", "gaps", "stop_reason", "queries")
 	sources := []any{}
+	// A finished answer already says what the evidence means. List what it cites
+	// and leave the text in storage, where runs source reads it without a charge.
+	answered := result.Operation == "answer" && result.Answer != ""
+	uncited := 0
 	for _, source := range result.Results {
+		if answered && !strings.Contains(result.Answer, "["+source.ID+"]") {
+			uncited++
+			continue
+		}
 		entry := map[string]any{"url": source.URL}
 		if source.ID != "" {
 			entry["source_id"] = source.ID
@@ -450,6 +458,10 @@ func compactView(original map[string]any, result core.Result) map[string]any {
 		}
 		if source.Truncated {
 			entry["source_content_truncated"] = true
+		}
+		if answered {
+			sources = append(sources, entry)
+			continue
 		}
 		entry["evidence_type"] = "reference"
 		if source.Snippet != "" {
@@ -491,6 +503,9 @@ func compactView(original map[string]any, result core.Result) map[string]any {
 		sources = append(sources, entry)
 	}
 	view["results"] = sources
+	if uncited > 0 {
+		view["uncited_sources"] = uncited
+	}
 	if issues := attemptIssues(result.Attempts); len(issues) > 0 {
 		view["attempt_issues"] = issues
 	}

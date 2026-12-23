@@ -670,7 +670,8 @@ Ctrl-C stops local waiting. Use runs cancel to stop the cloud task explicitly.
 doctor is concise; --verbose includes capabilities. providers lists operations;
 operations PROVIDER returns their schemas. capabilities retains the full contract.
 Compact search snippets use at most 500 Unicode characters per source; research
-evidence uses 1200 and read uses 12000. Answers and source IDs remain intact.
+evidence uses 1200 and read uses 12000. A finished answer lists the sources it
+cites without their text. Answers and source IDs remain intact.
 runs source reads stored evidence without another paid read. Offsets count
 Unicode code points, max-chars is 1..20000, and absent next_offset means stop.
 --fields takes precedence over compact defaults. --full and --compact conflict.
