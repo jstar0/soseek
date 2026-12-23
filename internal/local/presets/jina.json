@@ -1,0 +1,24 @@
+{
+  "title": "Jina Reader",
+  "key": "optional",
+  "key_env": "JINA_API_KEY",
+  "key_url": "https://jina.ai/reader/",
+  "note": "Reads pages only. Without a key, Jina may refuse requests from some networks.",
+  "channel": {
+    "base_url": "https://r.jina.ai",
+    "rpm": 20,
+    "concurrency": 2,
+    "timeout_seconds": 60,
+    "operations": ["read"],
+    "cost_bounds_micros": {"read": 2000},
+    "http": {
+      "read": {
+        "method": "POST",
+        "path": "",
+        "input": "url",
+        "results": "data",
+        "fields": {"url": "url", "title": "title", "snippet": "description", "content": "content", "published": "publishedTime"}
+      }
+    }
+  }
+}

@@ -1,18 +1,24 @@
 #!/bin/sh
-# Install the CLI from a published release. No server or account is configured.
+# Install soseek from a published release. No key or account is configured.
 set -eu
-install_version=0.2.0
+install_version=
 install_prefix="$HOME/.local/bin"
 install_base=https://github.com/jstar0/soseek/releases/download
+install_latest=https://github.com/jstar0/soseek/releases/latest
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --version) [ "$#" -ge 2 ] || exit 2; install_version=$2; shift 2;;
         --prefix) [ "$#" -ge 2 ] || exit 2; install_prefix=$2; shift 2;;
         --base-url) [ "$#" -ge 2 ] || exit 2; install_base=$2; shift 2;;
-        --help|-h) printf '%s\n' 'Usage: install.sh [--version 0.2.0] [--prefix ~/.local/bin] [--base-url HTTPS_RELEASE_DOWNLOAD_URL]'; exit 0;;
+        --help|-h) printf '%s\n' 'Usage: install.sh [--version 0.3.0] [--prefix ~/.local/bin] [--base-url HTTPS_RELEASE_DOWNLOAD_URL]'; exit 0;;
         *) printf '%s\n' "Unknown option: $1" >&2; exit 2;;
     esac
 done
+if [ -z "$install_version" ]; then
+    # The latest release page redirects to its tag.
+    install_tag=$(curl --fail --silent --show-error --head --proto '=https' --output /dev/null --write-out '%{redirect_url}' "$install_latest")
+    install_version=${install_tag##*/v}
+fi
 case "$install_version" in *[!A-Za-z0-9._-]*|'') echo 'Invalid version' >&2; exit 2;; esac
 case "$install_base" in https://*) ;; *) echo 'Release base URL must use HTTPS' >&2; exit 2;; esac
 case "$(uname -s)" in Darwin) install_os=darwin;; Linux) install_os=linux;; *) echo 'Use the release ZIP on Windows.' >&2; exit 2;; esac
@@ -35,4 +41,4 @@ fi
 tar -xzf "$install_tmp/$install_name" -C "$install_tmp" ./soseek
 mkdir -p "$install_prefix"
 install -m 0755 "$install_tmp/soseek" "$install_prefix/soseek"
-printf '%s\n' "Installed $install_prefix/soseek" 'Next: soseek auth login --server https://YOUR_SERVER --token-file YOUR_PRIVATE_TOKEN_FILE'
+printf '%s\n' "Installed $install_prefix/soseek" 'Next, with your own key:  soseek local add exa' 'Or connect to a server:   soseek auth login --server https://YOUR_SERVER'

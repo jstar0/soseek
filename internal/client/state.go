@@ -21,6 +21,8 @@ type Config struct {
 	Server     string `json:"server"`
 	TokenFile  string `json:"token_file"`
 	Connection string `json:"connection,omitempty"`
+	// Local selects the service on this computer and keeps any saved login.
+	Local bool `json:"local,omitempty"`
 }
 type Pending struct {
 	ID        string        `json:"idempotency_key"`
@@ -111,18 +113,16 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	var cfg Config
-	b, err := ReadPrivate(filepath.Join(dir, "client.json"))
-	if err == nil {
-		err = json.Unmarshal(b, &cfg)
-	} else if os.IsNotExist(err) {
-		err = nil
-	}
+	cfg, err := storedConfig(dir)
 	if err != nil {
 		return cfg, err
 	}
 	if v := os.Getenv("SOSEEK_URL"); v != "" {
-		cfg.Server = v
+		// Per-process choice: "local", or the URL of a server.
+		cfg.Local = v == "local"
+		if !cfg.Local {
+			cfg.Server = v
+		}
 	}
 	if v := os.Getenv("SOSEEK_TOKEN_FILE"); v != "" {
 		cfg.TokenFile = v
@@ -132,13 +132,51 @@ func LoadConfig() (Config, error) {
 	}
 	return cfg, nil
 }
+
+// SetLocal switches between the service on this computer and the saved login.
+func SetLocal(local bool) error {
+	dir, err := ConfigDir()
+	if err != nil {
+		return err
+	}
+	cfg, err := storedConfig(dir)
+	if err != nil {
+		return err
+	}
+	cfg.Local = local
+	return WritePrivate(filepath.Join(dir, "client.json"), cfg)
+}
+
+// Saved returns the stored settings without per-process variables. Decisions
+// that write settings must not mistake a variable for a saved choice.
+func Saved() (Config, error) {
+	dir, err := ConfigDir()
+	if err != nil {
+		return Config{}, err
+	}
+	return storedConfig(dir)
+}
+
+func storedConfig(dir string) (Config, error) {
+	var cfg Config
+	b, err := ReadPrivate(filepath.Join(dir, "client.json"))
+	if os.IsNotExist(err) {
+		return cfg, nil
+	}
+	if err != nil {
+		return cfg, err
+	}
+	return cfg, json.Unmarshal(b, &cfg)
+}
+
+// Load connects to the saved server. Callers handle Config.Local themselves.
 func Load() (*Client, error) {
 	cfg, err := LoadConfig()
 	if err != nil {
 		return nil, err
 	}
 	if cfg.Server == "" || cfg.TokenFile == "" {
-		return nil, errors.New("not logged in; run soseek auth login --server URL --token-file FILE")
+		return nil, errors.New("not set up yet; use your own key on this computer with: soseek local add exa — or connect to a server with: soseek auth login --server URL")
 	}
 	b, err := ReadPrivate(cfg.TokenFile)
 	if err != nil {
@@ -224,6 +262,15 @@ func PendingList() ([]Pending, error) {
 		}
 	}
 	return out, nil
+}
+
+// Forget drops a pending request the service definitely refused.
+func Forget(id string) error {
+	path, err := pendingPath(id)
+	if err != nil {
+		return err
+	}
+	return os.Remove(path)
 }
 func Acknowledge(p *Pending, runID string) error {
 	if runID == "" {

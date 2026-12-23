@@ -1,0 +1,14 @@
+{
+  "title": "Tavily",
+  "key_env": "TAVILY_API_KEY",
+  "key_url": "https://app.tavily.com/home",
+  "channel": {
+    "base_url": "https://api.tavily.com",
+    "rpm": 60,
+    "concurrency": 3,
+    "timeout_seconds": 60,
+    "operations": ["search", "read", "extract", "map", "crawl"],
+    "cost_bounds_micros": {"search": 16000, "read": 16000, "extract": 32000, "map": 80000, "crawl": 80000},
+    "prices_usd": {"credit": 0.008}
+  }
+}

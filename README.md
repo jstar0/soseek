@@ -2,31 +2,55 @@
 
 [Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
 
-Search, read, and research from your terminal—with one provider, several providers,
-or a cloud Grok agent that decides what to look up next.
+Give a research question to soseek and get the answer back with its sources. It
+searches, opens pages, and follows up on its own, so your coding agent's context
+stays free of raw web pages. Work continues if you disconnect, and spending has a
+limit you set.
 
-soseek has two Go binaries:
+## Quick start
 
-- **`soseek`** is a thin CLI for people and coding agents. It authenticates to your
-  server, submits work, follows progress, and retrieves results.
-- **`soseekd`** runs the work. It holds upstream credentials, routes requests,
-  combines search results, reads pages, and runs a bounded Grok tool-calling loop.
+```sh
+curl -fsSL https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.sh | sh
+soseek local add exa
+soseek search "Go HTTP client timeout"
+```
 
-The initial deployment model is a private shared service with a separate access
-token per user. Other users can self-host the same server. The client does not
-need upstream API keys, provider SDKs, or jstarctl.
+`local add` asks for your key, or uses `EXA_API_KEY` if it is set. Local mode needs
+soseek 0.3.0 or newer on macOS or Linux. Until that version is on the
+[releases page](https://github.com/jstar0/soseek/releases),
+[build from source](#build-from-source).
+
+Add a model to delegate whole questions. Any OpenAI-compatible endpoint with
+function calling works, including one on your own computer:
+
+```sh
+soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
+soseek answer "What failure modes should a small job service test?"
+```
+
+`soseek local` shows what is set up. Exa, Tavily, Firecrawl, Serper, Brave,
+SearXNG, Jina, Grok, and OpenAI-compatible models work by name, and
+[one JSON file](docs/PROVIDERS.md) adds another.
+
+## How it runs
 
 ```mermaid
 flowchart LR
-    A[Agent + Skill] --> C[soseek CLI]
-    U[Terminal user] --> C
-    C -->|HTTPS + personal token| S[soseekd]
-    S --> P[Search and reading providers]
-    S --> G[Grok research planner]
-    G --> P
-    G --> W[Grok native web search]
-    S <--> D[(SQLite + private storage)]
+    A[Coding agent or terminal] --> C[soseek]
+    C -->|loopback, or HTTPS + token| S[soseek service]
+    S --> P[Search and reading services]
+    S --> M[Research model]
+    S <--> D[(SQLite)]
 ```
+
+The service does the work: it keeps the keys, routes requests, combines results,
+and enforces limits. You choose where it runs.
+
+- **On your computer.** A command starts the service on a loopback address when it
+  needs one, and the service exits after 10 idle minutes. Keys and results stay in
+  private files under `~/.config/soseek` and `~/.local/state/soseek`.
+- **On a server.** `soseekd` is the same service for a team or several computers,
+  with a token and a budget for each person. See [self-hosting](#self-hosting).
 
 ## What it does
 
@@ -37,9 +61,9 @@ flowchart LR
   individual attempts. URL deduplication and rank fusion do not count two
   channels for the same provider as two independent search engines.
 - **Read pages separately.** Fetch a page without starting an answer model.
-- **Delegate research to Grok.** The cloud model can select searches, read pages,
-  follow missing evidence, and stop within server-enforced limits. Grok also
-  exposes its own native web search as a search provider.
+- **Delegate research to a model.** The model you choose selects searches, reads
+  pages, follows missing evidence, and stops within enforced limits. Grok can also
+  serve as a search provider through its native web search.
 - **Recover accepted work.** Runs have persistent IDs; leaving the terminal does
   not cancel them. A lost submission response can be resumed with the original
   request and idempotency key.
@@ -49,13 +73,12 @@ flowchart LR
   runs, usage and audit history, and manages personal access tokens and upstream
   credential overrides. Administrator access is granted explicitly on the server.
 
-Provider adapters cover Exa, Tavily, Firecrawl, Serper, and Grok. The actual
-operations, configured channels, limits, and verification status depend on your
-deployment. Query the running server; this README is not a live capability list.
-Grok requires a compatible endpoint with the relevant search and tool-calling
-protocols. A working chat endpoint alone does not establish those capabilities.
+The actual operations, limits, and verification status depend on what is set up.
+Query the running service; this README is not a live capability list. A research
+model needs an endpoint that supports function calling. A working chat endpoint
+alone does not establish that.
 
-## Build and connect
+## Build from source
 
 Use **Go 1.27.1 or newer** to build from a source checkout:
 
@@ -69,12 +92,11 @@ mkdir -p "$HOME/.local/bin"
 install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
 ```
 
-Ensure `$HOME/.local/bin` is on `PATH`, or use `./bin/soseek` directly. Source
-builds are available now. Prebuilt archives are available from the organization's
-[releases](https://github.com/jstar0/soseek/releases) through
-[the release installer](scripts/install.sh).
-The installer downloads an existing release and verifies its checksum; it does
-not build from source or create an account.
+Ensure `$HOME/.local/bin` is on `PATH`, or use `./bin/soseek` directly.
+[The installer](scripts/install.sh) downloads an existing release and verifies its
+checksum instead; it does not build from source or create an account.
+
+## Connect to a server
 
 Ask your server administrator for an individual **soseek access token**, then
 log in. Interactive token entry is hidden:
@@ -113,7 +135,7 @@ soseek search "SQLite write concurrency" --providers exa,tavily --json
 soseek search "recent Go releases" --provider grok --json
 ```
 
-Delegate a bounded investigation to the cloud Grok planner:
+Delegate a bounded investigation to the research model:
 
 ```sh
 soseek research "Compare SQLite and PostgreSQL for a small job service" \
@@ -124,7 +146,7 @@ soseek answer "What failure modes should a small job service test?" \
 ```
 
 `research` returns the gathered evidence; `answer` also requests a synthesized
-answer with source references. Both use cloud agent mode by default. Use
+answer with source references. Both let the model lead by default. Use
 `--mode pipeline` to select the fixed search/read workflow. Budgets and deadlines
 can only tighten administrator limits. The shown budget is an example, not a
 price quote or a guarantee that a particular deployment can complete the task.
@@ -200,9 +222,8 @@ and content caches are scoped to their identities.
 
 Administrators can use the [web console](docs/ADMIN.md) or local `soseekd admin`
 commands. The console has no public registration or billing portal. Existing
-caller tokens do not automatically gain administrator privileges. The CLI can
-connect to a local development server or an independently deployed cloud
-instance using the same protocol.
+caller tokens do not automatically gain administrator privileges. The CLI uses
+the same protocol for its local service and for a deployment.
 
 ## Development
 
@@ -214,10 +235,10 @@ go vet ./...
 
 Tests use local fixtures for protocol and failure behavior. They do not establish
 the search quality or billing behavior of a live provider. Real acceptance must
-exercise CLI → HTTPS server → the configured provider, including the intended
-Grok model for research.
+exercise CLI → service → the configured provider, including the intended research
+model.
 
-`scripts/release.sh 0.2.0` builds macOS/Linux/Windows clients for arm64 and amd64,
+`scripts/release.sh 0.3.0` builds macOS/Linux/Windows clients for arm64 and amd64,
 Linux server binaries, archives, and checksums. It does not publish them.
 
 Architecture and remaining design boundaries are described in [DESIGN.md](DESIGN.md),

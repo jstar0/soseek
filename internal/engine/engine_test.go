@@ -459,11 +459,11 @@ func TestSubpageTargetsValidateURLsButKeepKeywords(t *testing.T) {
 		{"allowExternalLinks": true},
 		{"allow_external": true},
 	} {
-		if err := e.validateTargets(context.Background(), core.Call{Input: input}); err == nil {
+		if err := e.validateTargets(context.Background(), core.Call{Input: input}, false); err == nil {
 			t.Fatalf("unsafe native targets accepted: %+v", input)
 		}
 	}
-	if err := e.validateTargets(context.Background(), core.Call{Input: map[string]any{"subpageTarget": []any{"pricing", "contact us", "https://example.org/docs"}}}); err != nil {
+	if err := e.validateTargets(context.Background(), core.Call{Input: map[string]any{"subpageTarget": []any{"pricing", "contact us", "https://example.org/docs"}}}, false); err != nil {
 		t.Fatal("valid keywords/public URL rejected", err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -241,7 +242,7 @@ func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, qu
 	if boundErr != nil {
 		return core.Output{}, boundErr
 	}
-	if err := s.e.validateTargets(ctx, call); err != nil {
+	if err := s.e.validateTargets(ctx, call, publicReader(c)); err != nil {
 		return core.Output{}, err
 	}
 	if err := validateSensitiveFields(call.Options); err != nil {
@@ -383,6 +384,12 @@ func (s *execution) begin(ctx context.Context, c core.Channel, op string, native
 func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Channel) {
 	now := time.Now()
 	a.FinishedAt = &now
+	if err == nil && !usage.CostKnown && usage.ReportedMicros == 0 && usage.EstimatedMicros == 0 {
+		usage.EstimatedMicros = estimate(c.Prices, usage)
+		if usage.EstimatedMicros == 0 && usage.CreditsKnown && c.Prices != nil && c.Prices.Credit > 0 {
+			usage.CostKnown = true // the service reported that this call was free
+		}
+	}
 	a.Usage = usage
 	a.Status = "succeeded"
 	if err != nil {
@@ -428,6 +435,17 @@ func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Chan
 	s.completedAttempts = append(s.completedAttempts, a)
 	s.mu.Unlock()
 	_ = s.e.db.AddEvent(ctx, s.run.ID, "attempt_finished", map[string]any{"attempt_id": a.ID, "status": a.Status, "operation": a.Operation})
+}
+
+// estimate prices reported credits or tokens at the administrator's declared
+// rates. Zero means nothing usable was reported; the attempt then settles at its
+// ceiling. A price per million tokens in USD equals micro-USD per token.
+func estimate(p *core.Prices, u core.Usage) int64 {
+	if p == nil {
+		return 0
+	}
+	micros := u.Credits*p.Credit*1e6 + float64(u.InputTokens)*p.InputPerMillion + float64(u.OutputTokens)*p.OutputPerMillion
+	return int64(math.Ceil(micros))
 }
 func (s *execution) cacheKey(c core.Channel, call core.Call) string {
 	data, _ := json.Marshal(struct {

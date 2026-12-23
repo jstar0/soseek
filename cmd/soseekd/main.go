@@ -5,20 +5,14 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
-	"time"
 
-	"github.com/jstar0/soseek/internal/api"
 	"github.com/jstar0/soseek/internal/config"
 	"github.com/jstar0/soseek/internal/core"
-	"github.com/jstar0/soseek/internal/credentials"
-	"github.com/jstar0/soseek/internal/engine"
-	"github.com/jstar0/soseek/internal/provider"
+	"github.com/jstar0/soseek/internal/server"
 	"github.com/jstar0/soseek/internal/store"
 )
 
@@ -147,32 +141,7 @@ func run(args []string) error {
 	case "serve":
 		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		if err = db.Recover(ctx); err != nil {
-			return err
-		}
-		vault, err := credentials.New(cfg)
-		if err != nil {
-			return err
-		}
-		defer vault.Close()
-		e := engine.New(cfg, db, provider.NewWithKeyResolver(vault.ReadKey))
-		s := api.New(cfg, db, e).WithCredentials(vault)
-		s.Start(ctx)
-		srv := &http.Server{Addr: cfg.Listen, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
-		go func() {
-			<-ctx.Done()
-			c, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			_ = srv.Shutdown(c)
-		}()
-		log.Printf("soseekd %s listening on %s revision=%s", core.Version, cfg.Listen, cfg.Revision)
-		err = srv.ListenAndServe()
-		stop()
-		s.Wait()
-		if err != http.ErrServerClosed {
-			return err
-		}
-		return nil
+		return server.Run(ctx, cfg, db, server.Options{})
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}

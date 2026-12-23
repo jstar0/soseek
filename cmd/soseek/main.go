@@ -25,6 +25,7 @@ type app struct {
 	in           io.Reader
 	out, err     io.Writer
 	json, stream bool
+	local        bool
 	secret       string
 	mu           sync.Mutex
 }
@@ -112,6 +113,8 @@ func (a *app) execute(ctx context.Context, args []string) (int, error) {
 		return 0, nil
 	case "auth":
 		return a.auth(ctx, args[1:])
+	case "local":
+		return a.localCommand(ctx, args[1:])
 	case "search", "read", "research", "answer", "call":
 		return a.submit(ctx, args[0], args[1:])
 	case "runs":
@@ -124,7 +127,14 @@ func (a *app) execute(ctx context.Context, args []string) (int, error) {
 		return 2, inputError("unknown command; run soseek --help")
 	}
 }
-func (a *app) connect() (*client.Client, error) {
+func (a *app) connect(ctx context.Context) (*client.Client, error) {
+	cfg, err := client.LoadConfig()
+	if err != nil {
+		return nil, &commandError{code: 3, message: err.Error()}
+	}
+	if cfg.Local {
+		return a.connectLocal(ctx)
+	}
 	c, err := client.Load()
 	if err != nil {
 		return nil, &commandError{code: 3, message: err.Error()}
@@ -159,10 +169,16 @@ func (a *app) auth(ctx context.Context, args []string) (int, error) {
 		return 4, err
 	}
 	if args[0] == "logout" {
+		saved, _ := client.Saved()
 		// Only our own managed token is removed. An externally supplied env
 		// credential is never deleted, and remote revocation is separate.
 		for _, path := range []string{filepath.Join(dir, "client-token"), filepath.Join(dir, "client.json")} {
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				return 4, err
+			}
+		}
+		if saved.Local {
+			if err := client.SetLocal(true); err != nil {
 				return 4, err
 			}
 		}
@@ -232,12 +248,12 @@ func (a *app) discovery(ctx context.Context, command string, args []string) (int
 	} else if fs.NArg() != 0 {
 		return 2, inputError("unexpected positional argument")
 	}
-	c, err := a.connect()
+	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
 	}
 	var out any
-	if command == "doctor" || command == "usage" {
+	if command == "doctor" || command == "usage" || a.local {
 		err = c.Do(ctx, "GET", path, nil, &out, nil)
 	} else {
 		err = c.Discovery(ctx, path, &out, *fresh)
@@ -247,6 +263,9 @@ func (a *app) discovery(ctx context.Context, command string, args []string) (int
 	}
 	if command == "doctor" {
 		diagnostic := map[string]any{"status": "ok", "server": c.BaseURL, "connection": c.Connection, "checks": map[string]string{"authenticated_api": "passed", "upstream_calls": "not_performed"}}
+		if a.local {
+			diagnostic["server"] = "local"
+		}
 		if *verbose {
 			diagnostic["capabilities"] = out
 		}
@@ -273,13 +292,14 @@ func (a *app) submit(ctx context.Context, operation string, args []string) (int,
 	if err != nil {
 		return 2, err
 	}
-	c, err := a.connect()
+	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
 	}
 	if options.plan {
 		plan, err := c.Plan(ctx, req)
 		if err != nil {
+			a.localHint(errorDetail(err).Code)
 			return 4, err
 		}
 		return 0, a.emit(plan)
@@ -293,6 +313,10 @@ func (a *app) submit(ctx context.Context, operation string, args []string) (int,
 	}
 	run, err := c.Submit(ctx, req, p.ID)
 	if err != nil {
+		if a.localHint(errorDetail(err).Code); rejected(err) {
+			_ = client.Forget(p.ID)
+			return errorCode(err), err
+		}
 		return 4, &commandError{code: errorCode(err), message: err.Error() + "; submission may be accepted; resume with: soseek pending resume " + p.ID, pendingID: p.ID, cause: err}
 	}
 	if err = client.Acknowledge(&p, run.ID); err != nil {
@@ -326,7 +350,7 @@ func (a *app) runs(ctx context.Context, args []string) (int, error) {
 	if id == "" || strings.ContainsAny(id, "/\\?#") {
 		return 2, inputError("invalid run ID")
 	}
-	c, err := a.connect()
+	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
 	}
@@ -373,7 +397,7 @@ func (a *app) source(ctx context.Context, args []string) (int, error) {
 	if id == "" || strings.ContainsAny(id, "/\\?#") || sourceID == "" {
 		return 2, inputError("a valid run ID and unchanged source ID are required")
 	}
-	c, err := a.connect()
+	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
 	}
@@ -421,7 +445,7 @@ func (a *app) pending(ctx context.Context, args []string) (int, error) {
 	if args[0] != "resume" || fs.NArg() != 1 {
 		return 2, inputError("usage: soseek pending resume PENDING_ID")
 	}
-	c, err := a.connect()
+	c, err := a.connect(ctx)
 	if err != nil {
 		return 3, err
 	}
@@ -488,6 +512,8 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 		defer func() { eventCancel(); <-eventDone }()
 	}
 	lastStatus := ""
+	// Most searches finish within a second or two, so look often at first.
+	interval := 150 * time.Millisecond
 	for {
 		if run.Status != lastStatus {
 			if a.stream {
@@ -511,7 +537,8 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 				message = "local wait interrupted; cloud run was not cancelled; resume with: soseek runs wait " + run.ID
 			}
 			return 5, &commandError{code: 5, message: message, runID: run.ID}
-		case <-time.After(time.Second):
+		case <-time.After(interval):
+			interval = min(interval*3/2, time.Second)
 		}
 		var err error
 		id := run.ID
@@ -557,6 +584,11 @@ func (a *app) finish(ctx context.Context, c *client.Client, run core.Run, o *opt
 	} else {
 		err = a.humanResult(view)
 	}
+	for _, attempt := range result.Attempts {
+		if attempt.Error != nil {
+			a.localHint(attempt.Error.Code, attempt.Provider)
+		}
+	}
 	if result.Status == "partial" {
 		fmt.Fprintln(a.err, "Warning: partial result; inspect warnings and attempts.")
 	}
@@ -582,13 +614,27 @@ func errorCode(err error) int {
 	}
 	return 4
 }
+
+// rejected means the service itself answered that it did not accept the task.
+// Anything else, such as a proxy error page or a lost response, stays ambiguous.
+func rejected(err error) bool {
+	var ae *client.APIError
+	return errors.As(err, &ae) && ae.Detail.Code != "" && ae.Detail.Code != "internal_error" && !strings.HasPrefix(ae.Detail.Code, "http_")
+}
 func runError(err error, id string) error {
 	return &commandError{code: errorCode(err), message: err.Error(), runID: id, cause: err}
 }
 
-const helpText = `soseek — Search, read, and research through your cloud service.
+const helpText = `soseek — Search, read, and research from your terminal or coding agent.
+
+Start on this computer with your own key:
+  soseek local add exa
+  soseek search "QUERY"
 
 Usage:
+  soseek local add NAME [--key-file FILE | --key-stdin | --key-env NAME]
+  soseek local add openai --model NAME [--base-url URL]   Research model
+  soseek local [status] | remove NAME | limit USD | on | off | stop
   soseek auth login --server URL [--token-file FILE | --token-stdin] [--connection environment|direct]
   soseek auth logout
   soseek search "QUERY" [--provider NAME | --providers A,B] [--json]

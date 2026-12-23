@@ -254,17 +254,19 @@ func (s *Store) ListAdminPrincipals(ctx context.Context, actorID string) ([]Admi
 	return out, rows.Err()
 }
 
+var providerName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+
 func validatePrincipal(name string, daily int64, providers []string) (string, []string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len([]rune(name)) > 100 || daily <= 0 || daily > 1_000_000_000_000 {
 		return "", nil, core.E("invalid_request", "name must contain 1 to 100 characters and daily budget must be positive and bounded")
 	}
-	allowed := map[string]bool{"exa": true, "tavily": true, "firecrawl": true, "serper": true, "grok": true}
 	seen := map[string]bool{}
 	clean := []string{}
 	for _, p := range providers {
-		if !allowed[p] {
-			return "", nil, core.E("invalid_request", "unknown allowed provider")
+		// The API layer checks names against the running configuration.
+		if !providerName.MatchString(p) {
+			return "", nil, core.E("invalid_request", "invalid allowed provider name")
 		}
 		if !seen[p] {
 			clean = append(clean, p)

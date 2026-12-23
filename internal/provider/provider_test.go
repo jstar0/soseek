@@ -593,3 +593,28 @@ func TestDiscoveryIsImmutableAndInputsAreValidated(t *testing.T) {
 		}
 	}
 }
+
+func TestReportedCreditsIncludePageMetadataAndZero(t *testing.T) {
+	body := ""
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
+	defer server.Close()
+	call := core.Call{Operation: "read", URL: "https://example.org/"}
+	for provider, tc := range map[string]struct {
+		body    string
+		credits float64
+	}{
+		"firecrawl": {`{"success":true,"data":{"markdown":"x","metadata":{"creditsUsed":1}}}`, 1},
+		"tavily":    {`{"results":[{"url":"https://example.org/","raw_content":"x"}],"usage":{"credits":0}}`, 0},
+	} {
+		body = tc.body
+		ch := channel(t, provider, server.URL)
+		out, err := New().Call(context.Background(), ch, call)
+		if err != nil || !out.Usage.CreditsKnown || out.Usage.Credits != tc.credits || len(out.Warnings) != 1 {
+			t.Fatalf("%s without a price: %+v %v %v", provider, out.Usage, out.Warnings, err)
+		}
+		ch.Prices = &core.Prices{Credit: 0.002}
+		if out, _ = New().Call(context.Background(), ch, call); len(out.Warnings) != 0 {
+			t.Fatalf("%s: a priced report still warns: %v", provider, out.Warnings)
+		}
+	}
+}

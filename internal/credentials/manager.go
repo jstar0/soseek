@@ -254,6 +254,20 @@ func (m *Manager) Reset(id string) error {
 	return nil
 }
 
+// DropOverride removes a replacement or disable marker for a channel's key, so a
+// key the user has just set at its original location takes effect.
+func DropOverride(database string, channel core.Channel) error {
+	ref, err := identify(channel)
+	if err != nil {
+		return err
+	}
+	err = os.Remove(filepath.Join(filepath.Dir(database), "credentials", ref.id+".json"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return credentialError("credential override could not be removed")
+	}
+	return nil
+}
+
 func (m *Manager) known(id string) error {
 	if m.closed {
 		return credentialError("credential vault is closed")

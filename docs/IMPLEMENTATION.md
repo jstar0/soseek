@@ -6,6 +6,8 @@
 
 - Go `soseek` 薄客户端与 `soseekd` 服务；HTTPS、个人令牌、动态能力与参数发现、OpenAPI。
 - Exa、Tavily、Firecrawl、Serper、Grok 适配器；官方与中转分为不同 channel，账号共享 quota group。
+- 本机模式：CLI 按需在回环地址启动同一服务，空闲 10 分钟退出；支持 macOS 与 Linux。
+- 研究模型可用任何支持函数调用的 OpenAI 兼容端点；返回 JSON 的搜索、阅读服务可只用配置接入。
 - 单家搜索、显式多家融合、网页阅读、原生操作，以及 Grok 云端编排和显式固定流程。
 - 保守 URL 规范化、按 provider 去重投票的 RRF、域名多样性、稳定来源 ID；Grok 无排名引用保留为补充证据。
 - SQLite WAL/FULL、个人数据与缓存隔离、有界 worker、公平领取、幂等提交、持久化 run/attempt/events/checkpoint、SSE 续取、取消。
@@ -44,6 +46,6 @@ Firecrawl crawl 在轮询前持久化上游 job ID，处理分页并保留费用
 
 ## 明确后置
 
-公开注册、支付、可视化管理、商业租户、跨用户内容缓存、私有 cookie 抓取、本机直连执行、X Search、图像生成、多副本调度与跨区域 HA。场景文档中的持续监测与历史来源增量复用也是后续接口。
+公开注册、支付、商业租户、跨用户内容缓存、私有 cookie 抓取、Windows 本机模式、X Search、图像生成、多副本调度与跨区域 HA。场景文档中的持续监测与历史来源增量复用也是后续接口。
 
 SQLite 仅用于单实例本地持久盘；不能由多实例共享文件，也不能放 NFS。容器重启与快照恢复有独立验收，未做多机调度、高可用或生产规模压测。

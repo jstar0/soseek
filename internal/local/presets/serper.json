@@ -1,0 +1,14 @@
+{
+  "title": "Serper",
+  "key_env": "SERPER_API_KEY",
+  "key_url": "https://serper.dev",
+  "channel": {
+    "base_url": "https://google.serper.dev",
+    "rpm": 60,
+    "concurrency": 3,
+    "timeout_seconds": 30,
+    "operations": ["search", "news", "images", "scholar"],
+    "cost_bounds_micros": {"search": 5000, "news": 5000, "images": 5000, "scholar": 5000},
+    "prices_usd": {"credit": 0.001}
+  }
+}

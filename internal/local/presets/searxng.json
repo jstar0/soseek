@@ -1,0 +1,21 @@
+{
+  "title": "SearXNG",
+  "key": "none",
+  "note": "Your instance must allow JSON: add \"json\" to search.formats in its settings.yml.",
+  "channel": {
+    "rpm": 60,
+    "concurrency": 2,
+    "timeout_seconds": 30,
+    "operations": ["search"],
+    "cost_bounds_micros": {"search": 1},
+    "http": {
+      "search": {
+        "path": "search",
+        "input": "q",
+        "params": {"format": "json", "language": "all", "categories": "general", "safesearch": 0},
+        "results": "results",
+        "fields": {"url": "url", "title": "title", "snippet": "content", "published": "publishedDate"}
+      }
+    }
+  }
+}

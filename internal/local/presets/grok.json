@@ -1,0 +1,13 @@
+{
+  "title": "Grok (xAI)",
+  "key_env": "XAI_API_KEY",
+  "key_url": "https://console.x.ai",
+  "channel": {
+    "base_url": "https://api.x.ai/v1",
+    "rpm": 60,
+    "concurrency": 2,
+    "timeout_seconds": 120,
+    "operations": ["search", "planner"],
+    "cost_bounds_micros": {"search": 100000, "planner": 100000}
+  }
+}

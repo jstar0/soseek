@@ -1,13 +1,13 @@
 ---
 name: soseek
-description: Search the web, read public pages, use Grok native search, or delegate multi-source research to cloud Grok through the soseek CLI. Use for source-backed research, provider-specific search, and evidence gathering.
+description: Search the web, read public pages, or delegate multi-source research with cited sources through the soseek CLI. Use for source-backed research, provider-specific search, and evidence gathering.
 ---
 
 # soseek
 
-Use the installed `soseek` CLI. It calls the configured cloud service; upstream credentials and execution stay on that service. `soseek doctor --json` checks authenticated access without paid upstream calls. If setup is missing, obtain the service URL and a personal access token through the user's established setup process; `soseek auth login --help` describes secure input. Keep tokens out of command arguments and task output; use interactive entry, `--token-file`, or stdin.
+Use the installed `soseek` CLI. It calls the configured soseek service, on this computer or a server; upstream credentials and execution stay on that service. `soseek doctor --json` checks access without paid upstream calls. If setup is missing, the user chooses: `soseek local add exa` runs on this computer with their own key (it uses `EXA_API_KEY` when set; otherwise the user runs it in their own terminal, where it asks for the key), or `soseek auth login --server URL` connects to a server with a personal access token. Never ask for a key or token in the conversation. `soseek local --json` shows what is set up on this computer. Keep tokens out of command arguments and task output; use interactive entry, `--token-file`, or stdin.
 
-For EOF/TLS connection errors, distinguish the configured proxy path from the cloud service. `doctor` reports `connection`; its default `environment` follows HTTP proxy variables. Where direct access is permitted, `SOSEEK_CONNECTION=direct soseek doctor --json` provides a read-only comparison. An explicit `auth login --connection direct` saves that choice. Recover the original pending submission after connectivity is fixed; a failed doctor check is not a reason to submit a new paid search.
+With a server, for EOF/TLS connection errors, distinguish the configured proxy path from the cloud service. `doctor` reports `connection`; its default `environment` follows HTTP proxy variables. Where direct access is permitted, `SOSEEK_CONNECTION=direct soseek doctor --json` provides a read-only comparison. An explicit `auth login --connection direct` saves that choice. Recover the original pending submission after connectivity is fixed; a failed doctor check is not a reason to submit a new paid search.
 
 ## Choose the work
 
@@ -15,8 +15,8 @@ For EOF/TLS connection errors, distinguish the configured proxy path from the cl
 - Have URLs: use `read` directly.
 - Want Grok's own Web Search: use `search --provider grok`. It returns Grok's native search evidence and synthesis; a cited URL alone does not mean its full page was fetched.
 - Want multiple engines for one query: use `search --providers exa,tavily,grok`, after discovering available providers. This is parallel retrieval with deterministic fusion; it does not launch the research planner.
-- Delegate a complete research goal: use `research` for an evidence package or `answer` for a cited synthesis. Both default to cloud Grok's `--mode agent`: it chooses searches, reads pages, inspects evidence, and decides whether to investigate further, within server limits. It may use Grok native search or other registered tools. The cloud planner owns that research loop; avoid running a duplicate investigation while it is in progress.
-- Need a predictable search/read sequence without a planner: explicitly use `research --mode pipeline`. If the user requested Grok-led work and Grok is unavailable, report that failure; a pipeline or another model is a different execution mode.
+- Delegate a complete research goal: use `research` for an evidence package or `answer` for a cited synthesis. Both default to `--mode agent`: the configured research model chooses searches, reads pages, inspects evidence, and decides whether to investigate further, within server limits. It may use Grok native search or other registered tools. The planner owns that research loop; avoid running a duplicate investigation while it is in progress.
+- Need a predictable search/read sequence without a planner: explicitly use `research --mode pipeline`. If the research model is unavailable, report that failure; a pipeline or another model is a different execution mode.
 
 Discover current capabilities with `soseek providers --json`, `soseek profiles --json`, and `soseek operations PROVIDER --json`. Names, supported parameters, verification state and limits come from the running service, not this skill. Use `COMMAND --help` for syntax and `--opt provider.key=value` for supported native options. `soseek call PROVIDER.OPERATION --input FILE` invokes a registered native operation. New protocols require server adapters; discovery must actually expose the requested operation.
 

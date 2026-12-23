@@ -429,3 +429,10 @@ func (s *Store) Usage(ctx context.Context, principalID string) (map[string]any, 
 	}
 	return map[string]any{"utc_day": day, "reported_micros": reported, "estimated_micros": estimated, "reserved_micros": reserved, "unsettled_attempts": unsettled, "prior_day_reserved_micros": held, "budget_consumed_micros": reported + estimated + reserved}, nil
 }
+
+// ActiveRuns counts accepted tasks that have not reached a final state.
+func (s *Store) ActiveRuns(ctx context.Context) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM runs WHERE status IN ('queued','running')`).Scan(&n)
+	return n, err
+}

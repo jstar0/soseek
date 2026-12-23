@@ -1,0 +1,14 @@
+{
+  "title": "Firecrawl",
+  "key_env": "FIRECRAWL_API_KEY",
+  "key_url": "https://www.firecrawl.dev/app/api-keys",
+  "channel": {
+    "base_url": "https://api.firecrawl.dev/v2",
+    "rpm": 10,
+    "concurrency": 2,
+    "timeout_seconds": 90,
+    "operations": ["search", "read", "scrape", "map", "crawl"],
+    "cost_bounds_micros": {"search": 50000, "read": 10000, "scrape": 20000, "map": 10000, "crawl": 60000},
+    "prices_usd": {"credit": 0.002}
+  }
+}

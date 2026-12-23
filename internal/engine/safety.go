@@ -19,7 +19,13 @@ func defaultResolve(ctx context.Context, host string) ([]net.IPAddr, error) {
 
 // validateURL validates all DNS answers. The remote extraction provider must
 // independently enforce redirect/DNS policy; local validation cannot pin its DNS.
-func (e *Engine) validateURL(ctx context.Context, raw string) error {
+//
+// Proxy software on a personal computer often answers every lookup with a
+// placeholder from the benchmarking range. That says nothing about the real
+// address, so it is accepted for a named host when a public reading service
+// fetches the page and resolves the name itself. It stays blocked for literal
+// addresses and for any other reader, which may sit inside a private network.
+func (e *Engine) validateURL(ctx context.Context, raw string, remote bool) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return core.E("unsafe_url", "only absolute HTTP(S) URLs are permitted")
@@ -38,13 +44,34 @@ func (e *Engine) validateURL(ctx context.Context, raw string) error {
 	if err != nil || len(ips) == 0 {
 		return core.E("unsafe_url", "URL hostname could not be resolved")
 	}
+	_, literal := netip.ParseAddr(h)
+	placeholder := remote && literal != nil
 	for _, ip := range ips {
 		a, ok := netip.AddrFromSlice(ip.IP)
-		if !ok || !publicIP(a) {
+		if !ok || !(publicIP(a) || (placeholder && benchmarkNetwork.Contains(a.Unmap()))) {
+			if literal != nil && benchmarkNetwork.Contains(a.Unmap()) {
+				return core.E("unsafe_url", "proxy software answered with a placeholder address, so this reader's target cannot be checked")
+			}
 			return core.E("unsafe_url", "URL resolves to a non-public address")
 		}
 	}
 	return nil
+}
+
+var benchmarkNetwork = netip.MustParsePrefix("198.18.0.0/15")
+
+// publicReader recognizes services that fetch pages from the public internet. A
+// self-hosted or proxied reader cannot be told apart from an internal one here.
+func publicReader(c core.Channel) bool {
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Scheme != "https" {
+		return false
+	}
+	switch u.Hostname() {
+	case "api.exa.ai", "api.tavily.com", "api.firecrawl.dev", "r.jina.ai":
+		return true
+	}
+	return false
 }
 
 var blockedNetworks = []netip.Prefix{
@@ -63,9 +90,9 @@ func publicIP(a netip.Addr) bool {
 	}
 	return true
 }
-func (e *Engine) validateTargets(ctx context.Context, call core.Call) error {
+func (e *Engine) validateTargets(ctx context.Context, call core.Call, remote bool) error {
 	if call.URL != "" {
-		if err := e.validateURL(ctx, call.URL); err != nil {
+		if err := e.validateURL(ctx, call.URL, remote); err != nil {
 			return err
 		}
 	}
@@ -96,7 +123,7 @@ func (e *Engine) validateTargets(ctx context.Context, call core.Call) error {
 					continue
 				}
 			}
-			if err := e.validateURL(ctx, raw); err != nil {
+			if err := e.validateURL(ctx, raw, remote); err != nil {
 				return err
 			}
 		}
@@ -105,11 +132,8 @@ func (e *Engine) validateTargets(ctx context.Context, call core.Call) error {
 	walk = func(m map[string]any) error {
 		for k, v := range m {
 			l := strings.ToLower(k)
-			if parts := strings.SplitN(l, ".", 2); len(parts) == 2 {
-				switch parts[0] {
-				case "exa", "tavily", "firecrawl", "serper", "grok":
-					l = parts[1]
-				}
+			if _, name, namespaced := strings.Cut(l, "."); namespaced {
+				l = name
 			}
 			if l == "url" || l == "urls" || l == "start_url" || l == "ids" {
 				if err := checkValues(v, false); err != nil {

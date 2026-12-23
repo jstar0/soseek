@@ -90,6 +90,9 @@ var operationSchemas = map[string]map[string]schema{
 }
 
 func (c *Client) Operations(provider string) []core.Operation {
+	if adapter := c.declared[provider]; adapter != nil {
+		return httpOperations(provider, adapter)
+	}
 	ops := operationSchemas[provider]
 	ids := make([]string, 0, len(ops))
 	for id := range ops {
@@ -108,8 +111,8 @@ func (c *Client) Operations(provider string) []core.Operation {
 	if readID != "" {
 		out = append(out, core.Operation{ID: "read", Description: "Read a URL using " + provider + " " + readID, Schema: o(map[string]any{"url": s()}, "url")})
 	}
-	if provider == "grok" {
-		out = append(out, core.Operation{ID: "planner", Description: "Internal Grok function-calling completion", Schema: o(map[string]any{})})
+	if CanPlan(provider) {
+		out = append(out, core.Operation{ID: "planner", Description: "Internal function-calling completion for research", Schema: o(map[string]any{})})
 	}
 	return out
 }

@@ -1,0 +1,13 @@
+{
+  "title": "Exa",
+  "key_env": "EXA_API_KEY",
+  "key_url": "https://dashboard.exa.ai/api-keys",
+  "channel": {
+    "base_url": "https://api.exa.ai",
+    "rpm": 60,
+    "concurrency": 3,
+    "timeout_seconds": 45,
+    "operations": ["search", "read", "contents", "find_similar", "answer"],
+    "cost_bounds_micros": {"search": 50000, "read": 10000, "contents": 20000, "find_similar": 50000, "answer": 20000}
+  }
+}

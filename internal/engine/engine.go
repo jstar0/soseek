@@ -181,7 +181,8 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 		return plan, core.E("deadline_exceeded_limit", "deadline exceeds deployment limit")
 	}
 	budget := e.cfg.Limits.DefaultRunMicros
-	if req.BudgetUSD != "" {
+	explicitBudget := req.BudgetUSD != ""
+	if explicitBudget {
 		v, err := core.ParseUSD(req.BudgetUSD)
 		if err != nil || v <= 0 {
 			return plan, core.E("invalid_budget", "budget_usd must be a positive decimal")
@@ -223,7 +224,7 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 			return plan, core.E("budget_exhausted", "budget cannot cover initial planning and any required final answer reservation")
 		}
 		plan.Dynamic = true
-		plan.Steps = []core.PlanStep{step(c, "planner", "Grok selects registered tools under run limits")}
+		plan.Steps = []core.PlanStep{step(c, "planner", "the research model selects registered tools under run limits")}
 		plan.MaxCostUSD = core.USD(budget)
 		plan.Warnings = []string{"Dynamic plan: actual tool selection is recorded during execution; configured cost ceilings are not a quote."}
 		return plan, nil
@@ -287,6 +288,14 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 		if b > budget {
 			return plan, core.E("budget_exhausted", "budget cannot cover the selected operation")
 		}
+	}
+	if !research && !explicitBudget && maxCost < budget {
+		// The steps are fixed, so their combined ceiling is the real maximum.
+		// Reserving the general default instead would make a few parallel
+		// searches block each other on the daily limit.
+		budget = maxCost
+		plan.Request.BudgetUSD = core.USD(budget)
+		plan.BudgetUSD = plan.Request.BudgetUSD
 	}
 	if maxCost > budget {
 		plan.Warnings = append(plan.Warnings, "Budget is lower than all planned ceilings; later attempts can be skipped.")
@@ -418,12 +427,12 @@ func (e *Engine) implemented(provider, op string) bool {
 }
 func (e *Engine) planner(p core.Principal) (core.Channel, error) {
 	for _, c := range e.cfg.Channels {
-		if c.ID == e.cfg.PlannerChannel && !c.Disabled && c.Provider == "grok" && p.Allows(c.Provider) && has(c.Operations, "planner") {
+		if c.ID == e.cfg.PlannerChannel && !c.Disabled && provider.CanPlan(c.Provider) && p.Allows(c.Provider) && has(c.Operations, "planner") {
 			if reason := e.credentialUnavailable(c); reason != "" {
-				return c, core.E("planner_unavailable", "Grok planner channel excluded: "+reason)
+				return c, core.E("planner_unavailable", "research model excluded: "+reason)
 			}
 			if reason := e.groupUnavailable(c); reason != "" {
-				return c, core.E("planner_unavailable", "Grok planner channel excluded: "+reason)
+				return c, core.E("planner_unavailable", "research model excluded: "+reason)
 			}
 			if _, err := costBound(c, "planner"); err != nil {
 				return c, err
@@ -431,7 +440,7 @@ func (e *Engine) planner(p core.Principal) (core.Channel, error) {
 			return c, nil
 		}
 	}
-	return core.Channel{}, core.E("planner_unavailable", "Grok planner is not configured or permitted; pipeline must be explicitly requested")
+	return core.Channel{}, core.E("planner_unavailable", "no research model is configured or permitted; pipeline must be explicitly requested")
 }
 
 // Resolve availability on every decision so vault disable/restore takes effect

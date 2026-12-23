@@ -1,0 +1,14 @@
+{
+  "title": "OpenAI-compatible model",
+  "key_env": "OPENAI_API_KEY",
+  "key_url": "https://platform.openai.com/api-keys",
+  "channel": {
+    "base_url": "https://api.openai.com/v1",
+    "rpm": 60,
+    "concurrency": 2,
+    "timeout_seconds": 180,
+    "max_output_tokens": 8192,
+    "operations": ["planner"],
+    "cost_bounds_micros": {"planner": 100000}
+  }
+}

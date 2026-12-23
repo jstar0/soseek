@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const Version = "0.2.0"
+const Version = "0.3.0"
 const SchemaVersion = "1.0"
 
 type Config struct {
@@ -57,6 +57,51 @@ type Channel struct {
 	CostBounds map[string]int64  `json:"cost_bounds_micros"`
 	Verified   map[string]string `json:"verified,omitempty"`
 	Disabled   bool              `json:"disabled,omitempty"`
+	// MaxOutputTokens bounds one model completion, including reasoning tokens.
+	MaxOutputTokens int `json:"max_output_tokens,omitempty"`
+	// Prices turn reported credits or tokens into an estimate when the upstream
+	// reports usage but no money. Without them the cost bound is the estimate.
+	Prices *Prices `json:"prices_usd,omitempty"`
+	// HTTP declares a search or read service entirely in configuration.
+	HTTP *HTTPAdapter `json:"http,omitempty"`
+}
+
+// Prices are administrator-declared list prices in USD.
+type Prices struct {
+	Credit           float64 `json:"credit,omitempty"`
+	InputPerMillion  float64 `json:"input_per_million_tokens,omitempty"`
+	OutputPerMillion float64 `json:"output_per_million_tokens,omitempty"`
+}
+
+// HTTPAdapter maps a JSON HTTP service onto soseek's search and read
+// operations, so adding one does not need Go code.
+type HTTPAdapter struct {
+	// Auth is one header line with a {key} placeholder. It defaults to
+	// "Authorization: Bearer {key}" and is omitted for a channel without a key.
+	Auth    string            `json:"auth,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+	Search  *HTTPOperation    `json:"search,omitempty"`
+	Read    *HTTPOperation    `json:"read,omitempty"`
+}
+type HTTPOperation struct {
+	Method string `json:"method,omitempty"` // GET (default) or POST with a JSON body
+	Path   string `json:"path"`
+	Input  string `json:"input"` // request parameter that receives the query or URL
+	// Limit names the request parameter for the result count, when there is one.
+	Limit    string `json:"limit,omitempty"`
+	MaxLimit int    `json:"max_limit,omitempty"`
+	// Params are fixed defaults. Callers may override exactly these names.
+	Params map[string]any `json:"params,omitempty"`
+	// Results is the dotted path to the result list, or to the page for read.
+	Results string     `json:"results"`
+	Fields  HTTPFields `json:"fields"`
+}
+type HTTPFields struct {
+	URL       string `json:"url,omitempty"`
+	Title     string `json:"title,omitempty"`
+	Snippet   string `json:"snippet,omitempty"`
+	Content   string `json:"content,omitempty"`
+	Published string `json:"published,omitempty"`
 }
 type Principal struct {
 	ID               string   `json:"id"`
@@ -211,6 +256,8 @@ type Usage struct {
 	OutputTokens      int64   `json:"output_tokens,omitempty"`
 	NativeCalls       int64   `json:"native_calls,omitempty"`
 	Credits           float64 `json:"credits,omitempty"`
+	// CreditsKnown separates a reported zero from a missing report.
+	CreditsKnown bool `json:"-"`
 }
 type Attempt struct {
 	ID         string     `json:"id"`
@@ -239,6 +286,7 @@ type Error struct {
 	Retryable         bool   `json:"retryable,omitempty"`
 	Uncertain         bool   `json:"uncertain,omitempty"`
 	RetryAfterSeconds int    `json:"retry_after_seconds,omitempty"`
+	HTTPStatus        int    `json:"-"`
 }
 
 func (e *Error) Error() string      { return e.Code + ": " + e.Message }
@@ -282,7 +330,20 @@ type Message struct {
 	Content    any        `json:"content,omitempty"`
 	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+	// Original is the assistant message exactly as the model returned it. Some
+	// endpoints reject the next round when fields such as reasoning_content or
+	// thought signatures are missing, so the message is echoed unmodified.
+	Original json.RawMessage `json:"-"`
 }
+
+func (m Message) MarshalJSON() ([]byte, error) {
+	if len(m.Original) > 0 {
+		return m.Original, nil
+	}
+	type message Message
+	return json.Marshal(message(m))
+}
+
 type Tool struct {
 	Type     string         `json:"type"`
 	Function ToolDefinition `json:"function"`

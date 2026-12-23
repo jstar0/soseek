@@ -1,0 +1,25 @@
+{
+  "title": "Brave Search",
+  "key_env": "BRAVE_API_KEY",
+  "key_url": "https://api-dashboard.search.brave.com/app/keys",
+  "channel": {
+    "base_url": "https://api.search.brave.com/res/v1",
+    "rpm": 60,
+    "concurrency": 1,
+    "timeout_seconds": 30,
+    "operations": ["search"],
+    "cost_bounds_micros": {"search": 5000},
+    "http": {
+      "auth": "X-Subscription-Token: {key}",
+      "search": {
+        "path": "web/search",
+        "input": "q",
+        "limit": "count",
+        "max_limit": 20,
+        "params": {"country": "US", "search_lang": "en", "safesearch": "moderate", "text_decorations": false},
+        "results": "web.results",
+        "fields": {"url": "url", "title": "title", "snippet": "description", "published": "page_age"}
+      }
+    }
+  }
+}

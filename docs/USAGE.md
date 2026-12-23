@@ -1,11 +1,43 @@
 # CLI usage
 
-The `soseek` client talks to a `soseekd` server. All upstream searches, page reads,
-and model calls execute on that server. The client needs a server URL and its own
-soseek token, not upstream credentials. See [self-hosting](../deploy/README.md) if
-you need to run a server.
+The `soseek` client sends work to a soseek service, which makes all upstream
+searches, page reads, and model calls. That service runs on your own computer or on
+a `soseekd` server. Every command below works the same with both.
 
-## Login and discovery
+## On this computer
+
+```sh
+soseek local add exa          # asks for the key, or uses EXA_API_KEY
+soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
+soseek local                  # what is set up
+soseek local limit 10         # USD per UTC day; the default is 5
+soseek local remove exa       # also deletes its saved key
+soseek local stop             # stop the background service now
+```
+
+Commands start the service when they need it. It listens on a loopback address
+only and exits after 10 minutes without a request or a running task, so
+`--detach` work finishes first. Changed settings and keys apply to the next
+command. A task that is already running is never interrupted by them.
+
+Keys are read from a hidden prompt, `--key-file`, `--key-env`, or `--key-stdin`,
+never from an argument. Settings and keys are in `~/.config/soseek/local`, results
+and the log in `~/.local/state/soseek/local`. Edit `config.json` there for limits
+that have no command.
+
+If you are also logged in to a server, commands keep using it until you run
+`soseek local on`. `soseek local off` goes back. `SOSEEK_URL=local` selects this
+computer for one command.
+
+Local mode runs on macOS and Linux. On Windows, use WSL or a server.
+[Services and models](PROVIDERS.md) lists what you can add.
+
+## On a server
+
+The client needs the server URL and its own soseek token, not upstream keys. See
+[self-hosting](../deploy/README.md) if you need to run a server.
+
+### Login and discovery
 
 ```sh
 soseek auth login --server https://soseek.example.com
@@ -75,8 +107,8 @@ An explicit provider is not permission to silently switch to another provider.
 `--provider` and `--providers` conflict; an explicit `--channel` requires
 `--provider`. A provider list cannot be combined with `--profile`.
 
-`research` and `answer` default to cloud agent mode: the configured Grok model
-chooses tools and follow-up actions. `--mode pipeline` selects the fixed workflow
+`research` and `answer` let the configured research model choose tools and
+follow-up actions. `--mode pipeline` selects the fixed workflow
 without an autonomous planner. Grok's native search is also independently
 available through `search --provider grok` when configured.
 

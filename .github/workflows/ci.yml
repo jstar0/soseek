@@ -24,6 +24,8 @@ jobs:
         run: pnpm test
       - run: go test -race ./...
       - run: go vet ./...
+      - name: Build the CLI for Windows and macOS
+        run: GOOS=windows go build -o /dev/null ./cmd/soseek && GOOS=darwin go build -o /dev/null ./cmd/soseek
       - run: node --test evals/evaluate.test.mjs
       - run: go run ./cmd/soseekd check --config deploy/config.example.json
       - run: docker build -t soseek:ci .

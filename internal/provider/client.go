@@ -15,6 +15,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -29,6 +30,8 @@ type Client struct {
 	http            *http.Client
 	resolveKey      KeyResolver
 	checkCredential bool
+	declared        map[string]*core.HTTPAdapter
+	tokenLimits     sync.Map // channel ID -> accepted output limit parameter
 }
 
 func New() *Client { return NewWithHTTP(&http.Client{}) }
@@ -58,6 +61,18 @@ func NewWithHTTPAndKeyResolver(h *http.Client, resolver KeyResolver) *Client {
 	return &Client{http: &copy, resolveKey: resolver, checkCredential: customResolver}
 }
 
+// WithChannels registers services declared in configuration so discovery lists
+// their operations next to the built-in ones.
+func (c *Client) WithChannels(channels []core.Channel) *Client {
+	c.declared = map[string]*core.HTTPAdapter{}
+	for _, ch := range channels {
+		if ch.HTTP != nil && c.declared[ch.Provider] == nil {
+			c.declared[ch.Provider] = ch.HTTP
+		}
+	}
+	return c
+}
+
 // CredentialAvailable checks the managed key reference without contacting the
 // upstream. Legacy clients keep their existing validation behavior.
 func (c *Client) CredentialAvailable(ch core.Channel) bool {
@@ -69,6 +84,9 @@ func (c *Client) CredentialAvailable(ch core.Channel) bool {
 }
 
 func (c *Client) credential(ch core.Channel) (string, error) {
+	if ch.KeyFile == "" && ch.KeyEnv == "" && KeyOptional(ch) {
+		return "", nil
+	}
 	resolver := c.resolveKey
 	if resolver == nil {
 		resolver = readKey
@@ -89,6 +107,10 @@ var _ core.ProviderClient = (*Client)(nil)
 // Validate runs precisely the same input checks as Call, without reading a key
 // or making a network request. It is safe to use while building a plan.
 func (c *Client) Validate(ch core.Channel, call core.Call) error {
+	if ch.HTTP != nil {
+		_, _, err := prepareHTTP(ch, call)
+		return err
+	}
 	op := operationName(ch.Provider, call.Operation)
 	spec, ok := operationSchemas[ch.Provider][op]
 	if !ok {
@@ -115,11 +137,16 @@ func operationName(provider, operation string) string {
 
 func (c *Client) Call(ctx context.Context, ch core.Channel, call core.Call) (core.Output, error) {
 	op := operationName(ch.Provider, call.Operation)
-	schema, ok := operationSchemas[ch.Provider][op]
-	if !ok {
-		return core.Output{}, core.E("unsupported_operation", "operation is not implemented for this provider")
+	var body map[string]any
+	var declared *core.HTTPOperation
+	var err error
+	if ch.HTTP != nil {
+		declared, body, err = prepareHTTP(ch, call)
+	} else if schema, ok := operationSchemas[ch.Provider][op]; ok {
+		body, err = prepare(ch.Provider, op, call, schema)
+	} else {
+		err = core.E("unsupported_operation", "operation is not implemented for this provider")
 	}
-	body, err := prepare(ch.Provider, op, call, schema)
 	if err != nil {
 		return core.Output{}, err
 	}
@@ -135,6 +162,8 @@ func (c *Client) Call(ctx context.Context, ch core.Channel, call core.Call) (cor
 	}
 	var out core.Output
 	switch ch.Provider {
+	default:
+		out, err = c.httpCall(ctx, ch, key, op, declared, body)
 	case "exa":
 		out, err = c.exa(ctx, ch, key, op, body)
 	case "tavily":
@@ -156,13 +185,14 @@ func (c *Client) Call(ctx context.Context, ch core.Channel, call core.Call) (cor
 		if len(out.Sources[i].Occurrences) > 0 {
 			rank = out.Sources[i].Occurrences[0].Rank
 		}
-		if ch.Provider == "grok" || op == "answer" || op == "contents" || op == "extract" || op == "scrape" || op == "map" || op == "crawl" {
+		if ch.Provider == "grok" || op == "answer" || op == "contents" || op == "extract" || op == "scrape" || op == "map" || op == "crawl" || op == "read" {
 			rank = 0
 		}
 		out.Sources[i].Occurrences = []core.Occurrence{{Provider: ch.Provider, Channel: ch.ID, Rank: rank}}
 	}
-	if out.Usage.ReportedMicros == 0 && out.Usage.EstimatedMicros == 0 && out.Usage.UnsettledAttempts > 0 {
-		out.Warnings = append(out.Warnings, "upstream did not report a monetary cost; charge remains unknown")
+	priced := out.Usage.CreditsKnown && ch.Prices != nil && ch.Prices.Credit > 0
+	if out.Usage.ReportedMicros == 0 && out.Usage.EstimatedMicros == 0 && out.Usage.UnsettledAttempts > 0 && !priced {
+		out.Warnings = append(out.Warnings, "upstream did not report a cost; usage counts the declared ceiling for this call")
 	}
 	return out, nil
 }
@@ -228,13 +258,13 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	switch ch.Provider {
-	case "exa":
-		req.Header.Set("x-api-key", key)
-	case "serper":
-		req.Header.Set("X-API-KEY", key)
-	default:
-		req.Header.Set("Authorization", "Bearer "+key)
+	if ch.HTTP != nil {
+		for name, value := range ch.HTTP.Headers {
+			req.Header.Set(name, value)
+		}
+	}
+	if name, value := authHeader(ch, key); name != "" {
+		req.Header.Set(name, value)
 	}
 	var sent atomic.Bool
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{WroteRequest: func(httptrace.WroteRequestInfo) { sent.Store(true) }}))
@@ -251,7 +281,11 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, nil, statusError(resp.StatusCode, resp.Header.Get("Retry-After"))
+		e := statusError(resp.StatusCode, resp.Header.Get("Retry-After"))
+		if detail := rejectionDetail(ch, resp.StatusCode, resp.Body, key); detail != "" {
+			e.Message += ": " + detail
+		}
+		return nil, nil, e
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
@@ -280,7 +314,7 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 }
 
 func statusError(status int, retry string) *core.Error {
-	e := &core.Error{Code: "upstream_error", Message: "upstream returned HTTP " + strconv.Itoa(status)}
+	e := &core.Error{Code: "upstream_error", Message: "upstream returned HTTP " + strconv.Itoa(status), HTTPStatus: status}
 	switch {
 	case status == 401:
 		e.Code = "upstream_authentication"
@@ -320,6 +354,9 @@ func retryAfter(s string) int {
 }
 
 func redact(v any, key string) {
+	if key == "" {
+		return
+	}
 	switch x := v.(type) {
 	case map[string]any:
 		for k, v := range x {
@@ -382,16 +419,26 @@ func firstNumber(m map[string]any, names ...string) float64 {
 
 func usage(m map[string]any) core.Usage {
 	u := object(m["usage"])
-	r := core.Usage{UnsettledAttempts: 1, InputTokens: int64(firstNumber(u, "input_tokens", "prompt_tokens")), OutputTokens: int64(firstNumber(u, "output_tokens", "completion_tokens")), Credits: firstNumber(m, "creditsUsed", "credits_used", "credits")}
+	r := core.Usage{UnsettledAttempts: 1, InputTokens: int64(firstNumber(u, "input_tokens", "prompt_tokens")), OutputTokens: int64(firstNumber(u, "output_tokens", "completion_tokens"))}
+	// Firecrawl reports page credits inside the page's metadata.
+	page := object(object(m["data"])["metadata"])
+	for _, source := range []struct {
+		from  map[string]any
+		names []string
+	}{{m, []string{"creditsUsed", "credits_used", "credits"}}, {u, []string{"credits", "credits_used", "cost"}}, {page, []string{"creditsUsed"}}} {
+		for _, name := range source.names {
+			// OpenRouter reports "cost" in its own credits, not in USD.
+			if _, ok := source.from[name].(json.Number); ok && !r.CreditsKnown {
+				r.Credits, r.CreditsKnown = num(source.from[name]), true
+			}
+		}
+	}
 	// The total already includes the detailed tool counters. Never add the
 	// total and server_side_tool_usage_details together.
 	if total, ok := u["num_server_side_tools_used"].(json.Number); ok {
 		if count, err := total.Int64(); err == nil && count >= 0 {
 			r.NativeCalls = count
 		}
-	}
-	if r.Credits == 0 {
-		r.Credits = firstNumber(u, "credits", "credits_used")
 	}
 	var dollars any
 	if cost := object(m["costDollars"]); cost != nil {

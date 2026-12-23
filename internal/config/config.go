@@ -11,9 +11,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/provider"
 )
 
 func Load(path string) (core.Config, error) {
@@ -161,16 +163,20 @@ func Validate(c core.Config) error {
 		return fmt.Errorf("invalid retention or content limits")
 	}
 	seen := map[string]bool{}
+	declared := map[string]*core.HTTPAdapter{}
 	planner := c.PlannerChannel == ""
 	for _, ch := range c.Channels {
 		if ch.ID == "" || seen[ch.ID] {
 			return fmt.Errorf("channel IDs must be unique and nonempty")
 		}
 		seen[ch.ID] = true
-		switch ch.Provider {
-		case "exa", "tavily", "firecrawl", "serper", "grok":
-		default:
-			return fmt.Errorf("channel %s: unsupported provider", ch.ID)
+		switch {
+		case !provider.ValidName(ch.Provider):
+			return fmt.Errorf("channel %s: provider must be a short lowercase name", ch.ID)
+		case ch.HTTP != nil && provider.BuiltIn(ch.Provider):
+			return fmt.Errorf("channel %s: %s is built in; use another provider name with http", ch.ID, ch.Provider)
+		case ch.HTTP == nil && !provider.BuiltIn(ch.Provider):
+			return fmt.Errorf("channel %s: provider %s is not built in; describe it with http", ch.ID, ch.Provider)
 		}
 		u, e := url.Parse(ch.BaseURL)
 		if e != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
@@ -182,11 +188,23 @@ func Validate(c core.Config) error {
 		if u.Scheme != "https" && !(u.Scheme == "http" && local) {
 			return fmt.Errorf("channel %s: HTTPS required except loopback test endpoints", ch.ID)
 		}
-		if !ch.Disabled && ch.KeyFile == "" && ch.KeyEnv == "" {
+		if ch.HTTP != nil {
+			if err := provider.ValidateHTTP(ch); err != nil {
+				return fmt.Errorf("channel %s: %w", ch.ID, err)
+			}
+			if first := declared[ch.Provider]; first != nil && !reflect.DeepEqual(first, ch.HTTP) {
+				return fmt.Errorf("channel %s: every %s channel must use the same http description", ch.ID, ch.Provider)
+			}
+			declared[ch.Provider] = ch.HTTP
+		}
+		if !ch.Disabled && ch.KeyFile == "" && ch.KeyEnv == "" && !provider.KeyOptional(ch) {
 			return fmt.Errorf("channel %s: secret reference required", ch.ID)
 		}
-		if ch.RPM < 1 || ch.Concurrency < 1 || ch.TimeoutSeconds < 1 || ch.TimeoutSeconds > 600 {
+		if ch.RPM < 1 || ch.Concurrency < 1 || ch.TimeoutSeconds < 1 || ch.TimeoutSeconds > 600 || ch.MaxOutputTokens < 0 || ch.MaxOutputTokens > 32768 {
 			return fmt.Errorf("channel %s: invalid limits", ch.ID)
+		}
+		if p := ch.Prices; p != nil && (p.Credit < 0 || p.InputPerMillion < 0 || p.OutputPerMillion < 0) {
+			return fmt.Errorf("channel %s: prices cannot be negative", ch.ID)
 		}
 		for _, op := range ch.Operations {
 			if ch.CostBounds[op] <= 0 {
@@ -194,8 +212,8 @@ func Validate(c core.Config) error {
 			}
 		}
 		if ch.ID == c.PlannerChannel {
-			if ch.Provider != "grok" || ch.Model == "" || ch.CostBounds["planner"] <= 0 {
-				return fmt.Errorf("planner channel requires grok model and planner cost bound")
+			if !provider.CanPlan(ch.Provider) || ch.Model == "" || ch.CostBounds["planner"] <= 0 {
+				return fmt.Errorf("planner channel requires provider grok or openai, a model, and a planner cost bound")
 			}
 			planner = true
 		}
