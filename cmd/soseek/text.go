@@ -100,8 +100,12 @@ func (a *app) textResult(result core.Result, o *options) {
 }
 
 func cost(u core.Usage) string {
-	text := "$" + dollars(u.ReportedMicros+u.EstimatedMicros)
-	if u.EstimatedMicros > 0 {
+	total := u.ReportedMicros + u.EstimatedMicros
+	if total < 50 {
+		total = 0 // free services count one millionth, only so that a limit applies
+	}
+	text := "$" + dollars(total)
+	if total > 0 && u.EstimatedMicros > 0 {
 		text = "about " + text
 	}
 	if u.UnsettledAttempts > 0 {

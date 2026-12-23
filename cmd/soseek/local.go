@@ -387,6 +387,12 @@ func (a *app) localHint(code string, provider ...string) {
 		if len(provider) > 0 {
 			a.diagnostic(provider[0] + " needs a valid key. Set it with: soseek local add " + provider[0])
 		}
+	case "upstream_forbidden", "upstream_invalid_request":
+		if len(provider) > 0 {
+			if preset, err := local.LoadPreset(provider[0]); err == nil && preset.Note != "" {
+				a.diagnostic(preset.Note)
+			}
+		}
 	case "budget_exceeded", "budget_exhausted":
 		a.diagnostic("This may be your daily limit. See soseek usage, and change it with: soseek local limit USD")
 	}

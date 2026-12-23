@@ -40,3 +40,10 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go test ./...
+      - name: Install the latest release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/install.ps1 -Prefix "$env:RUNNER_TEMP\soseek"; & "$env:RUNNER_TEMP\soseek\soseek.exe" version
+      - name: Install the latest release
+        if: runner.os == 'macOS'
+        run: sh scripts/install.sh --prefix "$RUNNER_TEMP/soseek" && "$RUNNER_TEMP/soseek/soseek" version

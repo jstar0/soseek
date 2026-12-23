@@ -63,6 +63,9 @@ func TestTextShowsWhatWentWrong(t *testing.T) {
 	if out != "Yes [S2].\n\n[S2] Used https://example.org/2\n" {
 		t.Fatalf("%q", out)
 	}
+	if free := cost(core.Usage{EstimatedMicros: 1}); free != "$0.00" {
+		t.Fatal(free)
+	}
 	for _, want := range []string{"Not covered: no date found", "exa read failed: upstream_timeout", "partial · about $0.02, up to $0.01 more"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("missing %q in %s", want, stderr)
