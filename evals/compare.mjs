@@ -41,7 +41,7 @@ function run(arm, q) {
 const jobs = [];
 for (let n = 0; n < Number(runs); n++) for (const q of questions) for (const arm of Object.keys(arms)) jobs.push([arm, q]);
 const results = [];
-await Promise.all(Array.from({ length: 6 }, async () => {
+await Promise.all(Array.from({ length: 4 }, async () => {
   while (jobs.length) {
     const r = await run(...jobs.shift());
     results.push(r);

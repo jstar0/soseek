@@ -2,10 +2,10 @@
 
 [Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
 
-Give a research question to soseek and get the answer back with its sources. It
-searches, opens pages, and follows up on its own, so your coding agent's context
-stays free of raw web pages. Work continues if you disconnect, and spending has a
-limit you set.
+Web search and research for coding agents and terminals, with your own keys, any
+model, sources you can check, and a spending limit.
+
+[简体中文](README.zh-CN.md)
 
 ## Quick start
 
@@ -52,31 +52,33 @@ and enforces limits. You choose where it runs.
 - **On a server.** `soseekd` is the same service for a team or several computers,
   with a token and a budget for each person. See [self-hosting](#self-hosting).
 
-## What it does
+## What you get
 
-- **Use a provider directly.** Explicit provider and channel selection stays
-  explicit. Provider-specific options and registered native operations remain
-  available through discovery.
-- **Combine search sources.** Parallel requests retain source attribution and
-  individual attempts. URL deduplication and rank fusion do not count two
-  channels for the same provider as two independent search engines.
-- **Read pages separately.** Fetch a page without starting an answer model.
-- **Delegate research to a model.** The model you choose selects searches, reads
-  pages, follows missing evidence, and stops within enforced limits. Grok can also
-  serve as a search provider through its native web search.
-- **Recover accepted work.** Runs have persistent IDs; leaving the terminal does
-  not cancel them. A lost submission response can be resumed with the original
-  request and idempotency key.
-- **See the boundaries.** Results include attempts, warnings, sources, and usage.
-  Partial results and unresolved charges remain visible.
-- **Manage the service in a browser.** The shadcn/ui console at `/admin/` shows
-  runs, usage and audit history, and manages personal access tokens and upstream
-  credential overrides. Administrator access is granted explicitly on the server.
+- **Sources you can check.** Every result keeps its URL, and answers cite source
+  IDs. Saved pages can be read again without another paid request.
+- **Your choice of search and model.** Name one service, combine several, or use
+  their native options.
+- **Limits that hold.** Each task and each day has a spending limit. Usage separates
+  reported, estimated, and unknown costs.
+- **Work that survives.** Close the terminal and fetch the result later. A lost
+  response is recovered without paying for the search twice.
+- **Visible gaps.** Partial results say what is missing instead of hiding it.
 
-The actual operations, limits, and verification status depend on what is set up.
-Query the running service; this README is not a live capability list. A research
-model needs an endpoint that supports function calling. A working chat endpoint
-alone does not establish that.
+## Compared with built-in web tools
+
+Claude Code answered 13 questions with checkable facts in three ways. All 39
+answers were correct.
+
+| | Median time | Added to the agent's context |
+| --- | --- | --- |
+| `soseek search` and `read` | 13 s | 2,993 tokens |
+| Built-in web tools | 18 s | 1,579 tokens |
+| `soseek answer` | 44 s | 1,730 tokens |
+
+soseek searches faster. It does not save context: Claude Code's own tools already
+summarize pages. Use soseek for control over services, models, sources, and cost,
+or with agents that have no web tools. This is one small run;
+[method and limits](evals/COMPARISON.md).
 
 ## Build from source
 
@@ -178,34 +180,6 @@ event stream. The modes are mutually exclusive. Ctrl-C stops local waiting;
 See [CLI usage](docs/USAGE.md) for native operations, output selection, recovery,
 configuration paths, and exit codes.
 
-## Costs, evidence, and recovery
-
-Usage keeps **upstream-reported**, **estimated**, and **reserved** micro-USD
-amounts separate. One USD is 1,000,000 micro-USD. Provider credits are a separate
-unit. `unsettled_attempts` means the final charge for those requests is unknown;
-an empty or zero reported amount is not proof that no charge occurred.
-
-Server budgets depend on administrator-declared operation ceilings. Review them
-against the actual provider and proxy contract. They are not a replacement for
-the provider's billing records, and the server cannot account for unrelated
-clients using the same upstream account.
-
-Sources keep their discovery attribution. A search snippet, a fetched page, and
-a model summary are different kinds of evidence. Several engines returning the
-same page does not verify that page's claims. Generated citations still need
-review for semantic support.
-
-Before submitting work, the CLI saves a private pending record. If the response
-is lost, follow the reported `pending resume` command: it reuses the original
-request and key. Accepted records retain the run ID and remove the local query
-body. Unacknowledged request bodies expire after 24 hours and are removed during
-pending cleanup. Do not issue a fresh search as a substitute for recovering an
-ambiguous submission unless you intend to create another run.
-
-Server recovery preserves uncertain upstream attempts instead of blindly
-replaying potentially billed work. Cancellation stops later steps and attempts
-to interrupt active requests; it cannot guarantee a refund.
-
 ## Self-hosting
 
 Follow [the deployment guide](deploy/README.md) for the container, native systemd
@@ -224,6 +198,13 @@ Administrators can use the [web console](docs/ADMIN.md) or local `soseekd admin`
 commands. The console has no public registration or billing portal. Existing
 caller tokens do not automatically gain administrator privileges. The CLI uses
 the same protocol for its local service and for a deployment.
+
+## Documentation
+
+[Commands](docs/USAGE.md) · [Services and models](docs/PROVIDERS.md) ·
+[Costs and recovery](docs/COSTS-AND-RECOVERY.md) · [Self-hosting](deploy/README.md) ·
+[Admin console](docs/ADMIN.md) · [Changelog](CHANGELOG.md) ·
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Development
 

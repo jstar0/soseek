@@ -1,0 +1,27 @@
+# Costs, evidence, and recovery
+
+Usage keeps **upstream-reported**, **estimated**, and **reserved** micro-USD
+amounts separate. One USD is 1,000,000 micro-USD. Provider credits are a separate
+unit. `unsettled_attempts` means the final charge for those requests is unknown;
+an empty or zero reported amount is not proof that no charge occurred.
+
+Server budgets depend on administrator-declared operation ceilings. Review them
+against the actual provider and proxy contract. They are not a replacement for
+the provider's billing records, and the server cannot account for unrelated
+clients using the same upstream account.
+
+Sources keep their discovery attribution. A search snippet, a fetched page, and
+a model summary are different kinds of evidence. Several engines returning the
+same page does not verify that page's claims. Generated citations still need
+review for semantic support.
+
+Before submitting work, the CLI saves a private pending record. If the response
+is lost, follow the reported `pending resume` command: it reuses the original
+request and key. Accepted records retain the run ID and remove the local query
+body. Unacknowledged request bodies expire after 24 hours and are removed during
+pending cleanup. Do not issue a fresh search as a substitute for recovering an
+ambiguous submission unless you intend to create another run.
+
+Server recovery preserves uncertain upstream attempts instead of blindly
+replaying potentially billed work. Cancellation stops later steps and attempts
+to interrupt active requests; it cannot guarantee a refund.
