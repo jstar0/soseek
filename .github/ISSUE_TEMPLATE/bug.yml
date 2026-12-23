@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work as described
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: The command, what you expected, and what you got. Remove keys and private queries.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version and system
+      description: Output of `soseek version`, and your operating system
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Where the service runs
+      options: [On my computer, On a server]

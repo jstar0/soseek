@@ -1,0 +1,12 @@
+name: New search service or model
+description: Ask for a service that soseek does not support yet
+body:
+  - type: input
+    attributes:
+      label: Service and API documentation
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you need it for
+      description: If it has a JSON API, you may be able to add it yourself with one file; see docs/PROVIDERS.md.

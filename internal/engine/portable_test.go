@@ -30,8 +30,9 @@ func TestResearchUsesAnyConfiguredModel(t *testing.T) {
 		return out, nil
 	}
 	r := run(t, e, core.Request{Operation: "research", Query: "q"}, "r", "p")
-	if len(r.Attempts) != 1 || r.Attempts[0].Usage.EstimatedMicros != 3000 {
-		t.Fatalf("tokens were not priced: %+v", r.Attempts)
+	// Finishing before any search is questioned once and then accepted.
+	if len(r.Attempts) != 2 || r.Attempts[0].Usage.EstimatedMicros != 3000 || r.StopReason != "goal_completed" {
+		t.Fatalf("%s: %+v", r.StopReason, r.Attempts)
 	}
 }
 

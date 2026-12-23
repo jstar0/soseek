@@ -210,8 +210,8 @@ soseek runs get RUN_ID --fields answer,results.title,results.url --max-chars 800
 ```
 
 Since 0.2, execution results default to a **compact** evidence view (`--compact`
-is an explicit alias). It retains the complete answer, every source identity and
-URL, query coverage, warnings/gaps, and all usage accounting. Ordinary successful
+is an explicit alias). It retains the complete answer, source identities and
+URLs, query coverage, warnings/gaps, and all usage accounting. Ordinary successful
 attempts, routing, hashes, timestamps, raw payloads, and repeated citation text
 are available with `--full`. Failed or unsettled attempts remain in
 `attempt_issues`. `--full` and `--compact` are mutually exclusive.
@@ -222,8 +222,9 @@ stderr status updates. Errors and recovery diagnostics remain. Use `status`,
 `warnings`, `gaps`, `attempt_issues`, and `usage` to assess partial results.
 
 Compact search snippets are limited to 500 Unicode characters per source;
-research/answer content excerpts to 1,200; read content to 12,000. The answer
-itself is not clipped unless you request `--max-chars`. Compact citations are
+research content excerpts to 1,200; read content to 12,000. A finished `answer`
+lists only the sources it cites, without their text; `uncited_sources` counts the
+rest. The answer itself is not clipped unless you request `--max-chars`. Compact citations are
 reference links, not character spans; `--full` retains original upstream
 `answer_text` and the offsets that refer to that text.
 

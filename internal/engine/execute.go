@@ -45,6 +45,7 @@ type execution struct {
 	raw                            json.RawMessage
 	stop                           string
 	halt                           bool
+	finishRefused                  bool
 }
 
 func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
