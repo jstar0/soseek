@@ -2,8 +2,9 @@
 
 [Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
 
-Web search and research for coding agents and terminals, with your own keys, any
-model, sources you can check, and a spending limit.
+Web search and research for coding agents and terminals. It returns the passages that
+answer the question instead of whole pages, with your own keys, any model, sources you
+can check, and a spending limit.
 
 [简体中文](README.zh-CN.md)
 
@@ -15,10 +16,22 @@ soseek local add exa
 soseek search "Go HTTP client timeout"
 ```
 
-`local add` asks for your key, or uses `EXA_API_KEY` if it is set. Local mode needs
-soseek 0.3.0 or newer on macOS or Linux. Until that version is on the
-[releases page](https://github.com/jstar0/soseek/releases),
+On Windows, install with
+`irm https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | iex`.
+
+`local add` asks for your key, or uses `EXA_API_KEY` if it is set. No key? Use your own
+[SearXNG](docs/PROVIDERS.md) for free. Local mode needs soseek 0.3.0 or newer. Until
+that version is on the [releases page](https://github.com/jstar0/soseek/releases),
 [build from source](#build-from-source).
+
+Read a page for what you need from it:
+
+```sh
+soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
+```
+
+For Claude Code, Codex, and other agents, add the
+[skill](skills/soseek/SKILL.md) to their skills folder.
 
 Add a model to delegate whole questions. Any OpenAI-compatible endpoint with
 function calling works, including one on your own computer:
@@ -66,19 +79,18 @@ and enforces limits. You choose where it runs.
 
 ## Compared with built-in web tools
 
-Claude Code answered 13 questions with checkable facts in three ways. All 39
-answers were correct.
+Claude Code answered 13 questions twice in each of three ways. All 78 answers were
+correct.
 
-| | Median time | Added to the agent's context |
-| --- | --- | --- |
-| `soseek search` and `read` | 13 s | 2,993 tokens |
-| Built-in web tools | 18 s | 1,579 tokens |
-| `soseek answer` | 44 s | 1,730 tokens |
+| | Added to the agent's context | Most in one task | Time |
+| --- | --- | --- | --- |
+| `soseek answer` | **765 tokens** | 1,231 | 28 s |
+| `soseek search` and `read` | 829 tokens | 3,494 | **14 s** |
+| Built-in web tools | 1,320 tokens | 6,464 | 24 s |
 
-soseek searches faster. It does not save context: Claude Code's own tools already
-summarize pages. Use soseek for control over services, models, sources, and cost,
-or with agents that have no web tools. This is one small run;
-[method and limits](evals/COMPARISON.md).
+Medians. For questions with one or two facts, `search` is fastest. For questions with
+many parts it needs more context than the built-in tools, and `answer` is the better
+choice. [Method, limits, and all answers](evals/COMPARISON.md).
 
 ## Build from source
 

@@ -140,7 +140,7 @@ soseek call exa.find_similar --input request.json --json
 
 `--intent` 是可选的任务类型提示，允许值从 discovery 读取，例如 general、news、papers。宿主 Agent 可在已经理解任务的前提下填写；不填时就是 general，不能声称服务器已理解用户全部意图。时间、地域、语言和域名约束是独立的硬条件；intent 不能替代它们。未配置某 intent 的路由时明确返回 unsupported_intent，不能悄悄当普通网页查询执行。
 
-所有执行命令支持 `--budget-usd` 和服务端 `--deadline`，只能在管理员额度内收紧，不能放宽部署或身份上限。CLI 默认 compact；`--full` 返回完整存档，API 和持久化结果保持完整。`--max-chars`、`--fields` 控制返回体积，不改变实际检索和计费范围。`output_truncated` 标记 CLI 投影/裁剪，`source_content_truncated` 标记已存来源不完整；只有 CLI 省略的部分可由 `--full` 恢复。`runs source` 按 Unicode 码点分段读取已有正文或摘录，不发起新的抓取，不承诺恢复上游未返回或服务端未存下的内容。profile 声明适用 operation，search 不能选择会启动精读或模型生成的 profile；`deep` 只用于 research/answer。
+所有执行命令支持 `--budget-usd` 和服务端 `--deadline`，只能在管理员额度内收紧，不能放宽部署或身份上限。CLI 默认输出给人和 Agent 阅读的纯文本，只含正文、来源、缺口和费用；`--json` 供程序解析，默认 compact；`--full` 返回完整存档，API 和持久化结果保持完整。`--max-chars`、`--fields` 控制返回体积，不改变实际检索和计费范围。`output_truncated` 标记 CLI 投影/裁剪，`source_content_truncated` 标记已存来源不完整；只有 CLI 省略的部分可由 `--full` 恢复。`runs source` 按 Unicode 码点分段读取已有正文或摘录，不发起新的抓取，不承诺恢复上游未返回或服务端未存下的内容。profile 声明适用 operation，search 不能选择会启动精读或模型生成的 profile；`deep` 只用于 research/answer。
 
 `call` 是已注册原生操作的受控入口，不接受任意 URL、HTTP header、路径或方法，也不能覆盖认证、base URL 和预算。返回 JSON 的普通搜索、阅读接口可以只用配置描述，见 [服务与模型](docs/PROVIDERS.md)；异步任务等其他协议仍需要适配器代码。
 
@@ -208,11 +208,11 @@ Skill 提供调用指导，CLI 负责传输，Go 调度器负责执行规则；�
 
 该模式要维护子问题—证据对应表；结束时返回已覆盖项、未解决项、冲突及停止原因（目标完成、预算/时间耗尽、连续无新证据或失败）。是否充分支持仍是可质疑判断。宿主将一次云端研究视为委托，等待它交回结果后再决策，避免双方同时为同一问题重复搜。固定流程始终作为不依赖 planner 的可用路径。
 
-`answer` 与 `research` 共享同一研究执行器，在证据包后加 synthesize 阶段。planner 阶段可以提出注册工具调用，由执行器批准并执行；synthesize 阶段只写作，不再调用工具。两个阶段都不持有上游凭据，网页正文均视为资料。
+`answer` 与 `research` 共享同一研究执行器，在证据包后加 synthesize 阶段。planner 阶段可以提出注册工具调用，由执行器批准并执行；synthesize 阶段只写作，不再调用工具。为减少往返，执行器先用原问题自动搜索一次；planner 结束时直接写出答案，引用编号通过机械校验就采用，否则再进入单独的 synthesize 阶段。两个阶段都不持有上游凭据，网页正文均视为资料。
 
 Grok 是首版编排目标，并作为原生搜索 provider 接入；这两项能力分别声明和验收。现有 Grok CLI 和 imagen 的 Grok 图像渠道提供可复用的 endpoint 与认证配置。soseek 直接调用对应 API，不要求云端启动本机 CLI 或把图像模型当作搜索模型。任何支持函数调用的 OpenAI 兼容端点都可以作为编排模型；不用替代模型成功冒充 Grok 验收成功。
 
-指定线路已接入 `/chat/completions` function calling 和 `/responses` 原生 Web Search，两者通过独立 adapter 执行；当前实测及剩余边界见 [Grok 记录](docs/GROK.md)。Grok 模式不可用时不能自动降级为 pipeline 并声称完成原研究任务，用户仍可明确选择固定流程。上游原生调用可能不遵守请求上限；实际超限时标记 partial、记录计数并停止后续请求。
+指定线路已接入 `/chat/completions` function calling 和 `/responses` 原生 Web Search，两者通过独立 adapter 执行；当前实测及剩余边界见 [Grok 记录](docs/GROK.md)。Grok 模式不可用时不能自动降级为 pipeline 并声称完成原研究任务，用户仍可明确选择固定流程。管理员可用 `planner_fallbacks` 预先指定备用编排模型；切换只在上游故障时发生，并写入 warnings。上游原生调用可能不遵守请求上限；实际超限时标记 partial、记录计数并停止后续请求。
 
 每个 run 固定保存：profile revision、路由配置 revision、参数、预算、provider/channel、适配器版本、融合版本、模型标识与提示版本。配置更新不改变已经接收的任务。显式指定 provider 的调用只允许在该 provider 的线路中兜底；显式 channel 则不替换线路。
 

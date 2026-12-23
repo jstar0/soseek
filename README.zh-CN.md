@@ -1,6 +1,6 @@
 # soseek
 
-给编程 Agent 和终端用的联网搜索与研究工具。用自己的 key，接任意模型，来源可查，花费有上限。
+给编程 Agent 和终端用的联网搜索与研究工具。只返回能回答问题的段落，不塞整页网页。用自己的 key，接任意模型，来源可查，花费有上限。
 
 [English](README.md)
 
@@ -12,7 +12,17 @@ soseek local add exa
 soseek search "Go HTTP client timeout"
 ```
 
-`local add` 会让你输入 key；如果设置了 `EXA_API_KEY`，就直接使用。本机模式需要 0.3.0 或更高版本，支持 macOS 和 Linux。该版本出现在[发布页](https://github.com/jstar0/soseek/releases)之前，请[从源码构建](#从源码构建)。
+Windows 用这条命令安装：`irm https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | iex`
+
+`local add` 会让你输入 key；如果设置了 `EXA_API_KEY`，就直接使用。没有 key，可以免费接自己的 [SearXNG](docs/PROVIDERS.md)。本机模式需要 0.3.0 或更高版本。该版本出现在[发布页](https://github.com/jstar0/soseek/releases)之前，请[从源码构建](#从源码构建)。
+
+带着问题读网页，只拿需要的部分：
+
+```sh
+soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
+```
+
+Claude Code、Codex 等 Agent，把 [Skill](skills/soseek/SKILL.md) 放进它们的 skills 目录即可。
 
 再加一个模型，就能把整个问题交给它。支持函数调用的 OpenAI 兼容接口都可以，包括你自己电脑上的模型：
 
@@ -38,15 +48,15 @@ soseek answer "小型任务服务应该测试哪些故障？"
 
 ## 和 Agent 自带搜索相比
 
-让 Claude Code 用三种方式回答 13 个有标准答案的问题，39 次全部答对。
+让 Claude Code 用三种方式回答 13 个问题，每题两遍，78 次全部答对。
 
-| | 耗时中位数 | 占用 Agent 上下文 |
-| --- | --- | --- |
-| `soseek search` 和 `read` | 13 秒 | 2,993 token |
-| 自带搜索 | 18 秒 | 1,579 token |
-| `soseek answer` | 44 秒 | 1,730 token |
+| | 占用 Agent 上下文 | 单次最多 | 耗时 |
+| --- | --- | --- | --- |
+| `soseek answer` | **765 token** | 1,231 | 28 秒 |
+| `soseek search` 和 `read` | 829 token | 3,494 | **14 秒** |
+| 自带搜索 | 1,320 token | 6,464 | 24 秒 |
 
-soseek 搜索更快，但不省上下文，因为 Claude Code 自带的工具已经会总结网页。如果你想自己掌握服务、模型、来源和费用，或者你的 Agent 没有联网工具，就适合用 soseek。这只是一次小规模测试，[方法和局限](evals/COMPARISON.md)都写明了。
+表中是中位数。只查一两个事实时，`search` 最快。一个问题包含很多部分时，它占的上下文比自带搜索多，这时更适合用 `answer`。[方法、局限和全部答案](evals/COMPARISON.md)。
 
 ## 从源码构建
 

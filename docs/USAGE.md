@@ -29,7 +29,8 @@ If you are also logged in to a server, commands keep using it until you run
 `soseek local on`. `soseek local off` goes back. `SOSEEK_URL=local` selects this
 computer for one command.
 
-Local mode runs on macOS and Linux. On Windows, use WSL or a server.
+Local mode runs on macOS, Linux, and Windows. On Windows, access to the files
+follows the permissions of your user folder.
 [Services and models](PROVIDERS.md) lists what you can add.
 
 ## On a server
@@ -82,6 +83,21 @@ server token or delete an externally supplied credential file. Server token
 revocation is an administrator operation.
 
 ## Search, read, research, answer
+
+The plain output is made to be read, by you or by an agent. It has the text, the
+sources, what is missing, and the cost. Add `--json` when a program parses it.
+
+```sh
+soseek search "Go HTTP client timeout"
+soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
+soseek answer "Which Go 1.27 package implements post-quantum signatures?"
+soseek runs source RUN_ID S1 --about "another question"   # saved page, no charge
+```
+
+`--about` returns the passages that share words with the question, up to 2,400
+characters, and names related sections it did not show. It compares words and uses
+no model, so write the question in the language of the page. Without it, `read`
+shows the first 6,000 characters and the titles of the sections that follow.
 
 | Command | Result |
 | --- | --- |

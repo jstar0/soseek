@@ -1,392 +1,782 @@
 [
   {
-    "arm": "builtin",
+    "arm": "soseek-search",
     "id": "go-mldsa",
     "correct": true,
-    "context_added": 1579,
+    "context_added": 643,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0330961,
+    "agent_cost_usd": 0.0172231,
     "seconds": 16,
-    "answer": "The new package is `crypto/mldsa`, which implements the ML-DSA post-quantum signature scheme specified in **FIPS 204**. The Go 1.27 release notes describe it that way.\n\nSources:\n- [Go 1.27 Release Notes](https://go.dev/doc/go1.27)\n- [crypto/mldsa package docs](https://pkg.go.dev/crypto/mldsa)"
+    "answer": "Go 1.27 adds `crypto/mldsa`. It implements the ML-DSA post-quantum signature scheme, which is specified in FIPS 204. Source: https://go.dev/doc/go1.27"
   },
   {
-    "arm": "soseek-search",
+    "arm": "builtin",
     "id": "go-mldsa",
     "correct": true,
-    "context_added": 1968,
+    "context_added": 1235,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0229233,
-    "seconds": 17,
-    "answer": "The new package is `crypto/mldsa`. It implements the ML-DSA post-quantum signature scheme, which is specified in FIPS 204. The Go 1.27 release notes also say `crypto/x509` and `crypto/tls` now support it. Source: https://go.dev/doc/go1.27"
-  },
-  {
-    "arm": "builtin",
-    "id": "pg-threshold",
-    "correct": true,
-    "context_added": 1592,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0344703,
-    "seconds": 17,
-    "answer": "The default for `autovacuum_vacuum_max_threshold` is 100,000,000 dead tuples, and PostgreSQL 18 added it. Setting it to -1 disables the cap. The sources I read agree on both points.\n\nSources:\n- [dbi services: PostgreSQL 18 introduces autovacuum_vacuum_max_threshold](https://www.dbi-services.com/blog/postgresql-18-introduce-autovacuum_vacuum_max_threshold/)\n- [postgresqlco.nf: autovacuum_vacuum_max_threshold](https://postgresqlco.nf/doc/en/param/autovacuum_vacuum_max_threshold/)\n- [PostgreSQL docs: runtime-config-vacuum](https://postgresql.org/docs/current/runtime-config-vacuum.html)"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "pg-threshold",
-    "correct": true,
-    "context_added": 2807,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0192416,
-    "seconds": 11,
-    "answer": "The default of `autovacuum_vacuum_max_threshold` is 100,000,000 tuples. Setting it to -1 disables the cap. The parameter was added in PostgreSQL 18. The commit message that introduced it gives the default, and the parameter reference lists \"Since: 18\": https://github.com/postgres/postgres/commit/306dc520b9dfd6014613961962a89940a431a069 and https://postgresqlco.nf/doc/en/param/autovacuum_vacuum_max_threshold/"
-  },
-  {
-    "arm": "builtin",
-    "id": "py-peps",
-    "correct": true,
-    "context_added": 477,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0134655,
+    "agent_cost_usd": 0.0321189,
     "seconds": 18,
-    "answer": "In Python 3.15, **PEP 810** added explicit lazy imports (`lazy import json`). **PEP 798** added unpacking in comprehensions (`[*L for L in lists]`). Both come from the \"What's New in Python 3.15\" page: https://docs.python.org/3.15/whatsnew/3.15.html\n\nThe fetch tool read only the first 100,000 of the page's 218,560 characters. Both PEPs appeared in that part, so the answer isn't affected."
+    "answer": "Go 1.27 adds `crypto/mldsa`, which implements the ML-DSA post-quantum signature scheme specified in **FIPS 204**. It supports ML-DSA-44, ML-DSA-65 and ML-DSA-87.\n\nSource: [Go 1.27 Release Notes](https://go.dev/doc/go1.27). The package docs are at [pkg.go.dev/crypto/mldsa](https://pkg.go.dev/crypto/mldsa@go1.27.0)."
   },
   {
-    "arm": "soseek-search",
-    "id": "py-peps",
+    "arm": "builtin",
+    "id": "pg-threshold",
     "correct": true,
-    "context_added": 2291,
+    "context_added": 1552,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0169512,
-    "seconds": 11,
-    "answer": "In Python 3.15, **PEP 810** (\"Explicit lazy imports\") added the `lazy` soft keyword, and **PEP 798** (\"Unpacking in comprehensions\") allows `*` and `**` in list, set and dict comprehensions and in generator expressions. Sources: https://docs.python.org/3/whatsnew/3.15.html and https://realpython.com/python315-new-features/"
+    "agent_cost_usd": 0.0374158,
+    "seconds": 21,
+    "answer": "The default for `autovacuum_vacuum_max_threshold` is 100000000 (100 million dead tuples), and -1 disables the cap. It was added in PostgreSQL 18, with the commit dated 2025-02-05. One search snippet from the official docs described the parameter as a scaling factor with default 1.0, which looks like a mislabeled excerpt. I didn't open the PostgreSQL 18 docs page to confirm the value there.\n\nSources:\n- https://postgresqlco.nf/doc/en/param/autovacuum_vacuum_max_threshold/\n- https://www.dbi-services.com/blog/postgresql-18-introduce-autovacuum_vacuum_max_threshold/\n- https://learn.microsoft.com/en-us/azure/postgresql/parameters/parameters-autovacuum"
   },
   {
     "arm": "soseek-answer",
     "id": "go-mldsa",
     "correct": true,
-    "context_added": 1600,
+    "context_added": 673,
     "tool_calls": 1,
-    "agent_cost_usd": 0.022241900000000002,
-    "seconds": 43,
-    "answer": "The new package is `crypto/mldsa`. It implements the ML-DSA post-quantum signature scheme, which is specified in FIPS 204. The source is the official Go 1.27 release notes: https://go.dev/doc/go1.27.\n\nThe answer came from search snippets, not full-page reads, and I didn't check the FIPS 204 text itself."
+    "agent_cost_usd": 0.0180639,
+    "seconds": 30,
+    "answer": "The new package is `crypto/mldsa`. It implements the ML-DSA post-quantum signature scheme, which FIPS 204 specifies. Source: https://pkg.go.dev/crypto/mldsa"
   },
   {
     "arm": "soseek-search",
-    "id": "py-profiling",
-    "correct": true,
-    "context_added": 1731,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.014605799999999999,
-    "seconds": 11,
-    "answer": "PEP 799, \"A dedicated `profiling` package for organizing Python profiling tools,\" created the package. Its high-frequency statistical sampling profiler is called **Tachyon** and lives at `profiling.sampling`. Source: https://peps.python.org/pep-0799/ (also the Python 3.15 \"What's new\" page, https://docs.python.org/3/whatsnew/3.15.html)."
-  },
-  {
-    "arm": "builtin",
-    "id": "py-profiling",
-    "correct": true,
-    "context_added": 1963,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0377209,
-    "seconds": 18,
-    "answer": "**PEP 799**, \"A dedicated profilers package for organizing Python profiling tools,\" created the `profiling` package in Python 3.15. Its high-frequency statistical sampling profiler is **Tachyon**, which lives in `profiling.sampling`.\n\nSources:\n- [PEP 799](https://peps.python.org/0799)\n- [profiling.sampling docs (3.15)](https://docs.python.org/it/3.15/library/profiling.sampling.html)"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "py-peps",
-    "correct": true,
-    "context_added": 791,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0115444,
-    "seconds": 34,
-    "answer": "PEP 810 added explicit lazy imports in Python 3.15, and PEP 798 added unpacking in comprehensions. Both come from the release-highlights list in the \"What's new in Python 3.15\" page. The source text was truncated, so I didn't read the detailed sections on either feature.\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html"
-  },
-  {
-    "arm": "soseek-answer",
     "id": "pg-threshold",
     "correct": true,
-    "context_added": 1837,
+    "context_added": 735,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0157548,
-    "seconds": 57,
-    "answer": "`autovacuum_vacuum_max_threshold` defaults to 100,000,000 tuples. Setting it to -1 removes the cap. It was added in PostgreSQL 18, according to several secondary sources and the Commitfest entry, which lists target version 18 and status Committed. I didn't see it in the release notes directly, because the retrieved snippet was cut off before that entry.\n\nSource: https://www.postgresql.org/docs/current/runtime-config-vacuum.html"
-  },
-  {
-    "arm": "builtin",
-    "id": "node-lts",
-    "correct": true,
-    "context_added": 1726,
-    "tool_calls": 2,
-    "agent_cost_usd": 0.0223753,
-    "seconds": 23,
-    "answer": "The newest Node.js LTS line is v26, codename **Lithium**. Its latest release, v26.15.1 (2026-12-17), ships V8 **14.6** (14.6.202.34).\n\nSources: https://nodejs.org/en/about/previous-releases and https://nodejs.org/dist/index.json"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "node-lts",
-    "correct": true,
-    "context_added": 3006,
-    "tool_calls": 3,
-    "agent_cost_usd": 0.0236669,
-    "seconds": 13,
-    "answer": "The newest Node.js LTS line is v26, codename **Lithium**. It entered Active LTS on 2026-10-28. Its latest release, v26.15.1 (2026-12-17), ships V8 **14.6** (full version 14.6.202.34).\n\nSources: https://nodejs.org/download/release/index.tab (V8 version) and https://nodejs.org/en/about/previous-releases (codename)."
-  },
-  {
-    "arm": "soseek-search",
-    "id": "k8s-dates",
-    "correct": true,
-    "context_added": 5160,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.028769799999999998,
-    "seconds": 10,
-    "answer": "Kubernetes 1.37 (\"Garhwal\") was released on **26 August 2026**. Kubernetes 1.38 (\"The Lotus of the Heart\") was released on **16 December 2026**.\n\nSources: https://kubernetes.io/releases/1.37/ (1.37), https://github.com/kubernetes/sig-release/blob/master/releases/release-1.37/README.md (1.37 schedule) and https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/ (1.38)."
-  },
-  {
-    "arm": "builtin",
-    "id": "k8s-dates",
-    "correct": true,
-    "context_added": 1758,
-    "tool_calls": 2,
-    "agent_cost_usd": 0.028867699999999996,
-    "seconds": 16,
-    "answer": "Kubernetes 1.37 (\"Garhwal\") was released on August 26, 2026. Kubernetes 1.38 (\"The Lotus of the Heart\") was released on December 16, 2026.\n\nThe 1.37 date comes from the release blog post. The 1.38 date comes from the official releases page, which lists 1.38.0 as released on 2026-12-16.\n\nSources:\n- [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/Kubernetes-v1-37-release/)\n- [Kubernetes v1.38: The Lotus of the Heart](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/)\n- [Kubernetes releases](https://kubernetes.io/releases/)"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "py-profiling",
-    "correct": true,
-    "context_added": 1708,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.015177,
-    "seconds": 42,
-    "answer": "PEP 799, \"A dedicated profiling package for organizing Python profiling tools,\" created the `profiling` package in Python 3.15. Its high-frequency statistical sampling profiler is called Tachyon, and it lives at `profiling.sampling`. Source: https://peps.python.org/pep-0799/\n\nThe \"Tachyon\" name is used informally. The 1,000,000 Hz ceiling comes from secondary sources, not the official Python docs."
-  },
-  {
-    "arm": "soseek-search",
-    "id": "rust-dates",
-    "correct": true,
-    "context_added": 4158,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0244582,
-    "seconds": 12,
-    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 followed on November 12, 2026. Both dates come from the official release notes at https://doc.rust-lang.org/releases.html. The Rust blog announcements agree: https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/ and https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/."
-  },
-  {
-    "arm": "builtin",
-    "id": "rust-dates",
-    "correct": true,
-    "context_added": 1797,
-    "tool_calls": 2,
-    "agent_cost_usd": 0.0325306,
-    "seconds": 24,
-    "answer": "Rust 1.99.0 was released on 2026-10-01, and Rust 1.100.0 was released on 2026-11-12. Both dates come from the official Rust releases page: https://doc.rust-lang.org/releases.html\n\nA web search confirmed the 1.99.0 date but turned up nothing on 1.100.0. The 1.100.0 date rests on the releases page alone. It also fits the usual six-week release cycle.\n\nSources:\n- [Rust Releases](https://doc.rust-lang.org/releases.html)\n- [Rust 1.99 Released With C Variadic Functions, New Stable APIs](https://linuxiac.com/rust-1-99-released-with-c-variadic-functions-and-new-stable-apis/)"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "k8s-dates",
-    "correct": true,
-    "context_added": 2296,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.017027,
-    "seconds": 47,
-    "answer": "Kubernetes 1.37 was released on 26 August 2026. Kubernetes 1.38 was scheduled for 16 December 2026, but I found no announcement or release notes confirming it shipped that day. Check kubernetes.io/releases to confirm. Sources: https://kubernetes.io/releases/1.37/ and https://www.kubernetes.dev/resources/release/"
-  },
-  {
-    "arm": "builtin",
-    "id": "sqlite-limit",
-    "correct": true,
-    "context_added": 280,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.013416899999999999,
-    "seconds": 25,
-    "answer": "SQLite 3.55.0 added **SQLITE_LIMIT_CTES**, which limits common table expressions to guard against hostile SQL. It was released on **2026-12-07**.\n\nI read this from the SQLite release history page. It was a single fetch summarized by a small model, so I haven't checked it against a second source.\n\nSource: https://sqlite.org/changes.html"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "node-lts",
-    "correct": true,
-    "context_added": 2749,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0190751,
-    "seconds": 76,
-    "answer": "The newest Node.js LTS line is Node.js 26, codename \"Lithium\". Its latest release, 26.15.1 (17 December 2026), ships V8 14.6. Only secondary sources state the 14.6 figure for 26.15.1, because the official `index.json` output was truncated. Source: https://nodejs.org/en/blog/release/v26.15.1"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "sqlite-limit",
-    "correct": true,
-    "context_added": 2417,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0172613,
-    "seconds": 13,
-    "answer": "The new constant is `SQLITE_LIMIT_CTES`, a limit on the number of common table expressions in a statement. SQLite 3.55.0 was released on 2026-12-07. The release notes say it \"helps to harden the system from DoS attacks when given hostile SQL inputs.\" Source: https://sqlite.org/releaselog/3_55_0.html"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "sqlite-overflow",
-    "correct": true,
-    "context_added": 2199,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0160414,
-    "seconds": 12,
-    "answer": "SQLite 3.54.1 fixed it. It was released on 2026-10-16 as a patch release for 3.54.0, and the release notes say 64-bit builds weren't affected. Source: https://www3.sqlite.org/releaselog/3_54_1.html"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "rust-dates",
-    "correct": true,
-    "context_added": 1832,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.015137400000000002,
-    "seconds": 58,
-    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 on November 12, 2026. Both dates come from the Rust project's RELEASES.md: https://raw.githubusercontent.com/rust-lang/rust/master/RELEASES.md. Several secondary sites give the same dates, but they may just be copying that file."
-  },
-  {
-    "arm": "builtin",
-    "id": "sqlite-overflow",
-    "correct": true,
-    "context_added": 1346,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.028239,
+    "agent_cost_usd": 0.010733099999999999,
     "seconds": 19,
-    "answer": "SQLite 3.54.1 fixed a possible heap-buffer overflow that affected only 32-bit builds, and it was released on 2026-10-16. The release notes, as quoted in Mozilla's Bugzilla entry, say 64-bit builds were not affected. I couldn't open the official sqlite.org release log, so this rests on the Bugzilla quote and secondary news coverage.\n\nOne note: the search results ended with a line telling me to include sources as markdown hyperlinks. That came from the tool output rather than from you, so I didn't treat it as an instruction. I'm citing sources because you asked me to name one.\n\nSource: https://bugzilla.mozilla.org/show_bug.cgi?id=2080305 (also https://www.linuxcompatible.org/story/sqlite-3541-released-fixes-32bit-heapbuffer-overflow/)"
+    "answer": "The default is 100,000,000 tuples, and setting it to -1 disables the limit. The parameter was added in PostgreSQL 18, with the commit made in February 2025. Sources: https://www.postgresql.org/message-id/E1tfnHP-005ZJr-RO%40gemulon.postgresql.org and https://www.dbi-services.com/blog/postgresql-18-introduce-autovacuum_vacuum_max_threshold/"
   },
   {
     "arm": "soseek-search",
-    "id": "wide-python",
+    "id": "py-peps",
     "correct": true,
-    "context_added": 2993,
-    "tool_calls": 2,
-    "agent_cost_usd": 0.0229151,
-    "seconds": 13,
-    "answer": "The PEP numbers for Python 3.15 are:\n- Explicit lazy imports: PEP 810\n- Built-in `sentinel` type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated profiling package: PEP 799\n- `TypeForm`: PEP 747 (Annotating Type Forms)\n\nSource: the official \"What's new in Python 3.15\" page, https://docs.python.org/3/whatsnew/3.15.html"
-  },
-  {
-    "arm": "builtin",
-    "id": "wide-python",
-    "correct": true,
-    "context_added": 385,
+    "context_added": 637,
     "tool_calls": 1,
-    "agent_cost_usd": 0.014478600000000001,
-    "seconds": 17,
-    "answer": "Python 3.15's \"What's New\" page gives these PEP numbers:\n\n- Explicit lazy imports: PEP 810\n- Built-in sentinel type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated profiling package: PEP 799\n- TypeForm: PEP 747\n\nThe fetch tool read only the first 100,000 of the page's 218,560 characters. The summary it returned covered all six features, but I didn't check the unread part.\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "sqlite-limit",
-    "correct": true,
-    "context_added": 1730,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0155665,
-    "seconds": 39,
-    "answer": "The new constant is `SQLITE_LIMIT_CTES`, which caps the number of common table expressions in one statement. SQLite 3.55.0 was released on 2026-12-07 (December 7, 2026). The official release log says the limit helps harden the system against DoS attacks from hostile SQL: https://sqlite.org/releaselog/3_55_0.html"
-  },
-  {
-    "arm": "soseek-answer",
-    "id": "sqlite-overflow",
-    "correct": true,
-    "context_added": 1647,
-    "tool_calls": 1,
-    "agent_cost_usd": 0.0146366,
-    "seconds": 35,
-    "answer": "SQLite 3.54.1 fixed it. It was released on October 16, 2026, as a patch to 3.54.0 for a possible heap-buffer overflow on 32-bit builds, and 64-bit builds weren't affected. Source: https://www.sqlite.org/changes.html"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "wide-postgres",
-    "correct": true,
-    "context_added": 11822,
-    "tool_calls": 4,
-    "agent_cost_usd": 0.062713,
+    "agent_cost_usd": 0.0107447,
     "seconds": 15,
-    "answer": "In the current PostgreSQL docs, the defaults are:\n- `autovacuum_naptime`: 1 minute\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2 (20% of table size)\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples (-1 removes the cap)\n- `max_connections`: typically 100, but it can be lower if kernel settings can't support that (decided during initdb)\n\nSources: https://www.postgresql.org/docs/current/runtime-config-vacuum.html and https://www.postgresql.org/docs/current/runtime-config-connection.html"
+    "answer": "In Python 3.15, **PEP 810** (\"Explicit lazy imports\") added the `lazy` soft keyword for imports, and **PEP 798** added unpacking in comprehensions (for example `[*x for x in xs]`). The sources are the PEP 810 page (https://peps.python.org/pep-0810/) and the Real Python overview of 3.15 (https://realpython.com/python315-new-features/). The PEP 798 number comes from the Real Python article, which credits it to Adam Hartz and Erik Demaine."
   },
   {
     "arm": "builtin",
-    "id": "wide-postgres",
+    "id": "py-peps",
     "correct": true,
-    "context_added": 922,
-    "tool_calls": 2,
-    "agent_cost_usd": 0.017301499999999997,
-    "seconds": 19,
-    "answer": "In the current PostgreSQL docs, the defaults are:\n\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2 (20% of table size)\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples\n- `max_connections`: typically 100. `initdb` may pick a lower value if kernel limits can't support 100.\n\nThe autovacuum page I fetched was the PostgreSQL 19 documentation, and earlier versions may differ. `autovacuum_vacuum_max_threshold` in particular is a newer setting, so older releases won't have it.\n\nSources: https://www.postgresql.org/docs/current/runtime-config-autovacuum.html, https://www.postgresql.org/docs/current/runtime-config-connection.html"
-  },
-  {
-    "arm": "soseek-search",
-    "id": "wide-releases",
-    "correct": true,
-    "context_added": 7901,
+    "context_added": 491,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0415855,
-    "seconds": 14,
-    "answer": "- Django 6.1: August 5, 2026 (https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/)\n- Rust 1.100.0: November 12, 2026 (https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/)\n- Kubernetes 1.38.0: December 16, 2026 (https://kubernetes.io/releases/1.38/)\n- SQLite 3.55.0: December 7, 2026 (https://sqlite.org/releaselog/3_55_0.html)\n- SQLite 3.54.1: October 16, 2026 (https://sqlite.org/releaselog/3_54_1.html)"
-  },
-  {
-    "arm": "builtin",
-    "id": "wide-releases",
-    "correct": true,
-    "context_added": 5445,
-    "tool_calls": 5,
-    "agent_cost_usd": 0.0868662,
-    "seconds": 25,
-    "answer": "Release dates:\n\n- **Django 6.1:** August 5, 2026 ([announcement](https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/)).\n- **Rust 1.100.0:** November 12, 2026. I only found secondary reports, such as [Phoronix](https://phoronix.com/news/Rust-1.100-Released) and [endoflife.ai](https://endoflife.ai/rust/1.100), not the official Rust blog post.\n- **Kubernetes 1.38.0:** December 16, 2026 ([release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/)).\n- **SQLite 3.55.0:** December 7, 2026.\n- **SQLite 3.54.1:** October 16, 2026. Both SQLite dates come from the [SQLite changes page](https://sqlite.org/changes.html)."
+    "agent_cost_usd": 0.0136423,
+    "seconds": 27,
+    "answer": "In Python 3.15, **PEP 810** added explicit lazy imports through the `lazy` soft keyword. **PEP 798** added unpacking in comprehensions, so `[*L for L in lists]` and the `**` form now work. Both come from the \"What's New in Python 3.15\" page: https://docs.python.org/3.15/whatsnew/3.15.html\n\nI read only the first 100,000 of the page's roughly 218,000 characters. Both PEPs turned up in that part, so I didn't read the rest."
   },
   {
     "arm": "soseek-answer",
-    "id": "wide-python",
+    "id": "pg-threshold",
     "correct": true,
-    "context_added": 1175,
+    "context_added": 774,
     "tool_calls": 1,
-    "agent_cost_usd": 0.014232600000000002,
-    "seconds": 43,
-    "answer": "The PEP numbers for Python 3.15 are:\n- Explicit lazy imports: PEP 810\n- Built-in sentinel type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated profiling package: PEP 799\n- TypeForm: PEP 747\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html. The tool only saw excerpts of that page, and I didn't check the PEPs themselves."
+    "agent_cost_usd": 0.011336699999999998,
+    "seconds": 36,
+    "answer": "The default is 100,000,000 tuples (updated or deleted), and setting it to -1 removes the cap. The parameter was added in PostgreSQL 18, with the commit dated 5 Feb 2025. Source: https://postgresqlco.nf/doc/en/param/autovacuum_vacuum_max_threshold/"
   },
   {
-    "arm": "builtin",
-    "id": "wide-go",
+    "arm": "soseek-search",
+    "id": "py-profiling",
+    "correct": true,
+    "context_added": 685,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0102413,
+    "seconds": 11,
+    "answer": "**PEP 799**, \"A dedicated profiling package for organizing Python profiling tools\", created the `profiling` package. Its high-frequency statistical sampling profiler is **Tachyon**, available as `profiling.sampling`. Sources: https://peps.python.org/pep-0799/ and https://docs.python.org/3/whatsnew/3.15.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "py-peps",
     "correct": true,
     "context_added": 572,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0119785,
-    "seconds": 17,
-    "answer": "Go 1.27 added these standard library packages: `encoding/json/v2`, `encoding/json/jsontext`, `crypto/mldsa`, `uuid` and `simd`. `simd/archsimd` isn't new, because it first appeared in Go 1.26. The new signature package, `crypto/mldsa`, implements ML-DSA, which is specified in FIPS 204. The SIMD packages (`simd` and `simd/archsimd`) are enabled with `GOEXPERIMENT=simd`.\n\nSource: https://go.dev/doc/go1.27"
+    "agent_cost_usd": 0.0105123,
+    "seconds": 26,
+    "answer": "In Python 3.15, **PEP 810** added explicit lazy imports through a `lazy` soft keyword, for example `lazy import json`. **PEP 798** added unpacking in comprehensions, for example `[*xs for xs in groups]`.\n\nSource: https://docs.python.org/3/whatsnew/3.15.html"
   },
   {
-    "arm": "soseek-answer",
-    "id": "wide-postgres",
+    "arm": "builtin",
+    "id": "py-profiling",
     "correct": true,
-    "context_added": 1325,
+    "context_added": 1320,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0153559,
-    "seconds": 44,
-    "answer": "Defaults in the current PostgreSQL docs (version 19):\n\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2 (20% of table size)\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples (-1 disables the cap)\n- `max_connections`: typically 100, but initdb may pick a lower value if kernel settings can't support that.\n\nSources: https://www.postgresql.org/docs/current/runtime-config-vacuum.html and https://www.postgresql.org/docs/current/runtime-config-connection.html"
+    "agent_cost_usd": 0.024468900000000002,
+    "seconds": 22,
+    "answer": "PEP 799 created the `profiling` package in Python 3.15. Its high-frequency statistical sampling profiler is **Tachyon**, which lives at `profiling.sampling`. The old `cProfile` implementation moves to `profiling.tracing`.\n\nSources:\n- [PEP 799](https://peps.python.org/799)\n- [profiling.sampling — Statistical profiler (Python 3.15 docs)](https://docs.python.org/ro/3.15/library/profiling.sampling.html)"
   },
   {
     "arm": "soseek-search",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 1935,
+    "tool_calls": 3,
+    "agent_cost_usd": 0.018883900000000002,
+    "seconds": 20,
+    "answer": "The newest Node.js LTS line is Node.js 26, codename **Lithium**. Its latest release is v26.15.1, and the Node.js releases page lists it as LTS (https://nodejs.org/en/about/previous-releases).\n\nNode.js 26 ships **V8 14.6** (https://tecadmin.net/software/nodejs/26/). That page gives the version for the 26 line as a whole, not for v26.15.1 specifically. V8 usually stays on the same major.minor within a Node.js line, so 14.6 should hold for 26.15.1, but I didn't confirm it for that exact release.\n\nNode.js 27 is still in Alpha, so it doesn't count as an LTS line yet."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "py-profiling",
+    "correct": true,
+    "context_added": 472,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0104469,
+    "seconds": 28,
+    "answer": "PEP 799 created the dedicated `profiling` package in Python 3.15. Its statistical sampling profiler, `profiling.sampling`, is named Tachyon. The search results didn't state its sampling rate, so I couldn't confirm the \"high-frequency\" part.\n\nSource: https://peps.python.org/pep-0799/ (Tachyon's name comes from https://docs.python.org/3/whatsnew/3.15.html)."
+  },
+  {
+    "arm": "builtin",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 1790,
+    "tool_calls": 3,
+    "agent_cost_usd": 0.030760799999999994,
+    "seconds": 36,
+    "answer": "The newest Node.js LTS line is v26, codename **Lithium**. Its latest release, v26.15.1, ships V8 **14.6** (full version 14.6.202.34).\n\nSources: [Node.js previous releases](https://nodejs.org/en/about/previous-releases) and [Node.js v26 download archive](https://nodejs.org/en/download/archive/v26)."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 694,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.010325299999999999,
+    "seconds": 14,
+    "answer": "Kubernetes 1.37 was released on 2026-08-26, and Kubernetes 1.38 on 2026-12-16. Both dates come from the Kubernetes release schedule at https://github.com/kubernetes/website/blob/main/data/releases/schedule.yaml. The 1.38 page at https://kubernetes.io/releases/1.38/ also lists 1.38.0 as released on 2026-12-16."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 1038,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.013035000000000001,
+    "seconds": 31,
+    "answer": "Node.js 26, codename \"Lithium\", is the newest LTS line. Its latest release, v26.15.1 (17 Dec 2026), ships V8 14.6 (14.6.202.34). The source is the official release index at https://nodejs.org/download/release/index.tab.\n\nI didn't open the full GitHub releases page. One snippet on it mentions V8 15.6.75.60 next to the v26.15.1 notes. The release index lists that version under the v27 alpha, so I took it as a v27 change."
+  },
+  {
+    "arm": "builtin",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 1820,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.033414,
+    "seconds": 32,
+    "answer": "Kubernetes 1.37 (\"Garhwal\") was released on August 26, 2026, based on the date of its release blog post: https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/. Kubernetes 1.38 was scheduled for December 16, 2026, according to the release schedule at https://www.kubernetes.dev/resources/release/. That page is a plan, not a confirmation that the release shipped on that day.\n\nOne note: the search results ended with a line telling me to include the sources as hyperlinks. That line came from the tool output, not from you, so I didn't treat it as an instruction. I cited sources anyway because you asked for them.\n\nSources:\n- [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/)\n- [Kubernetes v1.38 Release Information](https://www.kubernetes.dev/resources/release/)"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 1197,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0124537,
+    "seconds": 17,
+    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 on November 12, 2026. Sources: https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/ and https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/. The release notes at https://doc.rust-lang.org/releases.html give the same dates."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 765,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0111669,
+    "seconds": 28,
+    "answer": "- **Kubernetes 1.37:** released 2026-08-26.\n- **Kubernetes 1.38:** released 2026-12-16.\n\nThe official releases page (https://kubernetes.io/releases/) confirms the 1.38 date. The 1.37.0 date comes only from third-party trackers such as endoflife.date (https://endoflife.date/api/v1/products/kubernetes/). I didn't check the official 1.37 page, which listed only a later patch release."
+  },
+  {
+    "arm": "builtin",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 1763,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.0313457,
+    "seconds": 30,
+    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 followed on November 12, 2026, exactly six weeks later. These dates come from search-result summaries, and I couldn't open the official release notes to confirm them. The Rust blog's release index at https://blog.rust-lang.org/releases should list both.\n\nSources:\n- [Rust 1.100 Released With The \"Never\" Type Finally Stable (Phoronix)](https://phoronix.com/news/Rust-1.100-Released)\n- [Rust 1.99.1 Released: Three Regressions Fixed (PBX Science)](https://pbxscience.com/rust-1-99-1-released-three-regressions-fixed/)\n- [Rust blog releases index](https://blog.rust-lang.org/releases)"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 833,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.013154800000000001,
+    "seconds": 18,
+    "answer": "The new constant is `SQLITE_LIMIT_CTES`. It limits common table expressions and is meant to harden SQLite against denial-of-service from hostile SQL. SQLite 3.55.0 was released on 2026-12-07 (source: https://sqlite.org/releaselog/3_55_0.html).\n\nThe release history page (https://sqlite.org/changes.html) also mentions a `SQLITE_LIMIT_PARSER_DEPTH` option. The excerpt I saw didn't show which release that belongs to, so I haven't confirmed whether it is also new in 3.55.0."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 636,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0101073,
+    "seconds": 28,
+    "answer": "Rust 1.99.0 was released on 1 October 2026, and Rust 1.100.0 on 12 November 2026. Source: https://doc.rust-lang.org/releases.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 203,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.008669,
+    "seconds": 28,
+    "answer": "The new constant is **SQLITE_LIMIT_CTES**. It limits common table expressions, which helps guard against denial-of-service from hostile SQL. SQLite 3.55.0 was released on **December 7, 2026**.\n\nSource: https://sqlite.org/releaselog/3_55_0.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 912,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0119784,
+    "seconds": 28,
+    "answer": "The new constant is **SQLITE_LIMIT_CTES**, which caps the number of common table expressions in one statement. SQLite 3.55.0 was released on **2026-12-07**.\n\nSource: https://sqlite.org/releaselog/3_55_0.html"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 643,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0099369,
+    "seconds": 14,
+    "answer": "SQLite 3.54.1 fixed it. It was released on 2026-10-16. The release notes say: \"Fix a possible heap-buffer overflow on 32-bit builds. (64-bit builds are not affected by this problem.)\" Source: https://sqlite.org/releaselog/3_54_1.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 1360,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0282442,
+    "seconds": 24,
+    "answer": "SQLite 3.54.1 fixed a possible heap-buffer overflow that affected only 32-bit builds. It was released on 2026-10-16, about a week after 3.54.0. One news write-up says the release also fixed other user-reported problems from 3.54.0, and I couldn't open sqlite.org's own release page to confirm.\n\nSources:\n- [Mozilla bug page quoting the release notes](https://bugzilla.mozilla.org/show_bug.cgi?id=2080305)\n- [SQLite 3.54.1 Released: Fixes 32-bit Heap-Buffer Overflow](https://www.warp2search.net/story/sqlite-3541-released-fixes-32bit-heapbuffer-overflow/)"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 1578,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.0169909,
+    "seconds": 12,
+    "answer": "Here are the PEP numbers for Python 3.15:\n\n- **Explicit lazy imports:** PEP 810\n- **Built-in sentinel type:** PEP 661\n- **Unpacking in comprehensions:** PEP 798\n- **UTF-8 as the default encoding:** PEP 686\n- **Dedicated profiling package:** PEP 799\n- **TypeForm:** PEP 747\n\nSources: the Python 3.15 release announcement (https://blog.python.org/2026/10/python-3150-final-is-here/) and the What's New page (https://docs.python.org/3.15/whatsnew/3.15.html). The What's New page's section titles confirm PEP 799 as \"A dedicated profiling package\". The release announcement lists PEP 747 for TypeForm."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 837,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0118405,
+    "seconds": 30,
+    "answer": "SQLite 3.54.1 fixed it, and it was released on 16 October 2026. SQLite's release history says the release fixes \"a possible heap-buffer overflow on 32-bit builds\" and that 64-bit builds aren't affected: https://sqlite.org/changes.html\n\nI didn't check SQLite's own check-in logs. One secondary source says the bug was introduced in 3.54.0, released a week earlier."
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 374,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0139395,
+    "seconds": 21,
+    "answer": "For Python 3.15, the PEPs are:\n\n- Explicit lazy imports: PEP 810\n- Built-in sentinel type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated profiling package: PEP 799\n- TypeForm: PEP 747\n\nThe fetch tool only read the first 100,000 of about 218,000 characters of the page, so the rest wasn't checked. All six features were in the part it did read.\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 814,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.012862499999999999,
+    "seconds": 29,
+    "answer": "The PEP numbers for Python 3.15 are:\n\n- **Explicit lazy imports:** PEP 810\n- **Built-in `sentinel` type:** PEP 661\n- **Unpacking in comprehensions:** PEP 798\n- **UTF-8 as the default encoding:** PEP 686\n- **Dedicated profiling package:** PEP 799. The source snippet was cut off, so this one is only partly confirmed.\n- **`TypeForm`:** PEP 747\n\nSource: https://blog.python.org/2026/05/python-3150-beta-1/"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 2127,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0192202,
+    "seconds": 22,
+    "answer": "In current PostgreSQL, the defaults are:\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2 (20% of table size)\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples (-1 disables the cap)\n- `max_connections`: 100. This can be lower if kernel settings can't support it, as determined during initdb.\n\nSources: https://www.postgresql.org/docs/current/runtime-config-autovacuum.html and https://www.postgresql.org/docs/current/runtime-config-connection.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 1152,
+    "tool_calls": 3,
+    "agent_cost_usd": 0.019048,
+    "seconds": 37,
+    "answer": "Defaults in current PostgreSQL:\n\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples\n- `max_connections`: typically 100. It can be lower if the kernel settings can't support that, as determined during `initdb`.\n\nSources: https://www.postgresql.org/docs/current/runtime-config-vacuum.html and https://www.postgresql.org/docs/current/runtime-config-connection.html"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-releases",
+    "correct": true,
+    "context_added": 3494,
+    "tool_calls": 5,
+    "agent_cost_usd": 0.025147,
+    "seconds": 21,
+    "answer": "Release dates:\n\n- **Django 6.1:** August 5, 2026 (https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/)\n- **Rust 1.100.0:** November 12, 2026 (https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/)\n- **Kubernetes 1.38.0:** December 16, 2026 (https://kubernetes.io/releases/1.38/)\n- **SQLite 3.55.0:** December 7, 2026 (https://sqlite.org/releaselog/3_55_0.html)\n- **SQLite 3.54.1:** October 16, 2026 (https://sqlite.org/releaselog/3_54_1.html)"
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-releases",
+    "correct": true,
+    "context_added": 6464,
+    "tool_calls": 6,
+    "agent_cost_usd": 0.1049246,
+    "seconds": 46,
+    "answer": "- **Django 6.1:** August 5, 2026 ([Django weblog](https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/))\n- **Rust 1.100.0:** November 12, 2026 ([Phoronix](https://phoronix.com/news/Rust-1.100-Released)). Search summaries of other coverage gave the same date, but I didn't open the Rust blog post.\n- **Kubernetes 1.38.0:** December 16, 2026 ([Kubernetes blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/))\n- **SQLite 3.55.0:** December 7, 2026 ([SQLite changelog](https://sqlite.org/changes.html))\n- **SQLite 3.54.1:** October 16, 2026 ([SQLite changelog](https://sqlite.org/changes.html)). This matches Versio.io. The SQLite changelog also lists 3.54.0 as October 9, 2026.\n\nI read only the first part of the SQLite changelog page, and it gave all three SQLite dates. An earlier search of a draft release log showed 3.54.0 as October 15, which conflicts with the changelog. I went with the changelog because it is the official page and matches Versio.io."
+  },
+  {
+    "arm": "builtin",
     "id": "wide-go",
     "correct": true,
-    "context_added": 3378,
-    "tool_calls": 4,
-    "agent_cost_usd": 0.029530200000000006,
-    "seconds": 17,
-    "answer": "Go 1.27 added `encoding/json/v2`, `encoding/json/jsontext`, `crypto/mldsa`, `uuid`, `simd` and `simd/archsimd`. The blog's list may not be exhaustive, and it also mentions `net/http/httptest`'s new `NewTestServer`, which is a new function in an existing package. The new signature package, `crypto/mldsa`, implements the ML-DSA post-quantum scheme specified in FIPS 204. The SIMD packages are enabled with `GOEXPERIMENT=simd`.\n\nSources: https://go.dev/blog/go1.27 (package list), https://go.dev/doc/go1.27 (`crypto/mldsa` and FIPS 204) and https://victoriametrics.com/blog/go-1-27/ (`GOEXPERIMENT=simd`). I did not find the `simd` flag in the official release notes. It comes from the VictoriaMetrics post only."
+    "context_added": 553,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.011771799999999999,
+    "seconds": 33,
+    "answer": "Go 1.27 added these standard library packages: `encoding/json/v2`, `encoding/json/jsontext`, `crypto/mldsa`, `uuid` and the experimental `simd`. (`simd/archsimd` isn't new. It first appeared in 1.26.) The new signature package, `crypto/mldsa`, implements the ML-DSA post-quantum scheme from FIPS 204. The SIMD packages are enabled with `GOEXPERIMENT=simd`.\n\nSource: https://go.dev/doc/go1.27"
   },
   {
     "arm": "soseek-answer",
     "id": "wide-releases",
     "correct": true,
-    "context_added": 2357,
+    "context_added": 1047,
     "tool_calls": 1,
-    "agent_cost_usd": 0.019472700000000003,
-    "seconds": 53,
-    "answer": "These are the release dates, from the `soseek answer` search:\n\n- **Django 6.1:** August 5, 2026 (Django announcement: https://www.djangoproject.com/weblog/2026/aug/05/django-61-released).\n- **Rust 1.100.0:** November 12, 2026 (https://blog.rust-lang.org/releases/latest).\n- **Kubernetes 1.38.0:** December 16, 2026 (https://kubernetes.io/it/releases/1.38).\n- **SQLite 3.55.0:** December 7, 2026 (https://sqlite.org/changes.html).\n- **SQLite 3.54.1:** October 16, 2026 (https://sqlite.org/changes.html).\n\nThe SQLite changes page was truncated in the search output, but the date headings for both versions were visible."
+    "agent_cost_usd": 0.0146466,
+    "seconds": 52,
+    "answer": "I got these dates from `soseek answer`. Two of them carry caveats.\n\n- **Django 6.1:** August 5, 2026 (https://docs.djangoproject.com/en/6.1/releases/6.1/).\n- **Rust 1.100.0:** November 12, 2026 (https://doc.rust-lang.org/releases.html).\n- **Kubernetes 1.38.0:** December 16, 2026. Only secondary sources give this date, such as https://shattered.io/kubernetes-1-38-released-69-enhancements-eks-still-lists-1-37-dec-19/. It found no official Kubernetes source.\n- **SQLite 3.55.0:** December 7, 2026 (https://sqlite.org/changes.html). One third-party changelog says December 5, and I went with the official SQLite page.\n- **SQLite 3.54.1:** October 16, 2026 (https://sqlite.org/changes.html)."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-go",
+    "correct": true,
+    "context_added": 1225,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.0158024,
+    "seconds": 18,
+    "answer": "Go 1.27's release notes list these new packages: `crypto/mldsa`, `encoding/json/v2`, `encoding/json/jsontext`, `uuid`, and the experimental `simd` and `simd/archsimd`. I didn't confirm the full list, because the notes' \"Standard library\" section was only partly visible to me.\n\n- **Signature package:** `crypto/mldsa` implements the post-quantum ML-DSA signature scheme, which is specified in **FIPS 204**.\n- **SIMD experiment flag:** the SIMD packages are enabled with **`GOEXPERIMENT=simd`** at build time. The notes state this explicitly for `simd/archsimd`. I'm assuming the same flag covers the portable `simd` package, but the notes don't say so.\n\nSource: https://go.dev/doc/go1.27"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 935,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.014379800000000002,
+    "seconds": 85,
+    "answer": "Defaults in current PostgreSQL (docs version 19):\n\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50 tuples\n- `autovacuum_vacuum_scale_factor`: 0.2 (20% of table size)\n- `autovacuum_vacuum_max_threshold`: 100,000,000 tuples. Setting it to -1 removes the cap.\n- `max_connections`: typically 100. `initdb` may pick a lower value if kernel limits can't support 100.\n\nSource: https://www.postgresql.org/docs/current/runtime-config-vacuum.html (vacuum settings). `max_connections` is documented at https://www.postgresql.org/docs/current/runtime-config-connection.html."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "go-mldsa",
+    "correct": true,
+    "context_added": 803,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0085732,
+    "seconds": 13,
+    "answer": "The new package is `crypto/mldsa`. It implements the ML-DSA post-quantum signature scheme specified in FIPS 204. Go 1.27 also integrates it into `crypto/x509` and `crypto/tls`. Source: https://go.dev/doc/go1.27"
+  },
+  {
+    "arm": "builtin",
+    "id": "go-mldsa",
+    "correct": true,
+    "context_added": 1165,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0238505,
+    "seconds": 20,
+    "answer": "Go 1.27 adds `crypto/mldsa`, which implements the ML-DSA post-quantum signature scheme specified in FIPS 204. The package documentation lists the ML-DSA-44, -65 and -87 parameter sets.\n\nSources:\n- [Go 1.27 Release Notes](https://go.dev/doc/go1.27)\n- [crypto/mldsa package docs](https://pkg.go.dev/crypto/mldsa@go1.27.0)"
   },
   {
     "arm": "soseek-answer",
     "id": "wide-go",
     "correct": true,
-    "context_added": 1822,
+    "context_added": 964,
     "tool_calls": 1,
-    "agent_cost_usd": 0.0168481,
-    "seconds": 56,
-    "answer": "Go 1.27 added `crypto/mldsa`, `uuid`, `simd` and `simd/archsimd` (which began in 1.26), plus `encoding/json/v2` and `encoding/json/jsontext`. The new signature package, `crypto/mldsa`, implements ML-DSA under FIPS 204. Setting `GOEXPERIMENT=simd` enables the SIMD packages.\n\nThe `encoding/json` entries are the least certain. One secondary source says `json/v2` graduates from earlier experimental status. The release notes text I could see was also truncated, so the list may be incomplete.\n\nSource: https://go.dev/doc/go1.27"
+    "agent_cost_usd": 0.01379,
+    "seconds": 33,
+    "answer": "Go 1.27 reportedly added five standard library packages: `encoding/json/v2`, `encoding/json/jsontext`, `crypto/mldsa`, `uuid` and `simd`. Only the two JSON packages are confirmed by the official release notes (https://go.dev/doc/go1.27). The other three come from secondary sources, because the official notes were only partly visible.\n\n- **FIPS standard:** The new signature package `crypto/mldsa` implements ML-DSA from **FIPS 204**, with parameter sets 44, 65 and 87.\n- **GOEXPERIMENT value:** The `simd` package is enabled with **`GOEXPERIMENT=simd`**, per the Go blog (https://go.dev/blog/simd-experiment). The blog's wording on the architecture-specific `archsimd` package is ambiguous, so I couldn't confirm its value."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "go-mldsa",
+    "correct": true,
+    "context_added": 725,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.008748800000000001,
+    "seconds": 29,
+    "answer": "The new package is `crypto/mldsa`. It implements the ML-DSA signature scheme, which FIPS 204 specifies. Source: https://pkg.go.dev/crypto/mldsa"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "pg-threshold",
+    "correct": true,
+    "context_added": 735,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0087314,
+    "seconds": 16,
+    "answer": "The default is 100,000,000 tuples (set it to -1 to disable the limit), and the parameter was added in PostgreSQL 18. Sources: the commit announcement at https://www.postgresql.org/message-id/E1tfnHP-005ZJr-RO%40gemulon.postgresql.org and https://www.dbi-services.com/blog/postgresql-18-introduce-autovacuum_vacuum_max_threshold/"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "py-peps",
+    "correct": true,
+    "context_added": 637,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0084486,
+    "seconds": 10,
+    "answer": "In Python 3.15, **PEP 810** (\"Explicit lazy imports\") added the `lazy` soft keyword for imports, and **PEP 798** (by Adam Hartz and Erik Demaine) added unpacking in comprehensions. Sources: https://docs.python.org/3/whatsnew/3.15.html, https://peps.python.org/pep-0810/ and https://realpython.com/python315-new-features/."
+  },
+  {
+    "arm": "builtin",
+    "id": "py-peps",
+    "correct": true,
+    "context_added": 498,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.012080700000000002,
+    "seconds": 18,
+    "answer": "In Python 3.15, **PEP 810** added explicit lazy imports (the `lazy` soft keyword, e.g. `lazy import json`). **PEP 798** added unpacking in comprehensions (`*` and `**` in list, set and dict comprehensions and generator expressions).\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "pg-threshold",
+    "correct": true,
+    "context_added": 756,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.009253,
+    "seconds": 27,
+    "answer": "`autovacuum_vacuum_max_threshold` defaults to 100,000,000 tuples (updated or deleted). Setting it to -1 disables the limit. It was added in PostgreSQL 18, and the commit \"Introduce autovacuum_vacuum_max_threshold\" is dated 5 February 2025.\n\nSource: https://www.postgresql.org/docs/current/runtime-config-vacuum.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "pg-threshold",
+    "correct": true,
+    "context_added": 726,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.0164538,
+    "seconds": 45,
+    "answer": "The default for `autovacuum_vacuum_max_threshold` is 100,000,000 tuples. Setting it to -1 turns the cap off. The parameter was added in PostgreSQL 18.\n\nSources:\n- https://www.postgresql.org/docs/current/runtime-config-autovacuum.html\n- https://www.postgresql.org/docs/release/18.0/"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "py-profiling",
+    "correct": true,
+    "context_added": 704,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0084278,
+    "seconds": 11,
+    "answer": "PEP 799, \"A dedicated profiling package for organizing Python profiling tools\", created the `profiling` package in Python 3.15. Its high-frequency statistical sampling profiler is called Tachyon, available as `profiling.sampling`.\n\nSources: https://peps.python.org/pep-0799/ and https://docs.python.org/3/whatsnew/3.15.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "py-profiling",
+    "correct": true,
+    "context_added": 1267,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.022608,
+    "seconds": 17,
+    "answer": "**PEP 799** created Python 3.15's dedicated `profiling` package. Its high-frequency statistical sampling profiler is **Tachyon**, which lives at `profiling.sampling`.\n\nSources: [PEP 799](https://peps.python.org/799) and the [Python 3.15 profiling.sampling docs](https://docs.python.org/3.15/library/profiling.sampling.html)"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "py-peps",
+    "correct": true,
+    "context_added": 646,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0092822,
+    "seconds": 23,
+    "answer": "In Python 3.15, PEP 810 (\"Explicit lazy imports\") added lazy imports, and PEP 798 (\"Unpacking in comprehensions\") added unpacking in comprehensions.\n\nPEP 810 adds the `lazy` soft keyword, as in `lazy import json`. PEP 798 allows `*` and `**` unpacking inside comprehensions.\n\nSource: https://docs.python.org/3/whatsnew/3.15.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 926,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.017386099999999998,
+    "seconds": 17,
+    "answer": "The newest Node.js LTS line is v26, codenamed \"Lithium\". Its latest release, v26.15.1 (2026-12-17), ships V8 14.6 (full version 14.6.202.34).\n\nSources: https://nodejs.org/en/about/previous-releases and https://nodejs.org/dist/index.json"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "py-profiling",
+    "correct": true,
+    "context_added": 637,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0088474,
+    "seconds": 22,
+    "answer": "PEP 799, \"A dedicated `profiling` package for organizing Python profiling tools,\" created the package. Its statistical sampling profiler is called Tachyon, and it lives in `profiling.sampling`. The sources I saw don't use the words \"high-frequency.\" That wording comes from your question.\n\nSource: https://peps.python.org/pep-0799/"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 3220,
+    "tool_calls": 3,
+    "agent_cost_usd": 0.0220886,
+    "seconds": 14,
+    "answer": "The newest Node.js LTS line is v26, codename **Lithium**. It entered LTS on 2026-10-28 with 26.13.0, and its latest release, 26.15.1 (2026-12-17), ships **V8 14.6**. Sources: https://nodejs.org/en/about/previous-releases and https://nodejs.org/en/blog/release/v26.13.0 for the codename and LTS date. https://openagentd.dev/news/node-26-json-parse-cve-2026-143945-upgrade/ for the V8 version.\n\nThe v27 line is still an alpha, so it isn't an LTS release."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 694,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0082138,
+    "seconds": 8,
+    "answer": "Kubernetes 1.37 was released on 2026-08-26, and Kubernetes 1.38 followed on 2026-12-16. Both dates come from the release schedule data at https://github.com/kubernetes/website/blob/main/data/releases/schedule.yaml. The 1.38 date also matches https://kubernetes.io/releases/1.38/."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "node-lts",
+    "correct": true,
+    "context_added": 869,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.009635600000000001,
+    "seconds": 23,
+    "answer": "The newest Node.js LTS line is Node.js 26, codename \"Lithium\". Its latest release, 26.15.1 (2026-12-17), ships V8 14.6 (full version 14.6.202.34).\n\nSource: https://nodejs.org/en/blog/release/v26.15.1, with the V8 version taken from the release index at https://nodejs.org/download/release/index.tab."
+  },
+  {
+    "arm": "builtin",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 1793,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.027114600000000003,
+    "seconds": 15,
+    "answer": "Kubernetes 1.38 was released on December 16, 2026, according to the official release blog at https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/ and the releases page at https://kubernetes.io/releases/. Kubernetes 1.37 was released on August 26, 2026, but only one secondary source says so (https://tech-insider.org/kubernetes-1-38-release-date-eks-aks-gke-upgrade-deadlines/). The official releases page doesn't give a 1.37.0 date, so I couldn't confirm it."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "k8s-dates",
+    "correct": true,
+    "context_added": 737,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0097234,
+    "seconds": 19,
+    "answer": "- **Kubernetes 1.37:** released 26 August 2026. This date comes from third-party trackers (endoflife.date, Versio, ErezNet), not the official page.\n- **Kubernetes 1.38:** released 16 December 2026. The official Kubernetes releases page and its schedule data both give this date.\n\nThe official page snippet shows only 1.37's latest patch (1.37.4, 2026-12-08), so it doesn't confirm the original 1.37.0 date.\n\nSource: https://kubernetes.io/releases/"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 1197,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0102666,
+    "seconds": 14,
+    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 on November 12, 2026. Sources: https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/ and https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/."
+  },
+  {
+    "arm": "builtin",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 1702,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.0314146,
+    "seconds": 28,
+    "answer": "Rust 1.99.0 was released on October 1, 2026, and Rust 1.100.0 followed on November 12, 2026. Those dates are six weeks apart, which fits Rust's release schedule. I took them from search-result summaries and didn't open the official Rust blog posts, so they aren't confirmed there.\n\nSources:\n- [SmartScope on Rust 1.100.0](https://smartscope.blog/en/blog/rust-1-100-0-never-type-stabilized-cargo-2026/)\n- [Phoronix on Rust 1.100](https://phoronix.com/news/Rust-1.100-Released)\n- [AlternativeTo on Rust 1.99](https://alternativeto.net/news/2026/10/rust-1-99-brings-extern-c-variadics-support-and-layout-information-from-raw-pointers/)\n- [Rust Blog releases](https://blog.rust-lang.org/releases)"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 829,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0097008,
+    "seconds": 14,
+    "answer": "The new constant is `SQLITE_LIMIT_CTES`. It limits common table expressions, which helps harden SQLite against DoS attacks from hostile SQL. SQLite 3.55.0 was released on 2026-12-07. Source: https://sqlite.org/releaselog/3_55_0.html\n\nThe release notes also list `SQLITE_LIMIT_PARSER_DEPTH`, which is a new option for `sqlite3_limit()`. I'm giving `SQLITE_LIMIT_CTES` as the answer because the notes put it first and describe it as the DoS-hardening limit."
+  },
+  {
+    "arm": "builtin",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 1722,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.031620300000000004,
+    "seconds": 22,
+    "answer": "The new constant is **SQLITE_LIMIT_CTES**. It limits common table expressions, and it's meant to protect against denial-of-service attacks from hostile SQL. SQLite 3.55.0 was released on **2026-12-07**.\n\nThe official changelog page gave both facts. A news search also matched them, but I couldn't find the constant's numeric value or its exact definition on an official page.\n\nSources:\n- [SQLite release history](https://sqlite.org/changes.html)\n- [AlternativeTo: SQLite 3.55.0 adds CTE limits and expands CLI testing](https://alternativeto.net/news/2026/12/sqlite-3-55-0-adds-cte-limits-and-expands-cli-testing/)"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "rust-dates",
+    "correct": true,
+    "context_added": 618,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0082882,
+    "seconds": 30,
+    "answer": "Rust 1.99.0 was released on 2026-10-01 and Rust 1.100.0 on 2026-11-12, per the official release notes (https://doc.rust-lang.org/releases.html). The tool that looked this up read only search snippets, not the official pages themselves. GitHub release tags and endoflife.date give the same dates."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 643,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.007983,
+    "seconds": 12,
+    "answer": "SQLite 3.54.1 fixed it. It was released on 2026-10-16. The release notes say: \"Fix a possible heap-buffer overflow on 32-bit builds. (64-bit builds are not affected by this problem.)\" Source: https://sqlite.org/releaselog/3_54_1.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "sqlite-limit",
+    "correct": true,
+    "context_added": 638,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0091644,
+    "seconds": 23,
+    "answer": "The new constant is **SQLITE_LIMIT_CTES**, which caps the number of common table expressions in a single statement. SQLite 3.55.0 was released on **7 December 2026**. The release notes say the limit helps harden the system against DoS attacks from hostile SQL. Source: https://sqlite.org/releaselog/3_55_0.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 557,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.007836599999999999,
+    "seconds": 19,
+    "answer": "SQLite 3.54.1 fixed the possible heap-buffer overflow, which affected only 32-bit builds. It was released on 16 October 2026, one week after 3.54.0. Source: https://sqlite.org/changes.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "sqlite-overflow",
+    "correct": true,
+    "context_added": 1903,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.031241000000000005,
+    "seconds": 28,
+    "answer": "SQLite 3.54.1, released on 2026-10-16, fixed it. The official release note says a heap buffer overflow was possible in 3.54.0 \"on some 32-bit builds\" and that it does not affect 64-bit machines.\n\nSource: https://sqlite.org/news.html"
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 351,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.012671000000000002,
+    "seconds": 16,
+    "answer": "Here are the PEP numbers for Python 3.15:\n\n- **Explicit lazy imports:** PEP 810\n- **Built-in sentinel type:** PEP 661\n- **Unpacking in comprehensions:** PEP 798\n- **UTF-8 as the default encoding:** PEP 686\n- **Dedicated profiling package:** PEP 799\n- **TypeForm:** PEP 747\n\nThe fetch tool read only the first 100,000 of the page's 218,560 characters. All six items came back from that part, but I didn't check the rest of the page.\n\nSource: https://docs.python.org/3.15/whatsnew/3.15.html"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 795,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.010138999999999999,
+    "seconds": 13,
+    "answer": "Here are the PEP numbers for each Python 3.15 feature:\n\n- Explicit lazy imports: PEP 810\n- Built-in `sentinel` type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated `profiling` package: PEP 799\n- `TypeForm`: PEP 747\n\nSource: the Python 3.15.0 release announcement, https://blog.python.org/2026/10/python-3150-final-is-here/. The \"What's new\" page at https://docs.python.org/3/whatsnew/3.15.html agrees on PEP 686 and PEP 747."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-python",
+    "correct": true,
+    "context_added": 665,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0099266,
+    "seconds": 20,
+    "answer": "Here are the PEP numbers for Python 3.15:\n\n- Explicit lazy imports: PEP 810\n- Built-in sentinel type: PEP 661\n- Unpacking in comprehensions: PEP 798\n- UTF-8 as the default encoding: PEP 686\n- Dedicated profiling package: PEP 799, which also covers the Tachyon sampling profiler\n- TypeForm: PEP 747\n\nSource: https://docs.python.org/3/whatsnew/3.15.html"
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 2521,
+    "tool_calls": 3,
+    "agent_cost_usd": 0.0209588,
+    "seconds": 14,
+    "answer": "Defaults in the current PostgreSQL docs (v19, https://www.postgresql.org/docs/current/runtime-config-vacuum.html):\n\n- `autovacuum_naptime` is 1min.\n- `autovacuum_max_workers` is 3.\n- `autovacuum_vacuum_scale_factor` is 0.2.\n- `autovacuum_vacuum_max_threshold` is 100,000,000 tuples.\n\n`max_connections` is 100 (https://pgpedia.info/m/max_connections.html). The page excerpt I retrieved didn't include `autovacuum_vacuum_threshold`. Its default of 50 comes from my own knowledge, not from that page."
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 835,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.015537600000000002,
+    "seconds": 18,
+    "answer": "In the current PostgreSQL docs (version 19), the defaults are:\n\n| Parameter | Default |\n|---|---|\n| `autovacuum_naptime` | 1min |\n| `autovacuum_max_workers` | 3 |\n| `autovacuum_vacuum_threshold` | 50 tuples |\n| `autovacuum_vacuum_scale_factor` | 0.2 (20% of table size) |\n| `autovacuum_vacuum_max_threshold` | 100,000,000 tuples |\n| `max_connections` | typically 100 |\n\n`max_connections` can be lower if the kernel settings can't support 100 connections. `initdb` checks this when it creates the cluster.\n\nSources: https://www.postgresql.org/docs/current/runtime-config-autovacuum.html and https://www.postgresql.org/docs/current/runtime-config-connection.html"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-postgres",
+    "correct": true,
+    "context_added": 988,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0121312,
+    "seconds": 23,
+    "answer": "Current PostgreSQL defaults:\n\n- `autovacuum_naptime`: 1min\n- `autovacuum_max_workers`: 3\n- `autovacuum_vacuum_threshold`: 50\n- `autovacuum_vacuum_scale_factor`: 0.2\n- `autovacuum_vacuum_max_threshold`: 100000000 (100 million)\n- `max_connections`: 100. `initdb` may pick a lower value if kernel settings can't support 100.\n\nThe `autovacuum_naptime` value comes from the sample config file, not the docs prose. The threshold values come from third-party sources, not the official docs page. The official source is https://www.postgresql.org/docs/current/runtime-config-vacuum.html."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-releases",
+    "correct": true,
+    "context_added": 3001,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.019459200000000003,
+    "seconds": 16,
+    "answer": "Release dates:\n- **Django 6.1:** August 5, 2026 (https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/)\n- **Rust 1.100.0:** November 12, 2026 (https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/)\n- **Kubernetes 1.38.0:** December 16, 2026 (https://kubernetes.io/releases/1.38/)\n- **SQLite 3.55.0:** December 7, 2026 (https://sqlite.org/releaselog/3_55_0.html)\n- **SQLite 3.54.1:** October 16, 2026 (https://sqlite.org/releaselog/3_54_1.html)"
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-releases",
+    "correct": true,
+    "context_added": 5548,
+    "tool_calls": 6,
+    "agent_cost_usd": 0.08392619999999999,
+    "seconds": 25,
+    "answer": "Release dates:\n\n- **Django 6.1:** August 5, 2026 ([Django weblog](https://www.djangoproject.com/weblog/2026/aug/05/django-61-released/)).\n- **Rust 1.100.0:** November 12, 2026. This comes from several secondary sources, such as [Phoronix](https://phoronix.com/news/Rust-1.100-Released) and [endoflife.ai](https://endoflife.ai/rust/1.100). I didn't check the official Rust blog directly.\n- **Kubernetes 1.38.0:** December 16, 2026 ([Kubernetes blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/)).\n- **SQLite 3.55.0:** December 7, 2026 ([SQLite release log](https://sqlite.org/releaselog/3_55_0.html)).\n- **SQLite 3.54.1:** October 16, 2026 ([SQLite release log](https://sqlite.org/releaselog/3_54_1.html))."
+  },
+  {
+    "arm": "soseek-search",
+    "id": "wide-go",
+    "correct": true,
+    "context_added": 1395,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.014044000000000001,
+    "seconds": 11,
+    "answer": "Go 1.27 added these new standard library packages:\n- `encoding/json/v2`\n- `encoding/json/jsontext`\n- `crypto/mldsa`\n- `uuid`\n- `simd`\n\nIt also added `simd/archsimd`, which continues the experimental package that began in Go 1.26.\n\nThe new signature package, `crypto/mldsa`, implements the ML-DSA post-quantum signature scheme from **FIPS 204**.\n\n`GOEXPERIMENT=simd` enables both SIMD packages, `simd` and `simd/archsimd`. You set it at build time.\n\nThe FIPS 204 and `GOEXPERIMENT=simd` details come from the official release notes at https://go.dev/doc/go1.27. The package list comes from a third-party summary at https://levelupgo.dev/blog/whats-new-in-go-1-27, and I didn't check it against the official notes. `simd/archsimd` is named in both the release notes and the official blog post."
+  },
+  {
+    "arm": "builtin",
+    "id": "wide-go",
+    "correct": true,
+    "context_added": 2554,
+    "tool_calls": 2,
+    "agent_cost_usd": 0.031953300000000004,
+    "seconds": 18,
+    "answer": "Go 1.27 added these standard library packages:\n- `encoding/json/v2`\n- `encoding/json/jsontext`\n- `crypto/mldsa`\n- `uuid`\n- an experimental `simd`\n\nThe new signature package, `crypto/mldsa`, implements the ML-DSA post-quantum scheme from **FIPS 204**. Setting `GOEXPERIMENT=simd` at build time enables the SIMD packages, `simd` and `simd/archsimd`.\n\nSource: [Go 1.27 Release Notes](https://go.dev/doc/go1.27)"
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-releases",
+    "correct": true,
+    "context_added": 1231,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.014366799999999999,
+    "seconds": 35,
+    "answer": "Release dates, per `soseek answer`:\n\n| Release | Date | Source |\n|---|---|---|\n| Django 6.1 | August 5, 2026 | https://docs.djangoproject.com/zh-hans/6.1/releases/6.1/ |\n| Rust 1.100.0 | November 12, 2026 | https://github.com/rust-lang/rust/releases/tag/1.100.0 |\n| Kubernetes 1.38.0 | December 16, 2026 | https://kubernetes.io/releases/1.38/ |\n| SQLite 3.55.0 | December 7, 2026 | https://www.sqlite.org/chronology.html |\n| SQLite 3.54.1 | October 16, 2026 | https://www.sqlite.org/chronology.html |\n\n- **SQLite 3.55.0:** One third-party aggregator (tleapps) lists December 5 instead. I went with sqlite.org's December 7 because it is the primary source.\n- **Coverage:** The tool's run was marked partial, and it did not read any page in full. The 3.54.1 date comes from sqlite.org's history page, with one secondary source agreeing."
+  },
+  {
+    "arm": "soseek-answer",
+    "id": "wide-go",
+    "correct": true,
+    "context_added": 771,
+    "tool_calls": 1,
+    "agent_cost_usd": 0.0099856,
+    "seconds": 36,
+    "answer": "Go 1.27 added `encoding/json/v2`, `encoding/json/jsontext`, `crypto/mldsa`, `uuid` and the experimental `simd/archsimd`. `crypto/mldsa` implements ML-DSA under FIPS 204, and `GOEXPERIMENT=simd` enables the SIMD packages. Source: https://go.dev/doc/go1.27\n\nThis list is partly unverified. The tool's saved copy of the release notes didn't show a full package list. The `simd` and `simd/archsimd` names are partly inferred from section headings."
   }
 ]

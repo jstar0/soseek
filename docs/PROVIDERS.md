@@ -26,6 +26,8 @@ search:
   formats: [html, json]
 ```
 
+This makes a search that needs no key and costs nothing.
+
 ## Research models
 
 `openai` means the chat completions protocol, not only the company. Point it at
@@ -42,6 +44,9 @@ is never sent to a different service. A model on your own computer needs no key.
 
 Whether research works well depends on how well the model calls functions. An
 endpoint that answers chat messages has not shown that yet; try one `answer` first.
+
+If you add two models, the one added last leads. The other takes over when it fails,
+and the result says so. On a server, list channel IDs in `planner_fallbacks`.
 
 Most endpoints report tokens but no money. Give the model's list price so usage
 and limits follow what you pay:
