@@ -181,6 +181,17 @@ func (c *Client) Run(ctx context.Context, id string) (core.Run, error) {
 	}
 	return out, err
 }
+
+// WaitRun returns when the run has ended, or its present state after about the
+// given time. A server older than this feature answers at once.
+func (c *Client) WaitRun(ctx context.Context, id string, wait time.Duration) (core.Run, error) {
+	var out core.Run
+	err := c.Do(ctx, "GET", RunPath(id)+"?wait="+strconv.Itoa(int(wait.Seconds())), nil, &out, nil)
+	if err == nil {
+		err = validateRun(out, id)
+	}
+	return out, err
+}
 func (c *Client) Result(ctx context.Context, id string) (core.Result, error) {
 	var out core.Result
 	err := c.Do(ctx, "GET", RunPath(id)+"/result", nil, &out, nil)

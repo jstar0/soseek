@@ -13,6 +13,7 @@ import (
 	"github.com/jstar0/soseek/internal/adminui"
 	"github.com/jstar0/soseek/internal/core"
 	"github.com/jstar0/soseek/internal/credentials"
+	"github.com/jstar0/soseek/internal/store"
 )
 
 const sessionCookie = "soseek_admin_session"
@@ -38,6 +39,10 @@ func (s *Server) registerAdmin(mux *http.ServeMux) {
 	mux.Handle("POST /admin/api/credentials/{id}/disable", s.admin(http.HandlerFunc(s.disableCredential)))
 	mux.Handle("DELETE /admin/api/credentials/{id}", s.admin(http.HandlerFunc(s.resetCredential)))
 	mux.Handle("GET /admin/api/runs", s.admin(http.HandlerFunc(s.adminRuns)))
+	mux.Handle("POST /admin/api/runs", s.admin(http.HandlerFunc(s.submit)))
+	mux.Handle("GET /admin/api/spending", s.admin(http.HandlerFunc(s.spending)))
+	mux.Handle("GET /admin/api/services", s.admin(http.HandlerFunc(s.services)))
+	mux.Handle("POST /v1/console-ticket", s.auth(http.HandlerFunc(s.issueTicket)))
 	mux.Handle("GET /admin/api/runs/{id}", s.admin(http.HandlerFunc(s.adminRun)))
 	mux.Handle("POST /admin/api/runs/{id}/cancel", s.admin(http.HandlerFunc(s.adminCancelRun)))
 	mux.Handle("GET /admin/api/audit", s.admin(http.HandlerFunc(s.audit)))
@@ -130,11 +135,18 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Token string `json:"token"`
+		Token  string `json:"token"`
+		Ticket string `json:"ticket"`
 	}
 	if err := decode(w, r, &input); err != nil {
 		fail(w, err)
 		return
+	}
+	if input.Ticket != "" {
+		if input.Token = s.tickets.redeem(input.Ticket); input.Token == "" {
+			fail(w, core.E("unauthorized", "this sign-in link was used or has expired; run soseek open again"))
+			return
+		}
 	}
 	if len(input.Token) > 512 {
 		fail(w, core.E("unauthorized", "administrator token required"))
@@ -188,7 +200,20 @@ func (s *Server) adminPrincipals(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	reply(w, 200, map[string]any{"items": items})
+	activity, err := s.db.PeopleActivity(r.Context(), principal(r).ID)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	type person struct {
+		store.AdminPrincipal
+		Activity store.PersonActivity `json:"activity"`
+	}
+	people := []person{}
+	for _, p := range items {
+		people = append(people, person{p, activity[p.ID]})
+	}
+	reply(w, 200, map[string]any{"items": people})
 }
 
 type principalInput struct {
@@ -352,7 +377,8 @@ func (s *Server) adminRuns(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	data, err := s.db.ListAdminRuns(r.Context(), principal(r).ID, limit, r.URL.Query().Get("cursor"))
+	q := r.URL.Query()
+	data, err := s.db.ListAdminRuns(r.Context(), principal(r).ID, limit, q.Get("cursor"), store.RunFilter{State: q.Get("state"), Operation: q.Get("operation"), Principal: q.Get("principal"), Text: q.Get("q")})
 	if err != nil {
 		fail(w, err)
 		return
@@ -365,12 +391,24 @@ func (s *Server) adminRun(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	run, err := s.db.GetRun(r.Context(), owner, r.PathValue("id"))
+	run, err := s.settled(r, owner)
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	reply(w, 200, run)
+	attempts := []core.Attempt{}
+	if run.Result == nil { // show the calls of a task that is still running
+		if attempts, err = s.db.Attempts(r.Context(), run.ID); err != nil {
+			fail(w, err)
+			return
+		}
+	}
+	reply(w, 200, struct {
+		core.Run
+		PrincipalID string         `json:"principal_id"`
+		Principal   string         `json:"principal_name"`
+		Attempts    []core.Attempt `json:"attempts,omitempty"`
+	}{run, owner, run.Principal.Name, attempts})
 }
 func (s *Server) adminCancelRun(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")

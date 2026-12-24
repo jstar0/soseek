@@ -54,6 +54,11 @@ type AdminRunSummary struct {
 	Usage          AdminUsage `json:"usage"`
 	Expired        bool       `json:"expired"`
 	QueryTruncated bool       `json:"query_truncated,omitempty"`
+	Providers      []string   `json:"providers,omitempty"`
+	Sources        int64      `json:"sources"`
+	Problem        string     `json:"problem,omitempty"`
+	// Trace shows what the task did upstream, in milliseconds from its start.
+	Trace []TraceStep `json:"trace"`
 }
 type AdminRunPage struct {
 	Items      []AdminRunSummary `json:"items"`
@@ -77,7 +82,9 @@ func isAdmin(ctx context.Context, q querier, id string) (bool, error) {
 	err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM admin_roles a JOIN principals p ON p.id=a.principal_id WHERE p.id=? AND p.revoked=0)`, id).Scan(&yes)
 	return yes, err
 }
-func (s *Store) IsAdmin(ctx context.Context, id string) (bool, error) { return isAdmin(ctx, s.db, id) }
+func (s *Store) IsAdmin(ctx context.Context, id string) (bool, error) {
+	return isAdmin(ctx, s.read, id)
+}
 func requireAdmin(ctx context.Context, q querier, id string) error {
 	yes, err := isAdmin(ctx, q, id)
 	if err != nil {
@@ -191,7 +198,7 @@ func (s *Store) CreateSession(ctx context.Context, token string) (string, core.P
 // AuthenticateSession checks current principal state and admin role on every
 // request; revoking a principal or role immediately invalidates all sessions.
 func (s *Store) AuthenticateSession(ctx context.Context, raw string) (core.Principal, error) {
-	p, err := readPrincipal(s.db.QueryRowContext(ctx, `SELECT p.id,p.name,p.daily_micros,p.providers FROM admin_sessions s JOIN principals p ON p.id=s.principal_id JOIN admin_roles a ON a.principal_id=p.id WHERE s.token_hash=? AND s.expires_at>? AND p.revoked=0`, hash(raw), now()))
+	p, err := readPrincipal(s.read.QueryRowContext(ctx, `SELECT p.id,p.name,p.daily_micros,p.providers FROM admin_sessions s JOIN principals p ON p.id=s.principal_id JOIN admin_roles a ON a.principal_id=p.id WHERE s.token_hash=? AND s.expires_at>? AND p.revoked=0`, hash(raw), now()))
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, core.E("unauthorized", "invalid or expired administrator session")
 	}
@@ -235,10 +242,10 @@ func adminPrincipal(ctx context.Context, q querier, id string) (AdminPrincipal, 
 	return scanAdminPrincipal(q.QueryRowContext(ctx, `SELECT `+adminPrincipalColumns+` FROM principals p WHERE p.id=?`, id))
 }
 func (s *Store) ListAdminPrincipals(ctx context.Context, actorID string) ([]AdminPrincipal, error) {
-	if err := requireAdmin(ctx, s.db, actorID); err != nil {
+	if err := requireAdmin(ctx, s.read, actorID); err != nil {
 		return nil, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+adminPrincipalColumns+` FROM principals p ORDER BY p.name,p.id`)
+	rows, err := s.read.QueryContext(ctx, `SELECT `+adminPrincipalColumns+` FROM principals p ORDER BY p.name,p.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -487,7 +494,7 @@ func pageLimit(limit int) (int, error) {
 
 func (s *Store) ListAudit(ctx context.Context, actorID string, limit int, cursor string) (AuditPage, error) {
 	page := AuditPage{Items: []AuditEntry{}}
-	if err := requireAdmin(ctx, s.db, actorID); err != nil {
+	if err := requireAdmin(ctx, s.read, actorID); err != nil {
 		return page, err
 	}
 	limit, err := pageLimit(limit)
@@ -509,7 +516,7 @@ func (s *Store) ListAudit(ctx context.Context, actorID string, limit int, cursor
 	}
 	query += ` ORDER BY a.id DESC LIMIT ?`
 	args = append(args, limit+1)
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := s.read.QueryContext(ctx, query, args...)
 	if err != nil {
 		return page, err
 	}
@@ -538,9 +545,9 @@ type runCursor struct {
 	ID      string `json:"id"`
 }
 
-func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cursor string) (AdminRunPage, error) {
+func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cursor string, filter RunFilter) (AdminRunPage, error) {
 	page := AdminRunPage{Items: []AdminRunSummary{}}
-	if err := requireAdmin(ctx, s.db, actorID); err != nil {
+	if err := requireAdmin(ctx, s.read, actorID); err != nil {
 		return page, err
 	}
 	limit, err := pageLimit(limit)
@@ -557,15 +564,21 @@ func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cu
 			return page, core.E("invalid_request", "invalid task cursor")
 		}
 	}
-	query := `SELECT r.id,r.principal_id,p.name,COALESCE(json_extract(r.request,'$.operation'),''),COALESCE(json_extract(r.request,'$.query'),''),COALESCE(json_extract(r.request,'$.url'),''),r.status,r.created_at,r.updated_at,r.expired,COALESCE(l.reported,0),COALESCE(l.estimated,0),COALESCE(l.reserved,0) FROM runs r JOIN principals p ON p.id=r.principal_id LEFT JOIN ledger l ON l.run_id=r.id`
-	args := []any{}
+	query := `SELECT r.id,r.principal_id,p.name,COALESCE(json_extract(r.request,'$.operation'),''),COALESCE(json_extract(r.request,'$.query'),''),COALESCE(json_extract(r.request,'$.url'),''),r.status,r.created_at,r.updated_at,r.expired,COALESCE(l.reported,0),COALESCE(l.estimated,0),COALESCE(l.reserved,0),COALESCE(json_array_length(r.result,'$.results'),0),COALESCE(json_extract(r.result,'$.stop_reason'),''),COALESCE(json_extract(r.request,'$.providers'),'[]'),COALESCE(json_extract(r.request,'$.provider'),'') FROM runs r JOIN principals p ON p.id=r.principal_id LEFT JOIN ledger l ON l.run_id=r.id`
+	where, args, err := filter.where()
+	if err != nil {
+		return page, err
+	}
 	if cursor != "" {
-		query += ` WHERE (r.created_at,r.id)<(?,?)`
+		where = append(where, `(r.created_at,r.id)<(?,?)`)
 		args = append(args, c.Created, c.ID)
+	}
+	if len(where) > 0 {
+		query += ` WHERE ` + strings.Join(where, " AND ")
 	}
 	query += ` ORDER BY r.created_at DESC,r.id DESC LIMIT ?`
 	args = append(args, limit+1)
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := s.read.QueryContext(ctx, query, args...)
 	if err != nil {
 		return page, err
 	}
@@ -573,8 +586,15 @@ func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cu
 	for rows.Next() {
 		var v AdminRunSummary
 		var created, updated int64
-		if err = rows.Scan(&v.ID, &v.PrincipalID, &v.PrincipalName, &v.Operation, &v.Query, &v.URL, &v.Status, &created, &updated, &v.Expired, &v.Usage.ReportedMicros, &v.Usage.EstimatedMicros, &v.Usage.ReservedMicros); err != nil {
+		var providers, provider string
+		if err = rows.Scan(&v.ID, &v.PrincipalID, &v.PrincipalName, &v.Operation, &v.Query, &v.URL, &v.Status, &created, &updated, &v.Expired, &v.Usage.ReportedMicros, &v.Usage.EstimatedMicros, &v.Usage.ReservedMicros, &v.Sources, &v.Problem, &providers, &provider); err != nil {
 			return page, err
+		}
+		if _ = json.Unmarshal([]byte(providers), &v.Providers); provider != "" {
+			v.Providers = []string{provider}
+		}
+		if v.Problem == "completed" || v.Problem == "goal_completed" {
+			v.Problem = ""
 		}
 		v.CreatedAt = stamp(created)
 		v.UpdatedAt = stamp(updated)
@@ -594,6 +614,16 @@ func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cu
 		b, _ := json.Marshal(runCursor{last.CreatedAt.UnixNano(), last.ID})
 		page.NextCursor = base64.RawURLEncoding.EncodeToString(b)
 	}
+	rows.Close()
+	traces, err := s.traces(ctx, page.Items)
+	if err != nil {
+		return page, err
+	}
+	for i := range page.Items {
+		if page.Items[i].Trace = traces[page.Items[i].ID]; page.Items[i].Trace == nil {
+			page.Items[i].Trace = []TraceStep{}
+		}
+	}
 	return page, nil
 }
 
@@ -601,23 +631,23 @@ func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cu
 // authorization. The regular caller API must never expose this helper directly.
 func (s *Store) RunOwner(ctx context.Context, id string) (string, error) {
 	var owner string
-	err := s.db.QueryRowContext(ctx, `SELECT principal_id FROM runs WHERE id=?`, id).Scan(&owner)
+	err := s.read.QueryRowContext(ctx, `SELECT principal_id FROM runs WHERE id=?`, id).Scan(&owner)
 	return owner, notFound(err)
 }
 
 func (s *Store) AdminOverview(ctx context.Context, actorID string) (Overview, error) {
 	var out Overview
-	if err := requireAdmin(ctx, s.db, actorID); err != nil {
+	if err := requireAdmin(ctx, s.read, actorID); err != nil {
 		return out, err
 	}
 	t := time.Now().UTC()
 	start := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 	end := start.Add(24 * time.Hour)
-	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN created_at>=? AND created_at<? THEN 1 ELSE 0 END),0),COALESCE(SUM(status='running'),0),COALESCE(SUM(status='queued'),0),COALESCE(SUM(status='succeeded'),0),COALESCE(SUM(status='failed'),0),COALESCE(SUM(status='partial'),0) FROM runs`, start.UnixNano(), end.UnixNano()).Scan(&out.Statistics.TodayRuns, &out.Statistics.ActiveRuns, &out.Statistics.QueuedRuns, &out.Statistics.SucceededRuns, &out.Statistics.FailedRuns, &out.Statistics.PartialRuns)
+	err := s.read.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN created_at>=? AND created_at<? THEN 1 ELSE 0 END),0),COALESCE(SUM(status='running'),0),COALESCE(SUM(status='queued'),0),COALESCE(SUM(status='succeeded'),0),COALESCE(SUM(status='failed'),0),COALESCE(SUM(status='partial'),0) FROM runs`, start.UnixNano(), end.UnixNano()).Scan(&out.Statistics.TodayRuns, &out.Statistics.ActiveRuns, &out.Statistics.QueuedRuns, &out.Statistics.SucceededRuns, &out.Statistics.FailedRuns, &out.Statistics.PartialRuns)
 	if err != nil {
 		return out, err
 	}
 	day := t.Format("2006-01-02")
-	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN accepted_day=? THEN reported ELSE 0 END),0),COALESCE(SUM(CASE WHEN accepted_day=? THEN estimated ELSE 0 END),0),COALESCE(SUM(reserved),0) FROM ledger`, day, day).Scan(&out.Usage.ReportedMicros, &out.Usage.EstimatedMicros, &out.Usage.ReservedMicros)
+	err = s.read.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN accepted_day=? THEN reported ELSE 0 END),0),COALESCE(SUM(CASE WHEN accepted_day=? THEN estimated ELSE 0 END),0),COALESCE(SUM(reserved),0) FROM ledger`, day, day).Scan(&out.Usage.ReportedMicros, &out.Usage.EstimatedMicros, &out.Usage.ReservedMicros)
 	return out, err
 }

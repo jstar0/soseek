@@ -285,3 +285,30 @@ func TestLocalSettingsChangeWaitsForRunningTask(t *testing.T) {
 		t.Fatal("new settings were never applied")
 	}
 }
+
+func TestOpenSignsTheBrowserInWithoutTheToken(t *testing.T) {
+	base, _ := localProfile(t)
+	addExa(t, base, upstreamKey)
+	opened := ""
+	saved := openBrowser
+	openBrowser = func(address string) error { opened = address; return nil }
+	defer func() { openBrowser = saved }()
+	code, out, stderr := invoke(t, "open")
+	page, ticket, ok := strings.Cut(opened, "#ticket=")
+	if code != 0 || !ok || !strings.HasPrefix(page, "http://127.0.0.1:") || strings.Contains(out, ticket) {
+		t.Fatalf("%d opened %q, said %q %s", code, opened, out, stderr)
+	}
+	dir, _ := client.StateDir()
+	token, _ := os.ReadFile(filepath.Join(dir, "local", "token"))
+	if strings.Contains(opened, strings.TrimSpace(string(token))) {
+		t.Fatal("the link contains the access token")
+	}
+	origin := strings.TrimSuffix(page, "/admin/")
+	r, _ := http.NewRequest("POST", page+"api/session", strings.NewReader(`{"ticket":"`+ticket+`"}`))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Origin", origin)
+	r.Header.Set("X-Soseek-Admin", "1")
+	if res, err := http.DefaultClient.Do(r); err != nil || res.StatusCode != 200 {
+		t.Fatalf("the link does not sign in: %v %v", res, err)
+	}
+}

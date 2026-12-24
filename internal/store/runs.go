@@ -54,7 +54,7 @@ func getRun(ctx context.Context, q querier, id string) (core.Run, error) {
 	return scanRun(q.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id=?`, id))
 }
 func (s *Store) GetRun(ctx context.Context, principalID, id string) (core.Run, error) {
-	return scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id=? AND principal_id=?`, id, principalID))
+	return scanRun(s.read.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id=? AND principal_id=?`, id, principalID))
 }
 
 // LookupIdempotent lets the API recover an already accepted request before
@@ -187,6 +187,7 @@ func (s *Store) Submit(ctx context.Context, p core.Principal, key string, req co
 	if e = tx.Commit(); e != nil {
 		return empty, false, e
 	}
+	s.hub.wake(queueKey)
 	return r, false, nil
 }
 
@@ -263,6 +264,7 @@ func (s *Store) Claim(ctx context.Context) (*core.Run, error) {
 		if e = tx.Commit(); e != nil {
 			return nil, e
 		}
+		s.hub.wake(id)
 		r.Status = "running"
 		r.UpdatedAt = stamp(t)
 		return &r, nil
@@ -278,7 +280,9 @@ func (s *Store) Finish(ctx context.Context, id string, result core.Result) error
 	if e = finishTx(ctx, tx, id, result); e != nil {
 		return e
 	}
-	return tx.Commit()
+	e = tx.Commit()
+	s.hub.wake(id, queueKey) // its owner may now start another task
+	return e
 }
 func finishTx(ctx context.Context, tx *sql.Tx, id string, result core.Result) error {
 	r, e := getRun(ctx, tx, id)
@@ -368,12 +372,14 @@ func (s *Store) Cancel(ctx context.Context, principalID, id string) error {
 	if e != nil {
 		return e
 	}
-	return tx.Commit()
+	e = tx.Commit()
+	s.hub.wake(id, queueKey)
+	return e
 }
 func (s *Store) Cancelled(ctx context.Context, id string) bool {
 	var cancelled bool
 	var status string
-	e := s.db.QueryRowContext(ctx, `SELECT cancel_requested,status FROM runs WHERE id=?`, id).Scan(&cancelled, &status)
+	e := s.read.QueryRowContext(ctx, `SELECT cancel_requested,status FROM runs WHERE id=?`, id).Scan(&cancelled, &status)
 	return e != nil || cancelled || core.Terminal(status)
 }
 
@@ -381,7 +387,7 @@ func (s *Store) Events(ctx context.Context, principalID, id string, after int64)
 	if _, e := s.GetRun(ctx, principalID, id); e != nil {
 		return nil, e
 	}
-	rows, e := s.db.QueryContext(ctx, `SELECT id,kind,data,created_at FROM events WHERE run_id=? AND id>? ORDER BY id LIMIT 500`, id, after)
+	rows, e := s.read.QueryContext(ctx, `SELECT id,kind,data,created_at FROM events WHERE run_id=? AND id>? ORDER BY id LIMIT 500`, id, after)
 	if e != nil {
 		return nil, e
 	}
@@ -402,7 +408,9 @@ func (s *Store) Events(ctx context.Context, principalID, id string, after int64)
 	return events, rows.Err()
 }
 func (s *Store) AddEvent(ctx context.Context, id, kind string, data any) error {
-	return event(ctx, s.db, id, kind, data)
+	err := event(ctx, s.db, id, kind, data)
+	s.hub.wake(id)
+	return err
 }
 func (s *Store) Checkpoint(ctx context.Context, id string, data any) error {
 	j, e := marshal(data)
@@ -423,7 +431,7 @@ func (s *Store) Checkpoint(ctx context.Context, id string, data any) error {
 func (s *Store) Usage(ctx context.Context, principalID string) (map[string]any, error) {
 	day := time.Now().UTC().Format("2006-01-02")
 	var reported, estimated, reserved, unsettled, held int64
-	e := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN accepted_day=? THEN reported ELSE 0 END),0), COALESCE(SUM(CASE WHEN accepted_day=? THEN estimated ELSE 0 END),0), COALESCE(SUM(reserved),0),COALESCE(SUM(unsettled),0),COALESCE(SUM(CASE WHEN accepted_day!=? THEN reserved ELSE 0 END),0) FROM ledger WHERE principal_id=?`, day, day, day, principalID).Scan(&reported, &estimated, &reserved, &unsettled, &held)
+	e := s.read.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN accepted_day=? THEN reported ELSE 0 END),0), COALESCE(SUM(CASE WHEN accepted_day=? THEN estimated ELSE 0 END),0), COALESCE(SUM(reserved),0),COALESCE(SUM(unsettled),0),COALESCE(SUM(CASE WHEN accepted_day!=? THEN reserved ELSE 0 END),0) FROM ledger WHERE principal_id=?`, day, day, day, principalID).Scan(&reported, &estimated, &reserved, &unsettled, &held)
 	if e != nil {
 		return nil, e
 	}
@@ -433,6 +441,6 @@ func (s *Store) Usage(ctx context.Context, principalID string) (map[string]any, 
 // ActiveRuns counts accepted tasks that have not reached a final state.
 func (s *Store) ActiveRuns(ctx context.Context) (int, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM runs WHERE status IN ('queued','running')`).Scan(&n)
+	err := s.read.QueryRowContext(ctx, `SELECT count(*) FROM runs WHERE status IN ('queued','running')`).Scan(&n)
 	return n, err
 }

@@ -129,7 +129,8 @@ func TestReplaySavedResearchActions(t *testing.T) {
 			key := toolFingerprint(tool)
 			value, found := previous[key]
 			if !found {
-				value, _ = s.executeTool(context.Background(), tool)
+				outcome, _ := s.executeTool(context.Background(), tool)
+				value = outcome()
 				previous[key] = value
 			}
 			encoded, _ := json.Marshal(value)

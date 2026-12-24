@@ -45,15 +45,11 @@ func (s *execution) callProvider(ctx context.Context, req core.Request, first co
 			break
 		}
 		if reason := s.e.groupUnavailable(c); reason != "" {
-			s.mu.Lock()
-			s.warnings = append(s.warnings, c.ID+" excluded: "+reason)
-			s.mu.Unlock()
+			s.warn(ctx, c.ID+" excluded: "+reason)
 			continue
 		}
 		if last != nil {
-			s.mu.Lock()
-			s.warnings = append(s.warnings, "Trying another channel of the same provider after "+asError(last).Error())
-			s.mu.Unlock()
+			s.warn(ctx, "Trying another channel of the same provider after "+asError(last).Error())
 		}
 		attempted++
 		selected = c
@@ -120,11 +116,9 @@ func (e *Engine) routeExclusions(req core.Request, p core.Principal, op string) 
 	return notes
 }
 
-func (s *execution) recordExclusions(req core.Request, op string) {
+func (s *execution) recordExclusions(ctx context.Context, req core.Request, op string) {
 	notes := s.e.routeExclusions(req, s.run.Principal, op)
-	s.mu.Lock()
-	s.warnings = append(s.warnings, notes...)
-	s.mu.Unlock()
+	s.warn(ctx, notes...)
 }
 
 func (e *Engine) fallbackPlanNotes(req core.Request, p core.Principal, op string, primary []core.Channel) []string {

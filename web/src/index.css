@@ -1,92 +1,163 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@theme inline {
-  --font-sans:
-    "Geist Variable", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC",
-    "Microsoft YaHei", sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
+@custom-variant dark (&:is(.dark *));
+
+/* Ink and highlighter. The yellow marks one thing at a time: where you are, and
+   which evidence an answer rests on. See DESIGN.md in this folder. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #27272a;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #93c5fd;
-  --radius: 0.625rem;
+  --ground: #ffffff;
+  --panel: #f5f6f8;
+  --raised: #ffffff;
+  --ink: #14171f;
+  --ink-2: #4f5665;
+  --ink-3: #6b7282;
+  --line: #e4e6eb;
+  --line-strong: #cfd3db;
+  --rail: #171b26;
+  --rail-ink: #c5cad6;
+  --rail-line: #2a3040;
+  --mark: #ffe14d;
+  --mark-ink: #171b26;
+  --mark-soft: #fff3ad;
+  --action: #171b26;
+  --action-ink: #ffffff;
+  --focus: #257de0;
+  --search: #257de0;
+  --read: #00a888;
+  --model: #6a4ce2;
+  --good: #0b7a4b;
+  --warn: #a84a00;
+  --bad: #c62828;
+  --shadow: 0 12px 32px -8px rgb(20 23 31 / 0.22), 0 2px 6px rgb(20 23 31 / 0.08);
 }
+.dark {
+  color-scheme: dark;
+  --ground: #15171c;
+  --panel: #1c1f26;
+  --raised: #20242c;
+  --ink: #eceef2;
+  --ink-2: #b0b6c3;
+  --ink-3: #8d94a3;
+  --line: #2a2e38;
+  --line-strong: #3b414e;
+  --rail: #0e1014;
+  --rail-ink: #b0b6c3;
+  --rail-line: #22262f;
+  --mark: #ffe14d;
+  --mark-ink: #171b26;
+  --mark-soft: #4a430f;
+  --action: #eceef2;
+  --action-ink: #15171c;
+  --focus: #338ced;
+  --search: #338ced;
+  --read: #00a888;
+  --model: #9887ef;
+  --good: #4cc38a;
+  --warn: #f0a04b;
+  --bad: #f2787a;
+  --shadow: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-line: var(--rail-line);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
+  --color-mark-soft: var(--mark-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-search: var(--search);
+  --color-read: var(--read);
+  --color-model: var(--model);
+  --color-focus: var(--focus);
+  /* names used by the shadcn/ui components */
+  --color-background: var(--ground);
+  --color-foreground: var(--ink);
+  --color-popover: var(--raised);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--action-ink);
+  --color-secondary: var(--panel);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--panel);
+  --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--panel);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--focus);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --shadow-float: var(--shadow);
+}
+
 @layer base {
   * {
-    @apply border-border;
+    @apply border-line;
+  }
+  html {
+    scrollbar-color: var(--line-strong) transparent;
   }
   body {
-    @apply m-0 bg-background font-sans text-foreground antialiased;
+    @apply m-0 bg-ground font-sans text-base text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--focus);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
     cursor: pointer;
   }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
   ::selection {
-    background: #dbeafe;
-    color: #172554;
+    background: var(--mark);
+    color: var(--mark-ink);
   }
-  summary::marker {
-    color: #a1a1aa;
+  ::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
   }
-}
-@layer components {
-  .panel {
-    @apply rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_0_rgb(0_0_0/0.025)];
+  a.link {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
   }
-  [data-slot="table-head"] {
-    @apply h-11 bg-zinc-50/70 text-[11px] font-medium text-zinc-500;
-  }
-  [data-slot="table-row"] {
-    @apply border-zinc-100;
-  }
-  [data-slot="dialog-description"],
-  [data-slot="alert-dialog-description"] {
-    @apply leading-6;
+  a.link:hover {
+    text-decoration-color: currentColor;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

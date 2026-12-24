@@ -24,6 +24,7 @@ const localUsage = `soseek local — Run soseek on this computer with your own k
   soseek local off            Go back to the server you logged in to
   soseek local on             Use this computer again
   soseek local stop           Stop the background service now
+  soseek open                 See tasks, spending, and services in a browser
 
 The service starts when a command needs it and exits after 10 idle minutes.
 
@@ -360,6 +361,7 @@ func (a *app) connectLocal(ctx context.Context) (*client.Client, error) {
 		return nil, &commandError{code: 4, message: err.Error()}
 	}
 	a.local, a.secret = true, c.Token
+	a.localService = service
 	if stale {
 		a.diagnostic("The local service is still working on another task, so changed settings apply after it finishes.")
 	}

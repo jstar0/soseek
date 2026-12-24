@@ -1,0 +1,71 @@
+import { t } from "./i18n.ts";
+
+const names: Record<string, string> = { exa: "Exa", tavily: "Tavily", firecrawl: "Firecrawl", serper: "Serper", brave: "Brave", searxng: "SearXNG", jina: "Jina", grok: "Grok", openai: "OpenAI" };
+export const providerName = (id: string) => names[id] ?? id;
+
+/** The three kinds of upstream work. Color and label always appear together. */
+export type Kind = "search" | "read" | "model";
+export function kindOf(operation: string): Kind {
+  if (operation === "planner" || operation === "answer") return "model";
+  if (/^(read|contents|extract|scrape|map|crawl)$/.test(operation)) return "read";
+  return "search";
+}
+export const kindName = (kind: Kind) => ({ search: t("Search", "搜索"), read: t("Read", "阅读"), model: t("Model", "模型") })[kind];
+
+export function operationName(operation: string) {
+  switch (operation) {
+    case "search":
+      return t("Search", "搜索");
+    case "read":
+      return t("Read", "阅读");
+    case "answer":
+      return t("Answer", "回答");
+    case "research":
+      return t("Research", "研究");
+    case "planner":
+      return t("Research", "研究");
+  }
+  return operation;
+}
+
+export const statusName = (status: string) =>
+  ({
+    queued: t("Waiting", "等待中"),
+    running: t("Running", "进行中"),
+    succeeded: t("Done", "完成"),
+    partial: t("Incomplete", "不完整"),
+    failed: t("Failed", "失败"),
+    cancelled: t("Cancelled", "已取消"),
+  })[status] ?? status;
+
+/** Why a task ended early, in a few words. */
+export function problemName(code?: string) {
+  if (!code) return "";
+  const known: Record<string, string> = {
+    no_answer: t("no answer could be written", "没能写出答案"),
+    evidence_incomplete: t("some parts not covered", "部分内容没查到"),
+    planner_failed: t("research model failed", "研究模型出错"),
+    synthesis_failed: t("writing the answer failed", "写答案时出错"),
+    execution_failed: t("a service failed", "有服务出错"),
+    deadline_exceeded: t("ran out of time", "超时"),
+    budget_exhausted: t("reached its spending limit", "达到花费上限"),
+    call_limit: t("reached its call limit", "达到调用上限"),
+    round_limit: t("reached its round limit", "达到轮次上限"),
+    no_progress: t("found nothing new", "没有新发现"),
+    service_interrupted: t("the service was stopped", "服务中途停止"),
+    configuration_changed: t("settings changed first", "设置已变更"),
+    cancelled: "",
+    upstream_authentication: t("key rejected", "密钥被拒"),
+    upstream_rate_limited: t("rate limited", "被限流"),
+    upstream_timeout: t("no answer in time", "没有及时响应"),
+    upstream_unavailable: t("could not connect", "连接不上"),
+    upstream_error: t("service error", "服务出错"),
+    upstream_quota: t("out of credit", "额度用完"),
+    upstream_forbidden: t("access refused", "拒绝访问"),
+    upstream_invalid_request: t("request refused", "请求被拒"),
+    quota_cooling_down: t("rate limited", "被限流"),
+    credential_quarantined: t("key rejected", "密钥被拒"),
+    unsafe_url: t("address not allowed", "地址不允许访问"),
+  };
+  return known[code] ?? code.replaceAll("_", " ");
+}

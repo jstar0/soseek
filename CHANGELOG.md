@@ -12,6 +12,12 @@
   question.
 - A second research model takes over when the first one fails.
 - An installer for Windows.
+- A new web console in English and Chinese, light and dark, for desktop and phone:
+  every task with its answer, sources, steps, and cost; spending by day, person, and
+  service; the state and recent failures of each service; a form to run a task.
+- `soseek open` opens the console signed in, also for the service on your own
+  computer.
+- `GET /v1/runs/{id}?wait=SECONDS` answers as soon as a task ends.
 - Declared prices for credits and tokens, so estimates follow reported usage.
 
 ### Changed
@@ -25,7 +31,10 @@
   text with `runs source`, or use `--full`.
 - A search reserves its own maximum cost instead of the general task budget, so
   parallel searches no longer block each other on the daily limit.
-- Results arrive sooner: the CLI checks more often in the first seconds.
+- Results arrive sooner. The CLI is told when a task ends instead of asking again and
+  again, which takes about 150 ms off every command.
+- Searches and page reads that a model asks for together run at the same time.
+- An idle service uses no processor time, and large responses are compressed.
 - A request the service refused is no longer reported as possibly accepted.
 - The installer picks the latest release.
 
@@ -33,6 +42,7 @@
 - Reading pages failed on computers where proxy software answers DNS lookups with
   placeholder addresses.
 - A model that stops before searching is asked once to try.
+- A model that has just failed is no longer asked to write the answer.
 - A model reply cut off by its output limit is reported instead of being taken for
   a finished plan.
 

@@ -1,60 +1,51 @@
-# soseek administration UI
+# soseek console
 
-A Chinese React + TypeScript administration UI for the existing same-origin
-`/admin/api` endpoints. Vite builds static assets under `/admin/`; navigation uses
-URL hashes and needs no client-side route fallback beyond the entry page.
+The web console of soseek: tasks, spending, services, people, and history. React,
+TypeScript, Vite, Tailwind, and shadcn/ui. The build is embedded in the Go programs
+and served under `/admin/`. The look and the reasons for it are in
+[DESIGN.md](DESIGN.md); how to use the console is in [docs/ADMIN.md](../docs/ADMIN.md).
+
+## Work on it
+
+Start a server with invented people, tasks, and 30 days of spending. It calls no real
+service and costs nothing:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm test
-pnpm build
+./scripts/build-web.sh
+go run ./internal/devserver
 ```
 
-`packageManager` pins pnpm 11.25.0. Production output is `dist/`; the Go packaging
-script is maintained outside this directory. The frontend does not embed a
-server address, demo data, an administrator token, or upstream API credentials.
-A standalone Vite preview can render the login page, but authenticated behavior
-requires the same-origin Go admin API. No paid-query playground is included.
+It prints an address and a token to sign in with. Run both commands again after a
+change. `-tasks 0` starts empty, and `-delay 3` makes calls slower.
 
-## Components and visual system
+```sh
+cd web
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+```
 
-`src/components/ui/` contains actual **shadcn/ui new-york-v4 registry** source,
-using Radix UI primitives. Components were fetched from the official registry at
-`https://ui.shadcn.com/r/styles/new-york-v4/COMPONENT.json`. The direct registry
-source was used after the CLI request failed with a closed socket. Only registry
-module imports were adapted: `cn` resolves to `@/lib/utils`, and component imports
-resolve to `@/components/ui`. `.registry/` is the local download cache and is not
-required to build.
+`pnpm dev` renders the sign-in page only: everything behind it needs the same-origin
+API of the Go server.
 
-Registry components: button, card, dialog, alert-dialog, input, label, badge,
-table, select, dropdown-menu, sheet, separator, skeleton, alert, checkbox,
-tooltip. `components.json` preserves the registry configuration for further
-updates. The design uses a white/near-white canvas, neutral borders, Geist with
-system Chinese font fallbacks, and blue accents for selection and information.
+## Where things are
 
-## Session and safety behavior
+| Path | Content |
+| --- | --- |
+| `src/app.tsx` | sign-in, navigation, page switching |
+| `src/components/tasks.tsx`, `task-detail.tsx`, `answer.tsx`, `trace.tsx`, `compose.tsx` | tasks |
+| `src/components/spending.tsx`, `services.tsx`, `people.tsx`, `history.tsx` | one file per page |
+| `src/components/bits.tsx`, `confirm.tsx` | shared pieces |
+| `src/components/ui/` | shadcn/ui (new-york-v4), only imports and colors adapted |
+| `src/lib/` | API client, texts, formats, routes, themes |
+| `public/theme.js` | sets the theme before the first paint |
 
-- Session authentication uses same-origin cookies; tokens are not stored in
-  `localStorage` or `sessionStorage`.
-- Every mutation carries `X-Soseek-Admin: 1` and is sent only once. Failure does
-  not trigger an automatic mutation retry.
-- Newly created or rotated access tokens are held in React memory for their
-  one-time display. Closing that dialog requires an acknowledgement that the
-  token has been saved. Upstream key values are never fetched for display.
-- Ordinary callers cannot promote themselves. The current administrator's
-  rotate/revoke actions are disabled to avoid losing administrative access.
-- Result URLs become links only for HTTP(S). Answers, snippets, and raw JSON
-  render as text, not injected HTML.
-- Destructive actions use accessible confirmation dialogs. Forms have labels,
-  error states, and busy states; mobile navigation uses a Radix Sheet.
+## Rules that protect people
 
-The dashboard distinguishes the UTC day's task count from retained-period
-completion/failure totals. Monetary values remain separated into reported,
-estimated, and reserved amounts; missing data is displayed as unknown. It does
-not describe the reserve as a final bill or channel configuration as a live
-health check.
-
-Unit tests cover safe result links, same-origin/CSRF mutation requests, no retry,
-and missing-vs-zero monetary display. Full layout, keyboard, login, and mutation
-acceptance should use the real local Go fixture or deployed API, not fabricated
-production responses.
+- Access tokens are never written to browser storage. `soseek open` uses a link that
+  works once within one minute, and the page removes it from the address at once.
+- Every change carries `X-Soseek-Admin: 1` and is sent once. A failed change is never
+  repeated automatically.
+- A new token is shown once. Keys of services are never sent to the browser.
+- Results become links only for `http` and `https`. Answers and page text are rendered
+  as text, never as HTML.

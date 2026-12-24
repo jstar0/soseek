@@ -540,6 +540,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "wait",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 25,
+              "default": 0
+            },
+            "description": "Seconds to hold the request until the task ends. The task is returned as it is when the time is over."
           }
         ]
       }
@@ -2122,7 +2133,7 @@
             }
           },
           "400": {
-            "description": "Invalid pagination cursor or limit",
+            "description": "Invalid pagination cursor, limit, or filter",
             "content": {
               "application/json": {
                 "schema": {
@@ -2180,8 +2191,181 @@
               "type": "string"
             },
             "description": "Opaque continuation cursor from next_cursor."
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "problem",
+                "queued",
+                "running",
+                "succeeded",
+                "partial",
+                "failed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "operation",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "principal",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Principal ID"
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Part of the question or address, or a whole task ID."
           }
         ]
+      },
+      "post": {
+        "summary": "Run a task as the signed-in administrator",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Persisted task accepted or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Budget, queue, or rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Planner or channel unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Provider not permitted, or the request fails exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match the request origin (scheme and host, with no path)."
+          },
+          {
+            "in": "header",
+            "name": "X-Soseek-Admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Required on every state-changing management request, including login."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/admin/api/runs/{id}": {
@@ -2198,7 +2382,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/AdminRun"
                 }
               }
             }
@@ -2262,6 +2446,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "wait",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 25,
+              "default": 0
+            },
+            "description": "Seconds to hold the request until the task ends. The task is returned as it is when the time is over."
           }
         ]
       }
@@ -2585,6 +2780,195 @@
         }
       },
       "description": "Reads text already saved in the completed run result. Content is preferred; snippet is used when content is empty. Offsets and lengths count Unicode code points. This endpoint makes no upstream calls. `truncated` is true when this window is not the entire stored text (including nonzero-offset windows); `upstream_truncated` indicates text already omitted before or during storage, which paging cannot recover."
+    },
+    "/v1/console-ticket": {
+      "post": {
+        "summary": "Create a one-time sign-in link for the console",
+        "description": "For administrators. Open /admin/#ticket=TICKET within one minute. The ticket works once and never contains the access token.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleTicket"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or revoked bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token does not belong to an administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many unused tickets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/spending": {
+      "get": {
+        "summary": "Spending by day, person, and service",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Spending by day, person, and service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spending"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid number of days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 30
+            }
+          }
+        ]
+      }
+    },
+    "/admin/api/services": {
+      "get": {
+        "summary": "Configured services with their state and the calls of the last 24 hours",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configured services with their state and the calls of the last 24 hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3641,7 +4025,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminPrincipal"
+              "$ref": "#/components/schemas/AdminPrincipalActivity"
             }
           }
         },
@@ -3703,11 +4087,25 @@
           "token": {
             "type": "string",
             "maxLength": 512
+          },
+          "ticket": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "From POST /v1/console-ticket. Works once."
           }
         },
         "additionalProperties": false,
-        "required": [
-          "token"
+        "oneOf": [
+          {
+            "required": [
+              "token"
+            ]
+          },
+          {
+            "required": [
+              "ticket"
+            ]
+          }
         ]
       },
       "OKResponse": {
@@ -3764,6 +4162,27 @@
           },
           "query_truncated": {
             "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "problem": {
+            "type": "string",
+            "description": "Error code or stop reason of a failed or partial task."
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "description": "Upstream calls in milliseconds from the start of the task."
           }
         },
         "additionalProperties": false,
@@ -3776,7 +4195,9 @@
           "created_at",
           "updated_at",
           "usage",
-          "expired"
+          "expired",
+          "sources",
+          "trace"
         ]
       },
       "AdminRunPage": {
@@ -3905,6 +4326,14 @@
           },
           "cache_seconds": {
             "type": "integer"
+          },
+          "identity_active": {
+            "type": "integer",
+            "description": "Tasks one person may run at the same time."
+          },
+          "queue_wait_seconds": {
+            "type": "integer",
+            "description": "How long a task may wait to start."
           }
         }
       },
@@ -3975,6 +4404,385 @@
             "description": "True when the saved source itself was already truncated upstream or at ingestion; paging cannot recover omitted text."
           }
         }
+      },
+      "TraceStep": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "start_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "length_ms": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "provider",
+          "status",
+          "start_ms",
+          "length_ms"
+        ]
+      },
+      "AdminActivity": {
+        "type": "object",
+        "properties": {
+          "today_micros": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "today_tasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "today_micros",
+          "today_tasks"
+        ]
+      },
+      "AdminPrincipalActivity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "daily_micros": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allowed_providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "admin": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AdminActivity"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "daily_micros",
+          "admin",
+          "revoked",
+          "activity"
+        ]
+      },
+      "AdminRun": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "request": {
+            "$ref": "#/components/schemas/Request"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancel_requested": {
+            "type": "boolean"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "principal_name": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "description": "Calls made so far, also while the task runs."
+          },
+          "principal_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "status",
+          "request",
+          "plan",
+          "revision",
+          "created_at",
+          "updated_at",
+          "deadline",
+          "cancel_requested"
+        ]
+      },
+      "ConsoleTicket": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "ticket",
+          "expires_in"
+        ]
+      },
+      "ServiceStatistics": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "median_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "micros": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "last_failed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calls",
+          "failed",
+          "median_ms",
+          "micros"
+        ]
+      },
+      "AdminService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string",
+            "description": "Empty when ready; otherwise the reason it is not used."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "leading",
+              "fallback"
+            ]
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/ServiceStatistics"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/AdminCredential"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "provider",
+          "host",
+          "operations",
+          "state",
+          "statistics"
+        ]
+      },
+      "AdminServiceList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminService"
+            }
+          },
+          "search_order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "read_order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "search_order",
+          "read_order"
+        ]
+      },
+      "Spending": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "principal_id": {
+                  "type": "string"
+                },
+                "tasks": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "reported_micros": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "estimated_micros": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "reserved_micros": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "principal_id",
+                "tasks",
+                "reported_micros",
+                "estimated_micros",
+                "reserved_micros"
+              ]
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "micros": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "calls",
+                "micros"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "today",
+          "days",
+          "services"
+        ]
       }
     }
   }

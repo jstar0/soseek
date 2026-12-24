@@ -16,6 +16,7 @@ import (
 
 	"github.com/jstar0/soseek/internal/client"
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/local"
 	"golang.org/x/term"
 )
 
@@ -26,6 +27,7 @@ type app struct {
 	out, err     io.Writer
 	json, stream bool
 	local        bool
+	localService *local.Service
 	secret       string
 	mu           sync.Mutex
 }
@@ -115,6 +117,8 @@ func (a *app) execute(ctx context.Context, args []string) (int, error) {
 		return a.auth(ctx, args[1:])
 	case "local":
 		return a.localCommand(ctx, args[1:])
+	case "open":
+		return a.open(ctx, args[1:])
 	case "search", "read", "research", "answer", "call":
 		return a.submit(ctx, args[0], args[1:])
 	case "runs":
@@ -516,8 +520,7 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 		defer func() { eventCancel(); <-eventDone }()
 	}
 	lastStatus := ""
-	// Most searches finish within a second or two, so look often at first.
-	interval := 150 * time.Millisecond
+	pause, interval := time.Duration(0), time.Duration(0)
 	for {
 		if run.Status != lastStatus {
 			if a.stream {
@@ -541,18 +544,24 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 				message = "local wait interrupted; cloud run was not cancelled; resume with: soseek runs wait " + run.ID
 			}
 			return 5, &commandError{code: 5, message: message, runID: run.ID}
-		case <-time.After(interval):
-			interval = min(interval*3/2, time.Second)
+		case <-time.After(pause):
 		}
 		var err error
 		id := run.ID
 		var next core.Run
-		next, err = c.Run(ctx, id)
+		asked := time.Now()
+		next, err = c.WaitRun(ctx, id, 20*time.Second)
 		if err != nil {
 			if ctx.Err() != nil {
 				return 5, &commandError{code: 5, message: "local wait ended; cloud run was not cancelled", runID: id}
 			}
 			return errorCode(err), &commandError{code: errorCode(err), message: err.Error() + "; resume with: soseek runs wait " + id, runID: id}
+		}
+		// An older server does not wait; ask it at a growing interval instead.
+		pause = 0
+		if time.Since(asked) < time.Second && next.Status == run.Status {
+			pause = min(max(interval, 150*time.Millisecond), time.Second)
+			interval = pause * 3 / 2
 		}
 		run = next
 	}
@@ -643,6 +652,7 @@ Usage:
   soseek local add NAME [--key-file FILE | --key-stdin | --key-env NAME]
   soseek local add openai --model NAME [--base-url URL]   Research model
   soseek local [status] | remove NAME | limit USD | on | off | stop
+  soseek open [--print]                  Tasks, spending and services in a browser
   soseek auth login --server URL [--token-file FILE | --token-stdin] [--connection environment|direct]
   soseek auth logout
   soseek search "QUERY" [--provider NAME | --providers A,B] [--json]

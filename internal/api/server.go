@@ -32,6 +32,7 @@ type Server struct {
 	loginMu     sync.Mutex
 	loginWindow time.Time
 	loginCount  int
+	tickets     tickets
 }
 
 func New(cfg core.Config, db *store.Store, e *engine.Engine) *Server {
@@ -92,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		reply(w, 200, u)
 	})))
+	handler := compressed(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
@@ -102,7 +104,7 @@ func (s *Server) Handler() http.Handler {
 				reply(w, 500, map[string]any{"error": core.E("internal_error", "request could not be completed")})
 			}
 		}()
-		mux.ServeHTTP(w, r)
+		handler.ServeHTTP(w, r)
 	})
 }
 func part(v any, key string) any {
@@ -196,14 +198,56 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, 202, run)
 }
+
+const maxRunWait = 25 // seconds
+
+// getRun answers at once, or with ?wait=SECONDS as soon as the task has ended.
+// One waiting request replaces a client that keeps asking.
 func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
-	run, e := s.db.GetRun(r.Context(), principal(r).ID, r.PathValue("id"))
+	run, e := s.settled(r, principal(r).ID)
 	if e != nil {
 		fail(w, e)
 		return
 	}
 	reply(w, 200, run)
 }
+
+// settled reads the run a request names, and waits as long as it asks for.
+func (s *Server) settled(r *http.Request, principalID string) (core.Run, error) {
+	seconds := 0
+	if v := r.URL.Query().Get("wait"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return core.Run{}, core.E("invalid_request", "wait must be a number of seconds")
+		}
+		seconds = min(n, maxRunWait)
+	}
+	ctx, id := r.Context(), r.PathValue("id")
+	end := time.Now().Add(time.Duration(seconds) * time.Second)
+	for {
+		changed, forget := s.db.Watch(id)
+		run, err := s.db.GetRun(ctx, principalID, id)
+		left := time.Until(end)
+		if err != nil || core.Terminal(run.Status) || left <= 0 {
+			forget()
+			return run, err
+		}
+		select {
+		case <-ctx.Done():
+			err = ctx.Err()
+		case <-changed:
+		case <-time.After(min(left, lookAgain)):
+		}
+		forget()
+		if err != nil {
+			return run, err
+		}
+	}
+}
+
+// lookAgain bounds how long a change made by another process stays unnoticed.
+const lookAgain = 2 * time.Second
+
 func (s *Server) result(w http.ResponseWriter, r *http.Request) {
 	run, e := s.db.GetRun(r.Context(), principal(r).ID, r.PathValue("id"))
 	if e != nil {
@@ -252,11 +296,14 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(200)
-	tick := time.NewTicker(500 * time.Millisecond)
-	defer tick.Stop()
 	beat := time.NewTicker(15 * time.Second)
 	defer beat.Stop()
+	var changed <-chan struct{}
+	forget := func() {}
+	defer func() { forget() }()
 	for {
+		forget()
+		changed, forget = s.db.Watch(id)
 		events, e := s.db.Events(r.Context(), p.ID, id, after)
 		if e != nil {
 			return
@@ -281,7 +328,8 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		case <-beat.C:
 			fmt.Fprint(w, ": heartbeat\n\n")
 			fl.Flush()
-		case <-tick.C:
+		case <-changed:
+		case <-time.After(lookAgain):
 		}
 	}
 }
@@ -366,37 +414,22 @@ func (s *Server) Start(ctx context.Context) {
 func (s *Server) Wait() { s.wg.Wait() }
 func (s *Server) worker(ctx context.Context) {
 	for ctx.Err() == nil {
+		work, forget := s.db.WatchQueue()
 		run, e := s.db.Claim(ctx)
 		if e != nil || run == nil {
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(200 * time.Millisecond):
+			case <-work:
+			case <-time.After(5 * time.Second): // tasks whose waiting time ran out
 			}
+			forget()
 			continue
 		}
+		forget()
 		func() {
 			rctx, cancel := context.WithDeadline(ctx, run.Deadline)
 			defer cancel()
-			finished := make(chan struct{})
-			defer close(finished)
-			go func() {
-				t := time.NewTicker(250 * time.Millisecond)
-				defer t.Stop()
-				for {
-					select {
-					case <-finished:
-						return
-					case <-rctx.Done():
-						return
-					case <-t.C:
-						if s.db.Cancelled(rctx, run.ID) {
-							cancel()
-							return
-						}
-					}
-				}
-			}()
 			var result core.Result
 			if run.Revision != s.cfg.Revision {
 				result = core.Result{SchemaVersion: core.SchemaVersion, RunID: run.ID, Operation: run.Request.Operation, Status: "failed", Warnings: []string{"Configuration changed after acceptance; request was not replayed. Submit a new request after reviewing its plan."}, StopReason: "configuration_changed"}

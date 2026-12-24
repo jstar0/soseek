@@ -33,7 +33,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(match => match[1]);
 if (scripts.length === 0) throw Error('Admin build has no JavaScript entry point; refusing a placeholder release');
 for (const url of scripts) {
-  if (!url.startsWith('/admin/assets/')) throw Error('Admin scripts must use the /admin/ Vite base');
+  if (!url.startsWith('/admin/')) throw Error('Admin scripts must use the /admin/ Vite base');
   const target = path.resolve(root, url.slice('/admin/'.length));
   if (!target.startsWith(root + path.sep) || !fs.statSync(target).isFile()) throw Error('Admin entry asset is missing or outside the build directory');
 }

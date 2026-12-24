@@ -31,6 +31,19 @@ soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
 soseek answer "小型任务服务应该测试哪些故障？"
 ```
 
+想看 Agent 查过什么、花了多少、哪个服务出了问题，打开网页控制台：
+
+```sh
+soseek open
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-dark.webp">
+  <img alt="控制台：左边是任务列表，右边是一个答案和它的来源、过程、花费" src="docs/images/console-light.webp">
+</picture>
+
+<sub>图中为示例数据。界面支持中文。</sub>
+
 `soseek local` 查看当前配置。Exa、Tavily、Firecrawl、Serper、Brave、SearXNG、Jina、Grok 和 OpenAI 兼容模型可以直接按名字添加，其他服务[写一个 JSON 文件](docs/PROVIDERS.md)就能接入。
 
 ## 在哪里运行
@@ -63,13 +76,14 @@ soseek answer "小型任务服务应该测试哪些故障？"
 需要 Go 1.27.1 或更高版本：
 
 ```sh
+./scripts/build-web.sh   # 网页控制台，需要 Node.js 24+ 和 pnpm；不需要可跳过
 go build -trimpath -o ./bin/soseek ./cmd/soseek
 install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
 ```
 
 ## 更多文档
 
-[命令](docs/USAGE.md) · [服务与模型](docs/PROVIDERS.md) · [费用与恢复](docs/COSTS-AND-RECOVERY.md) · [自部署](deploy/README.md) · [管理面板](docs/ADMIN.md) · [更新日志](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [安全](SECURITY.md)
+[命令](docs/USAGE.md) · [服务与模型](docs/PROVIDERS.md) · [费用与恢复](docs/COSTS-AND-RECOVERY.md) · [自部署](deploy/README.md) · [网页控制台](docs/ADMIN.md) · [更新日志](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [安全](SECURITY.md)
 
 ## 许可证
 

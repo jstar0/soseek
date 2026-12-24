@@ -7,6 +7,7 @@
 - Go `soseek` 薄客户端与 `soseekd` 服务；HTTPS、个人令牌、动态能力与参数发现、OpenAPI。
 - Exa、Tavily、Firecrawl、Serper、Grok 适配器；官方与中转分为不同 channel，账号共享 quota group。
 - 本机模式：CLI 按需在回环地址启动同一服务，空闲 10 分钟退出；支持 macOS、Linux 与 Windows。
+- 网页控制台：任务、花费、服务、成员和操作记录；`soseek open` 用一次性登录码打开。任务结束时直接通知等待方，不再轮询数据库。
 - 研究模型可用任何支持函数调用的 OpenAI 兼容端点；返回 JSON 的搜索、阅读服务可只用配置接入。
 - 单家搜索、显式多家融合、网页阅读、原生操作，以及 Grok 云端编排和显式固定流程。
 - 保守 URL 规范化、按 provider 去重投票的 RRF、域名多样性、稳定来源 ID；Grok 无排名引用保留为补充证据。
@@ -25,6 +26,8 @@
 | `internal/store` | 事务、预算、持久化、恢复、备份和留存 |
 | `internal/provider` | 上游协议、参数映射、响应与费用解析 |
 | `internal/engine`、`internal/fusion` | 路由、有界执行、Grok 工具循环、正文检查与融合 |
+| `web`、`internal/adminui` | 网页控制台及其嵌入 |
+| `internal/devserver` | 带示例数据的本地服务，用于开发界面和测速 |
 | `skills/soseek` | 宿主 Agent 调用指导 |
 | `deploy`、`scripts`、`evals` | 自部署、安装发布、真实验收与公开问题集 |
 

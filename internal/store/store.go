@@ -24,8 +24,10 @@ import (
 )
 
 type Store struct {
-	db   *sql.DB
+	db   *sql.DB // the only writer
+	read *sql.DB // readers never wait for the writer, and cannot write
 	path string
+	hub  hub
 
 	concurrency atomic.Int64
 	queueWait   atomic.Int64
@@ -103,9 +105,26 @@ func Open(path string) (*Store, error) {
 			return nil, e
 		}
 	}
+	r := fileURL(abs)
+	rq := r.Query()
+	rq.Add("_pragma", "busy_timeout(5000)")
+	rq.Add("_pragma", "query_only(1)")
+	r.RawQuery = rq.Encode()
+	if s.read, err = sql.Open("sqlite", r.String()); err != nil {
+		db.Close()
+		return nil, err
+	}
+	s.read.SetMaxOpenConns(4)
+	s.read.SetMaxIdleConns(2)
 	return s, nil
 }
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error {
+	err := s.read.Close()
+	if e := s.db.Close(); e != nil {
+		err = e
+	}
+	return err
+}
 
 // fileURL writes C:\dir\file as file:///C:/dir/file, the form SQLite expects.
 func fileURL(path string) url.URL {
@@ -145,6 +164,7 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 CREATE INDEX IF NOT EXISTS runs_queue ON runs(status, created_at);
 CREATE INDEX IF NOT EXISTS runs_owner ON runs(principal_id, created_at);
+CREATE INDEX IF NOT EXISTS runs_recent ON runs(created_at, id);
 CREATE TABLE IF NOT EXISTS idempotency (
  principal_id TEXT NOT NULL, key TEXT NOT NULL, request_hash TEXT NOT NULL,
  run_id TEXT NOT NULL REFERENCES runs(id), PRIMARY KEY(principal_id,key)
@@ -254,7 +274,7 @@ func (s *Store) CreatePrincipal(ctx context.Context, name string, dailyMicros in
 func (s *Store) Authenticate(ctx context.Context, token string) (core.Principal, error) {
 	var p core.Principal
 	var providers string
-	e := s.db.QueryRowContext(ctx, `SELECT id,name,daily_micros,providers FROM principals WHERE token_hash=? AND revoked=0`, hash(token)).Scan(&p.ID, &p.Name, &p.DailyMicros, &providers)
+	e := s.read.QueryRowContext(ctx, `SELECT id,name,daily_micros,providers FROM principals WHERE token_hash=? AND revoked=0`, hash(token)).Scan(&p.ID, &p.Name, &p.DailyMicros, &providers)
 	if errors.Is(e, sql.ErrNoRows) {
 		return p, core.E("unauthorized", "invalid or revoked access token")
 	}
@@ -265,7 +285,7 @@ func (s *Store) Authenticate(ctx context.Context, token string) (core.Principal,
 	return p, e
 }
 func (s *Store) ListPrincipals(ctx context.Context) ([]core.Principal, error) {
-	rows, e := s.db.QueryContext(ctx, `SELECT id,name,daily_micros,providers FROM principals WHERE revoked=0 ORDER BY name,id`)
+	rows, e := s.read.QueryContext(ctx, `SELECT id,name,daily_micros,providers FROM principals WHERE revoked=0 ORDER BY name,id`)
 	if e != nil {
 		return nil, e
 	}

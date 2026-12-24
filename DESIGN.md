@@ -297,9 +297,9 @@ SSE 事件也持久化，只有进度和结果引用，不含凭据或正文。�
 
 客户端连接配置与凭据分开，优先用系统凭据存储；无桌面凭据库的环境允许只读 secret 文件或环境注入，文件权限限制为当前用户。退出登录删除本机凭据；服务端吊销是独立的管理员动作。吊销令牌立即阻止新提交并请求取消尚未完成的任务，已经发出的上游调用不保证可撤回或退款。
 
-首版角色只有 admin 和 caller。用户已明确新增管理面板：`/admin/` 与 `/admin/api` 通过同一 HTTPS origin 提供，管理员可管理个人令牌、查看全体任务和用量、取消任务、维护既有上游凭据及查看审计。既有令牌不会自动获得管理员权限；只能在服务器上执行 `soseekd admin grant --config FILE --id PRINCIPAL_ID` 完成授权，网页创建的身份默认都是 caller。CLI 普通用户只能看自己被允许使用的能力和线路别名，看不到上游地址中的私密信息、key 指纹或他人的用量明细。
+首版角色只有 admin 和 caller。用户已明确新增管理面板：`/admin/` 与 `/admin/api` 通过同一 HTTPS origin 提供，管理员可管理个人令牌、查看全体任务和用量、发起和取消任务、维护既有上游凭据及查看审计。既有令牌不会自动获得管理员权限；只能在服务器上执行 `soseekd admin grant --config FILE --id PRINCIPAL_ID` 完成授权，网页创建的身份默认都是 caller。CLI 普通用户只能看自己被允许使用的能力和线路别名，看不到上游地址中的私密信息、key 指纹或他人的用量明细。
 
-登录以有效管理员令牌交换 12 小时会话，浏览器使用 HttpOnly、SameSite=Strict Cookie，HTTPS 下启用 Secure；不将访问令牌存入 localStorage、sessionStorage 或 URL。管理写操作要求准确的同源 Origin 和非简单请求头，不开放 CORS。退出面板注销该会话；轮换或吊销身份令牌使其既有管理会话失效。反代 HTTPS 状态只接受回环来源或 `trusted_proxies` 明确列出的来源；容器网关/反代容器应配置实际精确 IP CIDR，不可默认信任整个网络。
+登录以有效管理员令牌，或 `soseek open` 用该令牌换取的一次性登录码（一分钟内有效，只存在内存里），交换 12 小时会话，浏览器使用 HttpOnly、SameSite=Strict Cookie，HTTPS 下启用 Secure；不将访问令牌存入 localStorage、sessionStorage 或 URL。管理写操作要求准确的同源 Origin 和非简单请求头，不开放 CORS。退出面板注销该会话；轮换或吊销身份令牌使其既有管理会话失效。反代 HTTPS 状态只接受回环来源或 `trusted_proxies` 明确列出的来源；容器网关/反代容器应配置实际精确 IP CIDR，不可默认信任整个网络。
 
 任务、结果、artifact、幂等记录和内容缓存默认按 principal 隔离。知道 run ID 不是访问授权，普通调用者不能互相读查询或结果。管理员通过独立管理会话可以查看全体任务和正文，这是已授权的管理权限，不改变普通 `/v1` 路径的归属检查。首版不做跨用户内容缓存或普通用户间的任务共享。
 

@@ -41,6 +41,19 @@ soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
 soseek answer "What failure modes should a small job service test?"
 ```
 
+See what your agents looked up, what it cost, and which service had trouble:
+
+```sh
+soseek open
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-dark.webp">
+  <img alt="The console: a list of tasks, and one answer with its sources, steps, and cost" src="docs/images/console-light.webp">
+</picture>
+
+<sub>With sample data.</sub>
+
 `soseek local` shows what is set up. Exa, Tavily, Firecrawl, Serper, Brave,
 SearXNG, Jina, Grok, and OpenAI-compatible models work by name, and
 [one JSON file](docs/PROVIDERS.md) adds another.
@@ -97,10 +110,9 @@ choice. [Method, limits, and all answers](evals/COMPARISON.md).
 Use **Go 1.27.1 or newer** to build from a source checkout:
 
 ```sh
+./scripts/build-web.sh   # the console; needs Node.js 24+ and pnpm, or leave it out
 go build -trimpath -o ./bin/soseek ./cmd/soseek
-# To include the admin panel in the server, also install Node.js 24+ and pnpm:
-./scripts/build-web.sh
-go build -trimpath -o ./bin/soseekd ./cmd/soseekd
+go build -trimpath -o ./bin/soseekd ./cmd/soseekd   # only for a server
 
 mkdir -p "$HOME/.local/bin"
 install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
@@ -206,8 +218,8 @@ the same file. This version does not provide multi-node scheduling or database
 high availability. Users share configured upstream capacity, while task access
 and content caches are scoped to their identities.
 
-Administrators can use the [web console](docs/ADMIN.md) or local `soseekd admin`
-commands. The console has no public registration or billing portal. Existing
+Administrators can use the [web console](docs/ADMIN.md) (`soseek open`) or local
+`soseekd admin` commands. The console has no public registration or billing portal. Existing
 caller tokens do not automatically gain administrator privileges. The CLI uses
 the same protocol for its local service and for a deployment.
 
@@ -215,7 +227,7 @@ the same protocol for its local service and for a deployment.
 
 [Commands](docs/USAGE.md) · [Services and models](docs/PROVIDERS.md) ·
 [Costs and recovery](docs/COSTS-AND-RECOVERY.md) · [Self-hosting](deploy/README.md) ·
-[Admin console](docs/ADMIN.md) · [Changelog](CHANGELOG.md) ·
+[Web console](docs/ADMIN.md) · [Changelog](CHANGELOG.md) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Development

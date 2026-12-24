@@ -26,6 +26,8 @@ type Options struct {
 	Idle time.Duration
 	// Drain, once closed, stops the service as soon as no task is active.
 	Drain <-chan struct{}
+	// Resolve replaces name lookups in the development server.
+	Resolve func(context.Context, string) ([]net.IPAddr, error)
 	// Ready runs after recovery, when requests can be accepted.
 	Ready func(net.Addr) error
 }
@@ -50,7 +52,7 @@ func Run(ctx context.Context, cfg core.Config, db *store.Store, o Options) error
 		}
 	}
 	upstream := provider.NewWithKeyResolver(vault.ReadKey).WithChannels(cfg.Channels)
-	s := api.New(cfg, db, engine.New(cfg, db, upstream)).WithCredentials(vault)
+	s := api.New(cfg, db, engine.New(cfg, db, upstream).WithResolver(o.Resolve)).WithCredentials(vault)
 	s.Start(ctx)
 	activity := &activity{last: time.Now()}
 	log.Printf("soseek service %s revision=%s", core.Version, cfg.Revision)

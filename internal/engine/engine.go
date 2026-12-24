@@ -538,6 +538,18 @@ func (e *Engine) Capabilities(p core.Principal) any {
 	_, pe := e.planner(p)
 	return map[string]any{"schema_version": core.SchemaVersion, "version": core.Version, "revision": e.cfg.Revision, "providers": providers, "channels": cs, "intents": []string{"general"}, "profiles": map[string]any{"quick": map[string]any{"operations": []string{"search", "read"}, "max_search_attempts": 2}, "broad": map[string]any{"operations": []string{"search"}, "max_providers": 3}, "deep": map[string]any{"operations": []string{"research", "answer"}, "default_mode": "agent", "planner_available": pe == nil}}, "limits": e.cfg.Limits, "routing": map[string]any{"policy": "configured_priority", "search_order": allowedOrder(e.cfg.SearchOrder, p), "read_order": allowedOrder(e.cfg.ReadOrder, p)}}
 }
+
+// ChannelState names what keeps a channel from being used now, if anything.
+func (e *Engine) ChannelState(c core.Channel) string {
+	switch {
+	case c.Disabled:
+		return "disabled"
+	case e.credentialUnavailable(c) != "":
+		return "no_key"
+	}
+	return e.groupUnavailable(c)
+}
+
 func allowedOrder(ss []string, p core.Principal) []string {
 	out := []string{}
 	for _, v := range ss {

@@ -24,7 +24,8 @@ func TestReadTargetSurvivesSearchDomainLimitAndBodyBudgetDeduplicates(t *testing
 	up.call = func(_ context.Context, _ core.Channel, call core.Call) (core.Output, error) {
 		return core.Output{Sources: []core.Source{{URL: call.URL, Content: "IMPORTANT_READ_TARGET " + strings.Repeat("b", 2000)}}, Usage: core.Usage{CostKnown: true}}, nil
 	}
-	value, _ := s.executeTool(context.Background(), core.ToolCall{ID: "read-third", Function: core.ToolFunction{Name: "read", Arguments: `{"url":"https://example.org/c"}`}})
+	outcome, _ := s.executeTool(context.Background(), core.ToolCall{ID: "read-third", Function: core.ToolFunction{Name: "read", Arguments: `{"url":"https://example.org/c"}`}})
+	value := outcome()
 	encoded, _ := json.Marshal(value)
 	var envelope struct {
 		Result struct {

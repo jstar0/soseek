@@ -510,7 +510,8 @@ func TestToolEnvelopeCarriesImmediateErrorsAndLocalInspectHasNoAttempt(t *testin
 		return core.Output{}, &core.Error{Code: "upstream_rate_limited", Message: "current failure", RetryAfterSeconds: 10}
 	}
 	s := &execution{e: e, run: core.Run{ID: "r", PrincipalID: "p", Principal: core.Principal{ID: "p"}, BudgetMicros: 100000, Request: core.Request{BudgetUSD: "0.100000"}}, sourceIDs: map[string]string{}, warnings: []string{"old warning 1", "old warning 2", "old warning 3", "old warning 4", "old warning 5"}}
-	value, _ := s.executeTool(context.Background(), core.ToolCall{ID: "failed-search", Function: core.ToolFunction{Name: "search", Arguments: `{"query":"q","provider":"exa"}`}})
+	outcome, _ := s.executeTool(context.Background(), core.ToolCall{ID: "failed-search", Function: core.ToolFunction{Name: "search", Arguments: `{"query":"q","provider":"exa"}`}})
+	value := outcome()
 	b, _ := json.Marshal(value)
 	var envelope struct {
 		Status     string       `json:"status"`
@@ -523,7 +524,8 @@ func TestToolEnvelopeCarriesImmediateErrorsAndLocalInspectHasNoAttempt(t *testin
 		t.Fatal("immediate structured result missing", string(b))
 	}
 	s.sources = []core.Source{{ID: "S1", URL: "https://example.org", Content: "The text is already saved."}}
-	value, _ = s.executeTool(context.Background(), core.ToolCall{ID: "local-inspect", Function: core.ToolFunction{Name: "inspect", Arguments: `{"source_id":"S1"}`}})
+	outcome, _ = s.executeTool(context.Background(), core.ToolCall{ID: "local-inspect", Function: core.ToolFunction{Name: "inspect", Arguments: `{"source_id":"S1"}`}})
+	value = outcome()
 	b, _ = json.Marshal(value)
 	var local struct {
 		Status     string   `json:"status"`

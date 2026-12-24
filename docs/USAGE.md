@@ -33,6 +33,17 @@ Local mode runs on macOS, Linux, and Windows. On Windows, access to the files
 follows the permissions of your user folder.
 [Services and models](PROVIDERS.md) lists what you can add.
 
+## In the browser
+
+```sh
+soseek open            # tasks, spending, services, and people
+soseek open --print    # only print the link, for a computer without a browser
+```
+
+The browser opens signed in. The link works once within one minute and does not
+contain your access token. With a server, your token needs administrator rights. See
+[the console](ADMIN.md).
+
 ## On a server
 
 The client needs the server URL and its own soseek token, not upstream keys. See

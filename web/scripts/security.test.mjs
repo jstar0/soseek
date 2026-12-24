@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { api, APIError, money, safeLink } from "../src/lib/api.ts";
+import { api, APIError, safeLink } from "../src/lib/api.ts";
+import { money } from "../src/lib/format.ts";
+import { parse } from "../src/lib/router.ts";
 
 test("only public HTTP protocols become clickable result links", () => {
   assert.equal(safeLink("javascript:alert(1)"), undefined);
@@ -73,7 +75,8 @@ test("missing monetary fields are not shown as known zero", () => {
   assert.equal(money(undefined), "—");
   assert.equal(money(0), "$0.00");
   assert.equal(money(7000), "$0.007");
-  assert.equal(money(1), "$0.000001");
+  assert.equal(money(1), "$0.00"); // a free service
+  assert.equal(money(1234567), "$1.23");
 });
 
 test("initial session probe does not announce expiry; authenticated requests still do", async () => {
@@ -92,4 +95,10 @@ test("initial session probe does not announce expiry; authenticated requests sti
     if (originalWindow === undefined) delete globalThis.window;
     else globalThis.window = originalWindow;
   }
+});
+
+test("a damaged address opens a page instead of breaking the console", () => {
+  assert.deepEqual(parse("#/tasks/run_1"), { page: "tasks", id: "run_1" });
+  assert.deepEqual(parse("#/tasks/%E0%A4%A"), { page: "tasks", id: "%E0%A4%A" });
+  assert.deepEqual(parse("#/nowhere"), { page: "tasks", id: undefined });
 });

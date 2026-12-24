@@ -8,6 +8,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jstar0/soseek/internal/core"
@@ -70,6 +71,8 @@ func (s *execution) agent(ctx context.Context) {
 			s.fail(err)
 			s.modelFailure("planner", err)
 			s.gaps = append(s.gaps, "The planner stopped before completing its research.")
+			// Asking the same endpoint to write the answer would only fail again.
+			s.modelDown = modelReplaceable(asError(err))
 			return
 		}
 		m := completion.Message
@@ -96,25 +99,50 @@ func (s *execution) agent(ctx context.Context) {
 			return
 		}
 		beforeSources, beforeChars, beforeInspections := len(s.sourceIDs), s.chars, len(s.excerpts)
-		finished := false
-		for _, tool := range m.ToolCalls {
-			if ctx.Err() != nil {
-				return
-			}
-			started := time.Now()
+		// Searches and reads of one round do not depend on each other, so they run
+		// together. Their results are put in order afterwards.
+		type step struct {
+			key, payload string
+			started      time.Time
+			took         time.Duration
+			outcome      func() any
+			finished     bool
+		}
+		steps := make([]step, len(m.ToolCalls))
+		seen := map[string]bool{}
+		var group sync.WaitGroup
+		for i, tool := range m.ToolCalls {
+			steps[i] = step{key: toolFingerprint(tool), started: time.Now()}
 			if err := s.traceEvent(ctx, "planner_tool_started", map[string]any{"round": round + 1, "tool_call_id": tool.ID, "tool": traceText(tool.Function.Name, 64), "arguments": safeToolArguments(tool)}); err != nil {
+				group.Wait()
 				s.traceFailure(err)
 				return
 			}
-			key := toolFingerprint(tool)
-			payload, duplicate := previous[key]
+			_, repeated := previous[steps[i].key]
+			if name := tool.Function.Name; (name == "search" || name == "read") && !repeated && !seen[steps[i].key] {
+				group.Go(func() {
+					steps[i].outcome, steps[i].finished = s.executeTool(ctx, tool)
+					steps[i].took = time.Since(steps[i].started)
+				})
+			}
+			seen[steps[i].key] = true
+		}
+		group.Wait()
+		for i, tool := range m.ToolCalls {
+			if ctx.Err() != nil {
+				return
+			}
+			step := &steps[i]
+			payload, duplicate := previous[step.key]
 			if !duplicate {
-				var value any
-				value, finished = s.executeTool(ctx, tool)
-				b, _ := json.Marshal(value)
+				if step.outcome == nil {
+					step.outcome, step.finished = s.executeTool(ctx, tool)
+					step.took = time.Since(step.started)
+				}
+				b, _ := json.Marshal(step.outcome())
 				payload = string(b)
 				if tool.Function.Name != "finish" { // a questioned finish may be repeated
-					previous[key] = payload
+					previous[step.key] = payload
 				}
 			} else {
 				var original map[string]any
@@ -122,18 +150,19 @@ func (s *execution) agent(ctx context.Context) {
 				replayed, _ := json.Marshal(map[string]any{"tool_call_id": tool.ID, "tool": tool.Function.Name, "status": original["status"], "errors": original["errors"], "attempt_ids": []string{}, "attempts": []any{}, "upstream_attempt_count": 0, "local_only": true, "replayed": true, "reused_attempt_ids": original["attempt_ids"], "result": original["result"]})
 				payload = string(replayed)
 			}
-			if err := s.traceEvent(ctx, "planner_tool_finished", toolResultTrace(round+1, tool, payload, time.Since(started))); err != nil {
+			if err := s.traceEvent(ctx, "planner_tool_finished", toolResultTrace(round+1, tool, payload, step.took)); err != nil {
 				s.traceFailure(err)
 				return
 			}
 			messages = append(messages, core.Message{Role: "tool", ToolCallID: tool.ID, Content: payload})
-			s.checkpoint(ctx)
-			if s.halt {
+			if step.finished {
+				s.checkpoint(ctx)
 				return
 			}
-			if finished {
-				return
-			}
+		}
+		s.checkpoint(ctx)
+		if s.halt {
+			return
 		}
 		if len(s.sourceIDs) == beforeSources && s.chars == beforeChars && len(s.excerpts) == beforeInspections {
 			idle++
@@ -190,17 +219,50 @@ type finishArgs struct {
 	Answer  string   `json:"answer,omitempty"`
 }
 
-func (s *execution) executeTool(ctx context.Context, t core.ToolCall) (any, bool) {
+// action collects what one tool call did, also while others run beside it.
+type action struct {
+	attempts, cached []core.Attempt
+	failures         []core.Error
+	warnings         []string
+}
+type actionKey struct{}
+
+// note records something under the lock for the tool call that ctx belongs to.
+func (s *execution) note(ctx context.Context, record func(*action)) {
+	if a, ok := ctx.Value(actionKey{}).(*action); ok {
+		s.mu.Lock()
+		record(a)
+		s.mu.Unlock()
+	}
+}
+
+// failed is fail for code that may run as part of a tool call.
+func (s *execution) failed(ctx context.Context, err error) {
+	s.fail(err)
+	s.note(ctx, func(a *action) { a.failures = append(a.failures, *asError(err)) })
+}
+
+func (s *execution) warn(ctx context.Context, warnings ...string) {
 	s.mu.Lock()
-	beforeAttempts, beforeCached, beforeFailures, beforeWarnings := len(s.completedAttempts), len(s.cached), len(s.failures), len(s.warnings)
+	s.warnings = append(s.warnings, warnings...)
 	s.mu.Unlock()
-	value, finished := s.executeToolAction(ctx, t)
+	s.note(ctx, func(a *action) { a.warnings = append(a.warnings, warnings...) })
+}
+
+// executeTool runs a tool call. The returned function describes the outcome; call
+// it once no other tool call of the same round is running.
+func (s *execution) executeTool(ctx context.Context, t core.ToolCall) (func() any, bool) {
+	did := &action{}
+	value, finished := s.executeToolAction(context.WithValue(ctx, actionKey{}, did), t)
+	return func() any { return s.describe(t, did, value()) }, finished
+}
+
+func (s *execution) describe(t core.ToolCall, did *action, value any) any {
 	s.mu.Lock()
-	attempts := append([]core.Attempt{}, s.completedAttempts[beforeAttempts:]...)
-	attempts = append(attempts, s.cached[beforeCached:]...)
-	cachedCount := len(s.cached) - beforeCached
-	failures := append([]core.Error{}, s.failures[beforeFailures:]...)
-	warnings := append([]string{}, s.warnings[beforeWarnings:]...)
+	attempts := append(append([]core.Attempt{}, did.attempts...), did.cached...)
+	cachedCount := len(did.cached)
+	failures := append([]core.Error{}, did.failures...)
+	warnings := unique(did.warnings)
 	halted := s.halt
 	stop := s.stop
 	s.mu.Unlock()
@@ -244,11 +306,15 @@ func (s *execution) executeTool(ctx context.Context, t core.ToolCall) (any, bool
 		failures = append(failures, core.Error{Code: stop, Message: "Subsequent upstream calls have been stopped because an execution envelope was exceeded."})
 	}
 	local := t.Function.Name == "inspect" || t.Function.Name == "finish"
-	return map[string]any{"tool_call_id": t.ID, "tool": t.Function.Name, "status": status, "errors": failures, "attempt_ids": ids, "attempts": summary, "local_only": local, "upstream_attempt_count": len(attempts) - cachedCount, "warnings": warnings, "result": value}, finished
+	return map[string]any{"tool_call_id": t.ID, "tool": t.Function.Name, "status": status, "errors": failures, "attempt_ids": ids, "attempts": summary, "local_only": local, "upstream_attempt_count": len(attempts) - cachedCount, "warnings": warnings, "result": value}
 }
 
-func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (any, bool) {
-	errResult := func(err error) (any, bool) { s.fail(err); return map[string]any{"error": asError(err)}, false }
+func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (func() any, bool) {
+	now := func(v any) func() any { return func() any { return v } }
+	errResult := func(err error) (func() any, bool) {
+		s.failed(ctx, err)
+		return now(map[string]any{"error": asError(err)}), false
+	}
 	if t.Type != "" && t.Type != "function" {
 		return errResult(core.E("invalid_tool_call", "only function tools are accepted"))
 	}
@@ -265,7 +331,7 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (any
 		if err != nil {
 			return errResult(err)
 		}
-		return value, false
+		return now(value), false
 	case "search":
 		var a searchArgs
 		if err := strictJSON(t.Function.Arguments, &a); err != nil {
@@ -277,26 +343,29 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (any
 			return errResult(err)
 		}
 		s.search(ctx, plan.Request, t.ID, false)
-		return s.toolEvidence(t.ID, ""), false
+		return func() any { return s.toolEvidence(t.ID, "") }, false
 	case "read":
 		var a readArgs
 		if err := strictJSON(t.Function.Arguments, &a); err != nil || a.URL == "" {
 			return errResult(core.E("invalid_tool_call", "invalid read arguments"))
 		}
 		about := s.run.Request.Query + "\n" + a.About
-		if id := s.sourceIDs[fusion.CanonicalURL(a.URL)]; id != "" && s.readSources[id] && a.Provider == "" {
-			// The page is already saved. Another question about it is free.
-			s.mu.Lock()
+		s.mu.Lock()
+		id := s.sourceIDs[fusion.CanonicalURL(a.URL)]
+		saved := id != "" && s.readSources[id] && a.Provider == ""
+		if saved { // another question about a saved page is free
 			for i := range s.sources {
 				if s.sources[i].ID == id {
 					s.sources[i].Occurrences = append(s.sources[i].Occurrences, core.Occurrence{Provider: s.sources[i].FoundBy[0], QueryID: t.ID})
 				}
 			}
-			s.mu.Unlock()
-			return s.toolEvidence(t.ID, about), false
+		}
+		s.mu.Unlock()
+		if saved {
+			return func() any { return s.toolEvidence(t.ID, about) }, false
 		}
 		s.read(ctx, a.URL, core.Request{Provider: a.Provider}, t.ID)
-		return s.toolEvidence(t.ID, about), false
+		return func() any { return s.toolEvidence(t.ID, about) }, false
 	case "finish":
 		var a finishArgs
 		if err := strictJSON(t.Function.Arguments, &a); err != nil {
@@ -309,7 +378,7 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (any
 		if untried {
 			// Some models give up before the first search. Ask once more; a
 			// second finish is accepted.
-			return map[string]any{"finished": false, "message": "Nothing has been searched or read yet. Use search or read first. Call finish again only if the goal cannot be researched."}, false
+			return now(map[string]any{"finished": false, "message": "Nothing has been searched or read yet. Use search or read first. Call finish again only if the goal cannot be researched."}), false
 		}
 		if answer := strings.TrimSpace(a.Answer); answer != "" && s.run.Request.Operation == "answer" {
 			// An answer that fails this check is not shown; the separate writing
@@ -327,7 +396,7 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (any
 			s.stop = "evidence_incomplete"
 		}
 		_ = s.e.db.AddEvent(ctx, s.run.ID, "planner_finished", map[string]any{"gaps": len(s.gaps), "stop_reason": s.stop})
-		return map[string]any{"finished": true}, true
+		return now(map[string]any{"finished": true}), true
 	default:
 		return errResult(core.E("unknown_tool", "planner requested an unregistered tool"))
 	}

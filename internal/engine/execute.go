@@ -46,6 +46,7 @@ type execution struct {
 	stop                           string
 	halt                           bool
 	finishRefused                  bool
+	modelDown                      bool
 	cited                          map[string]bool
 	models                         []core.Channel
 }
@@ -77,20 +78,32 @@ func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
 	done := make(chan struct{})
 	defer close(done)
 	go func() {
-		t := time.NewTicker(200 * time.Millisecond)
-		defer t.Stop()
+		watcher, watches := e.db.(interface {
+			Watch(string) (<-chan struct{}, func())
+		})
 		for {
+			var changed <-chan struct{}
+			interval, forget := 200*time.Millisecond, func() {}
+			if watches {
+				interval = 2 * time.Second
+				changed, forget = watcher.Watch(run.ID)
+			}
+			if e.db.Cancelled(ctx, run.ID) {
+				forget()
+				cancel()
+				return
+			}
 			select {
 			case <-done:
+				forget()
 				return
 			case <-ctx.Done():
+				forget()
 				return
-			case <-t.C:
-				if e.db.Cancelled(ctx, run.ID) {
-					cancel()
-					return
-				}
+			case <-changed:
+			case <-time.After(interval):
 			}
+			forget()
 		}
 	}()
 	s := &execution{e: e, run: run, sourceIDs: map[string]string{}}
@@ -121,7 +134,7 @@ func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
 			if err != nil {
 				s.fail(err)
 			} else {
-				s.recordExclusions(req, op[1])
+				s.recordExclusions(ctx, req, op[1])
 				out, actual, err, _ := s.callProvider(ctx, req, cs[0], core.Call{Operation: op[1], Query: req.Query, URL: req.URL, Limit: req.Limit, Input: req.Input, Options: optionsFor(req.Options, cs[0].Provider)}, "native", 0)
 				if err != nil {
 					s.fail(err)
@@ -133,7 +146,7 @@ func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
 			}
 		}
 	}
-	if req.Operation == "answer" && ctx.Err() == nil && len(s.sources) > 0 && !s.halt && s.answer == "" {
+	if req.Operation == "answer" && ctx.Err() == nil && len(s.sources) > 0 && !s.halt && !s.modelDown && s.answer == "" {
 		s.synthesize(ctx)
 	}
 	result := s.result(ctx)
@@ -200,6 +213,9 @@ func (s *execution) result(ctx context.Context) core.Result {
 			r.Status = "failed"
 		}
 		r.Warnings = append(r.Warnings, "No validated cited answer was produced.")
+		if r.StopReason == "" || r.StopReason == "goal_completed" {
+			r.StopReason = "no_answer"
+		}
 	}
 	accountCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -278,7 +294,9 @@ func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, qu
 			s.mu.Lock()
 			s.cached = append(s.cached, core.Attempt{ID: fmt.Sprintf("cache-%d", len(s.cached)+1), RunID: s.run.ID, Provider: c.Provider, Channel: c.ID, Operation: call.Operation, Status: "succeeded", Cached: true, StartedAt: time.Now(), Usage: core.Usage{CostKnown: true}})
 			s.successes++
+			hit := s.cached[len(s.cached)-1]
 			s.mu.Unlock()
+			s.note(ctx, func(a *action) { a.cached = append(a.cached, hit) })
 			return *out, nil
 		}
 	}
@@ -308,7 +326,8 @@ func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, qu
 	callCtx, cancel := channelContext(ctx, c)
 	defer cancel()
 	out, callErr := s.e.up.Call(callCtx, c, call)
-	s.end(a, out.Usage, callErr, c)
+	a = s.end(a, out.Usage, callErr, c)
+	s.note(ctx, func(did *action) { did.attempts = append(did.attempts, a) })
 	if out.Usage.NativeCalls > 0 {
 		s.mu.Lock()
 		s.calls += int(out.Usage.NativeCalls) - nativeBound
@@ -394,7 +413,7 @@ func (s *execution) begin(ctx context.Context, c core.Channel, op string, native
 	_ = s.e.db.AddEvent(ctx, s.run.ID, "attempt_started", map[string]any{"attempt_id": a.ID, "provider": c.Provider, "channel": c.ID, "operation": op})
 	return a, release, nil
 }
-func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Channel) {
+func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Channel) core.Attempt {
 	now := time.Now()
 	a.FinishedAt = &now
 	if err == nil && !usage.CostKnown && usage.ReportedMicros == 0 && usage.EstimatedMicros == 0 {
@@ -448,6 +467,7 @@ func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Chan
 	s.completedAttempts = append(s.completedAttempts, a)
 	s.mu.Unlock()
 	_ = s.e.db.AddEvent(ctx, s.run.ID, "attempt_finished", map[string]any{"attempt_id": a.ID, "status": a.Status, "operation": a.Operation})
+	return a
 }
 
 // estimate prices reported credits or tokens at the administrator's declared
@@ -616,10 +636,10 @@ func sameCitation(a, b core.Citation) bool {
 }
 
 func (s *execution) search(ctx context.Context, req core.Request, qid string, broad bool) []core.Source {
-	s.recordExclusions(req, "search")
+	s.recordExclusions(ctx, req, "search")
 	cs, err := s.e.route(req, s.run.Principal, "search", broad)
 	if err != nil {
-		s.fail(err)
+		s.failed(ctx, err)
 		return nil
 	}
 	parallel := broad || len(req.Providers) > 0 || req.Profile == "broad"
@@ -661,7 +681,7 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 			go func(c core.Channel) {
 				defer wg.Done()
 				if err, _ := invoke(c, 0); err != nil {
-					s.fail(err)
+					s.failed(ctx, err)
 				}
 			}(c)
 		}
@@ -674,7 +694,7 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 			if err == nil {
 				break
 			}
-			s.fail(err)
+			s.failed(ctx, err)
 			ce := asError(err)
 			if remaining <= 0 || i == len(cs)-1 || req.Provider != "" || !fallbackAllowed(ce) {
 				break
@@ -688,23 +708,23 @@ func fallbackAllowed(e *core.Error) bool {
 }
 func (s *execution) read(ctx context.Context, raw string, req core.Request, qid string) {
 	req.URL = raw
-	s.recordExclusions(req, "read")
+	s.recordExclusions(ctx, req, "read")
 	s.mu.Lock()
 	if s.pages >= min(s.e.cfg.Limits.MaxPages, 6) {
 		s.mu.Unlock()
-		s.fail(core.E("page_limit", "maximum pages reached"))
+		s.failed(ctx, core.E("page_limit", "maximum pages reached"))
 		return
 	}
 	s.pages++
 	s.mu.Unlock()
 	cs, err := s.e.route(req, s.run.Principal, "read", false)
 	if err != nil {
-		s.fail(err)
+		s.failed(ctx, err)
 		return
 	}
 	out, actual, err, _ := s.callProvider(ctx, req, cs[0], core.Call{Operation: "read", URL: raw, Options: optionsFor(req.Options, cs[0].Provider)}, qid, 0)
 	if err != nil {
-		s.fail(err)
+		s.failed(ctx, err)
 		return
 	}
 	for i := range out.Sources {

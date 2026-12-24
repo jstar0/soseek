@@ -13,6 +13,14 @@ import (
 
 type resolver func(context.Context, string) ([]net.IPAddr, error)
 
+// WithResolver replaces name lookups, for the development server and tests.
+func (e *Engine) WithResolver(r func(context.Context, string) ([]net.IPAddr, error)) *Engine {
+	if r != nil {
+		e.resolve = r
+	}
+	return e
+}
+
 func defaultResolve(ctx context.Context, host string) ([]net.IPAddr, error) {
 	return net.DefaultResolver.LookupIPAddr(ctx, host)
 }

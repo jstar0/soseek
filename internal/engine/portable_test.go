@@ -3,9 +3,12 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jstar0/soseek/internal/core"
 )
@@ -231,5 +234,73 @@ func TestReportedCreditsReplaceTheCeiling(t *testing.T) {
 		if u := db.attempts[0].Usage; u.EstimatedMicros != want || u.CostKnown != (want == 0) {
 			t.Fatalf("%v credits: %+v", credits, u)
 		}
+	}
+}
+
+func TestOneRoundReadsPagesTogether(t *testing.T) {
+	e, _, up := fixture()
+	var running, most atomic.Int32
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		if c.Operation == "read" {
+			now := running.Add(1)
+			for {
+				if old := most.Load(); now <= old || most.CompareAndSwap(old, now) {
+					break
+				}
+			}
+			time.Sleep(60 * time.Millisecond)
+			running.Add(-1)
+			if strings.HasSuffix(c.URL, "/2") {
+				return core.Output{}, core.E("upstream_invalid_request", "no such page")
+			}
+			return core.Output{Sources: []core.Source{{URL: c.URL, Content: "text of " + c.URL}}, Usage: core.Usage{CostKnown: true}}, nil
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org/found", Snippet: "s"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	rounds := 0
+	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		if rounds++; rounds == 1 {
+			out := core.Completion{Message: core.Message{Role: "assistant"}, Usage: core.Usage{CostKnown: true}}
+			for i := 1; i <= 3; i++ {
+				out.Message.ToolCalls = append(out.Message.ToolCalls, tool("read", fmt.Sprintf(`{"url":"https://example.org/%d"}`, i), fmt.Sprint("t", i)).Message.ToolCalls...)
+			}
+			return out, nil
+		}
+		order := []string{}
+		for _, message := range m {
+			if message.Role != "tool" {
+				continue
+			}
+			order = append(order, message.ToolCallID)
+			var said struct {
+				Status   string   `json:"status"`
+				Attempts []string `json:"attempt_ids"`
+			}
+			_ = json.Unmarshal([]byte(message.Content.(string)), &said)
+			want := map[bool]string{true: "failed", false: "succeeded"}[message.ToolCallID == "t2"]
+			if said.Status != want || len(said.Attempts) != 1 {
+				t.Errorf("%s was told %s with attempts %v", message.ToolCallID, said.Status, said.Attempts)
+			}
+		}
+		if strings.Join(order, " ") != "t1 t2 t3" {
+			t.Errorf("results arrived as %v", order)
+		}
+		return finishWith("Done [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if most.Load() < 2 || r.Answer == "" {
+		t.Fatalf("at most %d pages at a time, answer %q", most.Load(), r.Answer)
+	}
+}
+
+func TestFailedModelIsNotAskedToWriteTheAnswer(t *testing.T) {
+	e, _, up := fixture()
+	asked := 0
+	up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+		asked++
+		return core.Completion{}, &core.Error{Code: "upstream_error", Message: "upstream returned HTTP 503", Uncertain: true}
+	}
+	if r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p"); asked != 1 || r.Status != "partial" || len(r.Results) == 0 {
+		t.Fatalf("asked %d times, %s with %d results", asked, r.Status, len(r.Results))
 	}
 }

@@ -143,6 +143,7 @@ func TestAdminContractUsesCookieSessionAndMutationCSRFHeaders(t *testing.T) {
 		"/admin/api/credentials", "/admin/api/credentials/{id}",
 		"/admin/api/credentials/{id}/disable", "/admin/api/runs",
 		"/admin/api/runs/{id}", "/admin/api/runs/{id}/cancel", "/admin/api/audit",
+		"/admin/api/spending", "/admin/api/services",
 	}
 	for _, path := range adminPaths {
 		item, ok := paths[path].(map[string]any)

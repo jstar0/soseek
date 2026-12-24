@@ -225,7 +225,7 @@ func attemptsQuery(ctx context.Context, q querier, runID string) ([]core.Attempt
 	return out, rows.Err()
 }
 func (s *Store) Attempts(ctx context.Context, runID string) ([]core.Attempt, error) {
-	return attemptsQuery(ctx, s.db, runID)
+	return attemptsQuery(ctx, s.read, runID)
 }
 func sumUsage(attempts []core.Attempt) core.Usage {
 	u := core.Usage{CostKnown: true}
@@ -245,7 +245,7 @@ func sumUsage(attempts []core.Attempt) core.Usage {
 
 func (s *Store) CacheGet(ctx context.Context, principalID, key string) (*core.Output, error) {
 	var j string
-	e := s.db.QueryRowContext(ctx, `SELECT data FROM cache WHERE principal_id=? AND key=? AND expires_at>?`, principalID, key, now()).Scan(&j)
+	e := s.read.QueryRowContext(ctx, `SELECT data FROM cache WHERE principal_id=? AND key=? AND expires_at>?`, principalID, key, now()).Scan(&j)
 	if errors.Is(e, sql.ErrNoRows) {
 		return nil, nil
 	}

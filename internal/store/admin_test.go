@@ -319,7 +319,7 @@ func TestAdminReadsAndMutationsDenyOrdinaryCaller(t *testing.T) {
 	caller := person(t, s, "caller", 1000)
 	_, err := s.ListAdminPrincipals(ctx, caller.ID)
 	requireCode(t, err, "forbidden")
-	_, err = s.ListAdminRuns(ctx, caller.ID, 10, "")
+	_, err = s.ListAdminRuns(ctx, caller.ID, 10, "", RunFilter{})
 	requireCode(t, err, "forbidden")
 	_, err = s.ListAudit(ctx, caller.ID, 10, "")
 	requireCode(t, err, "forbidden")
@@ -353,7 +353,7 @@ func TestAdminRunAndAuditPagination(t *testing.T) {
 	seen := map[string]bool{}
 	cursor := ""
 	for {
-		page, err := s.ListAdminRuns(ctx, admin.ID, 2, cursor)
+		page, err := s.ListAdminRuns(ctx, admin.ID, 2, cursor, RunFilter{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -406,9 +406,9 @@ func TestAdminRunAndAuditPagination(t *testing.T) {
 	if len(seenAudit) != 6 {
 		t.Fatalf("lost audit rows: %d", len(seenAudit))
 	}
-	_, err := s.ListAdminRuns(ctx, admin.ID, 101, "")
+	_, err := s.ListAdminRuns(ctx, admin.ID, 101, "", RunFilter{})
 	requireCode(t, err, "invalid_request")
-	_, err = s.ListAdminRuns(ctx, admin.ID, 10, "invalid")
+	_, err = s.ListAdminRuns(ctx, admin.ID, 10, "invalid", RunFilter{})
 	requireCode(t, err, "invalid_request")
 	_, err = s.ListAudit(ctx, admin.ID, 10, "-1")
 	requireCode(t, err, "invalid_request")
@@ -446,7 +446,7 @@ func TestAdminOverviewUTCAccountingAndSummaryPrivacy(t *testing.T) {
 	if overview.Statistics.TodayRuns != 1 || overview.Statistics.SucceededRuns != 1 || overview.Statistics.QueuedRuns != 1 || overview.Usage.ReportedMicros != 20 || overview.Usage.ReservedMicros != 100 {
 		t.Fatalf("overview omitted historical risk or UTC day: %+v", overview)
 	}
-	page, err := s.ListAdminRuns(ctx, admin.ID, 100, "")
+	page, err := s.ListAdminRuns(ctx, admin.ID, 100, "", RunFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -465,7 +465,7 @@ func TestAdminOverviewUTCAccountingAndSummaryPrivacy(t *testing.T) {
 	if _, err = s.db.Exec(`UPDATE runs SET request=? WHERE id=?`, string(longReq), r.ID); err != nil {
 		t.Fatal(err)
 	}
-	page, err = s.ListAdminRuns(ctx, admin.ID, 100, "")
+	page, err = s.ListAdminRuns(ctx, admin.ID, 100, "", RunFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
