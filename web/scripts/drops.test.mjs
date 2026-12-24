@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { APART, arrange, dropsOf, INKS, swell } from "../src/lib/drops.ts";
-import { isAddress, lengthOf, plain, shown, siteOf } from "../src/lib/text.ts";
+import fs from "node:fs";
+import { breakable, isAddress, lengthOf, plain, shown, siteOf, tidy, unwrap } from "../src/lib/text.ts";
+import { gapName } from "../src/lib/words.ts";
 
 const found = [
   { site: "go.dev", weight: 3, with: [1, 2] },
@@ -60,4 +62,46 @@ test("addresses and excerpts read like text", () => {
   assert.ok(!isAddress("what is https://example.com about"));
   assert.equal(lengthOf("想查什么？"), "short");
   assert.equal(lengthOf("x".repeat(200)), "long");
+});
+
+test("names in excerpts stay as they are", () => {
+  assert.equal(plain("PRAGMA wal_autocheckpoint and sqlite3_step() are _not_ the *same*, 2 * 3"), "PRAGMA wal_autocheckpoint and sqlite3_step() are not the same, 2 * 3");
+  assert.equal(plain("1\\. Overview of \\_names\\_"), "1. Overview of _names_");
+});
+
+test("a page is shown without what is not text", () => {
+  assert.equal(tidy('[![SQLite](https://a.example/b_(1).svg)](https://a.example/)\n\nSmall.'), "Small.");
+  assert.equal(tidy("One\n\n* * *\n\n- \n\n[](https://a.example/x)\n\nTwo"), "One\n\nTwo");
+  assert.equal(tidy('See [the page](https://a.example/w_(x) "Title"), [above](#top) and ![x](<Base64-Image-Removed>)here<br>now'), "See [the page](https://a.example/w_(x)), above and here now");
+  assert.equal(tidy("```\n![kept](x.png)\n* * *\n```"), "```\n![kept](x.png)\n* * *\n```");
+  assert.equal(tidy("A claim [S1][S2].\n| a | b |\n|---|---|\n| 1 | 2 |"), "A claim [S1][S2].\n| a | b |\n|---|---|\n| 1 | 2 |");
+  assert.equal(tidy("- [Age Rating\\\n\\\n4+\\\n\\\nYears](https://a.example/x)\n\nEnd\\"), "- [Age Rating · 4+ · Years](https://a.example/x)\n\nEnd");
+  assert.equal(tidy("> said\n>\n> more"), "> said\n>\n> more");
+  assert.equal(tidy("```\nnever closed\n* * *"), "```\nnever closed\n* * *");
+  assert.equal(breakable("src/main/A.java and 24/7 / x").replaceAll("\u200b", "|"), "src/|main/|A.java and 24/|7 / x");
+  assert.equal(tidy(tidy("a\n\n\n\n![x](y)\nb")), "a\n\nb");
+});
+
+test("every reason that the server writes has words for people", () => {
+  const source = ["agent", "execute"].map((f) => fs.readFileSync(new URL(`../../internal/engine/${f}.go`, import.meta.url), "utf8")).join("\n");
+  const reasons = [...source.matchAll(/s\.gaps = append\(s\.gaps, "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(reasons.length >= 10);
+  for (const reason of reasons) assert.ok(gapName(reason), reason);
+  assert.equal(gapName("No second independent source was found."), "");
+});
+
+test("a hostile page cannot freeze the console", () => {
+  const start = performance.now();
+  for (const part of ["[", "![", "[\\\n", "[a](", "![a](", "```\n", "*a ", "_a ", "- ", "| ", "<", "\\"]) {
+    tidy(part.repeat(60_000 / part.length));
+    plain(part.repeat(3000 / part.length));
+  }
+  assert.ok(performance.now() - start < 1500, `${Math.round(performance.now() - start)} ms`);
+});
+
+test("lines broken to fit a width run on", () => {
+  assert.deepEqual(unwrap(["To convert to WAL mode, use the pragma that is shown here on", "the next line."]), ["To convert to WAL mode, use the pragma that is shown here on the next line."]);
+  assert.deepEqual(unwrap(["Small.", "Fast."]), ["Small.", "Fast."]);
+  const statements = ["A long statement that stands on a line of its own. ".repeat(4), "Another one."];
+  assert.deepEqual(unwrap(statements), statements);
 });

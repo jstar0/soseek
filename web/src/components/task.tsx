@@ -8,10 +8,10 @@ import { duration, moment, money } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { leftTask, recall, remember, takePicture, takeWords } from "@/lib/opening";
 import { go } from "@/lib/router";
-import { lengthOf, plain, shown, siteOf } from "@/lib/text";
+import { breakable, lengthOf, plain, shown, siteOf, tidy } from "@/lib/text";
 import { announceChange, useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
-import { kindName, kindOf, operationName, problemName, providerInk, providerName } from "@/lib/words";
+import { gapName, kindName, kindOf, operationName, problemName, providerInk, providerName } from "@/lib/words";
 
 const ended = (status?: string) => !!status && status !== "running" && status !== "queued";
 /** What is pointed at: some sources, or one website with all its pages. */
@@ -204,14 +204,16 @@ function Outcome({ run, attempts }: { run: Run; attempts: Attempt[] }) {
         {!empty && <Note className="mt-1 text-base">{t("What was found until then is below.", "下面是出错之前找到的。")}</Note>}
       </div>
     );
+  // Some gaps are about the content, others say why the work ended.
+  const gaps = result?.gaps?.filter((gap) => !gapName(gap)) ?? [], why = [...new Set(result?.gaps?.map(gapName).filter(Boolean))].join(t(", ", "，")) || reason;
   if (run.status === "partial")
-    return result?.gaps?.length ? (
+    return gaps.length ? (
       <div>
         <p className="mb-1.5 font-semibold">{t("Not found", "没查到的部分")}</p>
-        <ul className="space-y-1 text-ink-2">{result.gaps.map((gap, i) => <li key={i}>{gap}</li>)}</ul>
+        <ul className="space-y-1 text-ink-2">{gaps.map((gap, i) => <li key={i}>{gap}</li>)}</ul>
       </div>
     ) : (
-      <Note>{t("Incomplete", "没查全")}{reason && t(`: ${reason}`, `：${reason}`)}{t(".", "。")}</Note>
+      <Note>{t("Incomplete", "没查全")}{why && t(`: ${why}`, `：${why}`)}{t(".", "。")}</Note>
     );
   if (empty) return <Note className="text-xl">{t("Nothing was found.", "什么也没查到。")}</Note>;
   return null;
@@ -238,14 +240,14 @@ function Results({ sources, answer, ink, point, pointed }: { sources: Source[]; 
 
 function Result({ source, ink, small, point, on }: { source: Source; ink?: number; small: boolean; point: (p: Pointed) => void; on: boolean }) {
   const href = safeLink(source.url), site = siteOf(source.url);
-  const text = plain(source.snippet || source.content || "").slice(0, 700);
+  const text = plain((source.snippet || source.content || "").slice(0, 3000)).slice(0, 700);
   const here = { sources: [source.source_id ?? ""], sites: [site] };
   return (
     <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-3.5" onPointerEnter={(e) => e.pointerType === "mouse" && point(here)} onPointerLeave={() => point(null)}>
       <span className={cn("mt-[0.28em] grid size-5 transition-transform duration-500", on && "scale-125")}><Dot ink={ink ?? 0} off={ink === undefined} size={20} /></span>
-      <div className="min-w-0">
+      <div className="min-w-0 wrap-anywhere">
         <h3 className={cn("leading-snug font-semibold tracking-[-0.012em]", small ? "text-lg" : "text-xl")}>
-          <a href={href} target="_blank" rel="noreferrer noopener" onFocus={() => point(here)} onBlur={() => point(null)} className="decoration-line-strong decoration-[1.5px] underline-offset-4 hover:underline">{plain(source.title || source.url || "")}</a>
+          <a href={href} target="_blank" rel="noreferrer noopener" onFocus={() => point(here)} onBlur={() => point(null)} className="decoration-line-strong decoration-[1.5px] underline-offset-4 hover:underline">{breakable(plain(source.title || source.url || ""))}</a>
         </h3>
         {/* Below an answer the excerpt would repeat it; pointing at a source shows it. */}
         {text && !small && <p className="mt-1.5 line-clamp-2 leading-relaxed break-words text-ink-2">{text}</p>}
@@ -268,7 +270,7 @@ function Words({ sources, pinned, ink }: { sources: Source[]; pinned: boolean; i
               <span className="mt-1"><Dot ink={ink(s) ?? 0} off={ink(s) === undefined} size={16} /></span>
               <div className="min-w-0">
                 <p className="truncate font-semibold">{pinned && href ? <a href={href} target="_blank" rel="noreferrer noopener" className="quiet-link">{plain(s.title || siteOf(s.url))}</a> : plain(s.title || siteOf(s.url))}</p>
-                <p className="line-clamp-4 text-sm leading-relaxed break-words text-ink-2">{plain(s.snippet || s.content || "").slice(0, 420)}</p>
+                <p className="line-clamp-4 text-sm leading-relaxed break-words text-ink-2">{plain((s.snippet || s.content || "").slice(0, 3000)).slice(0, 420)}</p>
               </div>
             </div>
           );
@@ -280,8 +282,9 @@ function Words({ sources, pinned, ink }: { sources: Source[]; pinned: boolean; i
 
 function PageText({ content: full, title }: { content: string; title?: string }) {
   // Most pages repeat their title as the first heading.
-  const [first, ...others] = full.trimStart().split("\n");
-  const content = title && first.replace(/^#+\s*/, "").trim() === title.trim() ? others.join("\n").trimStart() : full;
+  const text = useMemo(() => tidy(full), [full]);
+  const [first, ...others] = text.split("\n");
+  const content = title && plain(first) === plain(title) ? others.join("\n").trimStart() : text;
   const [all, setAll] = useState(false);
   const long = content.length > 4000;
   return (

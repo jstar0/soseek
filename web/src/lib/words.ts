@@ -74,3 +74,21 @@ export function problemName(code?: string) {
   };
   return known[code] ?? code.replaceAll("_", " ");
 }
+
+/** The reasons that the server writes among the gaps, in a few words; empty for a gap in the content. */
+export function gapName(gap: string) {
+  const known: [string, string][] = [
+    ["The planner stopped before", t("the model stopped early", "模型没查完就停了")],
+    ["Planner ended without retrieving", t("the model did not look anything up", "模型没有去查")],
+    ["Invalid planner output", t("the model gave an unreadable reply", "模型的回复无法读取")],
+    ["Two planner rounds produced no", t("more searches found nothing new", "继续查也没有新内容")],
+    ["The planner reached its configured", t("it reached the limit of rounds", "查询轮数到了上限")],
+    ["No external evidence", t("nothing usable was found", "没有找到能用的资料")],
+    ["No sources were found", t("nothing usable was found", "没有找到能用的资料")],
+    ["The generated answer did not pass", t("the answer named sources that do not exist, so it is not shown", "答案引用了不存在的来源，所以没有显示")],
+    ["The answer reached the model's output", t("the answer was too long and is cut off", "答案太长，被截断了")],
+    ["Upstream reported native tool usage", t("a service did more than allowed and was stopped", "有服务超出允许的用量，已停止")],
+    ["Upstream usage exceeded", t("a service cost more than allowed and was stopped", "有服务超出费用上限，已停止")],
+  ];
+  return known.find(([start]) => gap.startsWith(start))?.[1] ?? "";
+}

@@ -105,16 +105,19 @@ function Services({ data, reload, notify }: { data: { items: Service[]; search_o
     return s.operations.includes("planner") ? 100 : at < 0 ? 50 : at;
   };
   const items = [...(data?.items ?? [])].sort((a, b) => order(a) - order(b));
+  const roleOf = (s: Service) => (s.role === "leading" ? t("writes the answers", "写答案") : s.role === "fallback" ? t("spare", "备用") : data!.search_order[0] === s.provider && s.operations.includes("search") ? t("asked first", "优先用") : "");
+  /** Two accounts at one service are told apart by their own names. */
+  const twin = (s: Service) => items.some((o) => o.id !== s.id && o.provider === s.provider && roleOf(o) === roleOf(s));
   const others = (s: Service) => (s.credential?.channels ?? []).filter((c) => c !== s.id);
+  const nameOf = (s: Service) => providerName(s.provider) + (twin(s) ? ` (${s.id})` : "");
   return (
     <Section id="services" title={t("Services", "服务")}>
       {data && !items.length && <Note className="py-2">{t("None yet. Add one in the terminal:", "还没有。在终端里添加：")} <Code>soseek local add exa</Code></Note>}
       <ul>
         {items.map((s) => {
           const state = stateOf(s), st = s.statistics;
-          const role = s.role === "leading" ? t("writes the answers", "写答案") : s.role === "fallback" ? t("spare", "备用") : data!.search_order[0] === s.provider && s.operations.includes("search") ? t("asked first", "优先用") : "";
           return (
-            <Item key={s.id} mark={<Dot ink={providerInk(s.provider)} size={26} off={state.off} />} name={providerName(s.provider)} note={role || (s.id !== s.provider ? s.id : "")} state={state.text} bad={state.bad} usual={!s.state && !state.off} open={open === s.id} onOpen={() => setOpen(open === s.id ? "" : s.id)}>
+            <Item key={s.id} mark={<Dot ink={providerInk(s.provider)} size={26} off={state.off} />} name={providerName(s.provider)} note={[roleOf(s), twin(s) && s.id].filter(Boolean).join(" · ")} state={state.text} bad={state.bad} usual={!s.state && !state.off} open={open === s.id} onOpen={() => setOpen(open === s.id ? "" : s.id)}>
               <div className="text-ink-2">
                 <p className="break-words">{[...new Set(s.operations.map((o) => kindName(kindOf(o))))].join(t(", ", "、"))} · {s.model || s.host}</p>
                 <p>{st.calls ? t(`${count(st.calls)} calls in 24 hours, usually ${duration(st.median_ms)}${st.micros > 0 ? `, ${money(st.micros)}` : ""}`, `24 小时内用了 ${count(st.calls)} 次，通常 ${duration(st.median_ms)}${st.micros > 0 ? `，${money(st.micros)}` : ""}`) : t("Not used in the last 24 hours", "24 小时内没有用过")}{t(".", "。")}</p>
@@ -134,7 +137,7 @@ function Services({ data, reload, notify }: { data: { items: Service[]; search_o
       <Confirm
         open={!!asking}
         close={() => setAsking(null)}
-        title={asked?.what === "off" ? t(`Turn off ${providerName(asked.service.provider)}?`, `停用 ${providerName(asked.service.provider)}？`) : t("Use the original key again?", "恢复原来的密钥？")}
+        title={asked?.what === "off" ? t(`Turn off ${nameOf(asked.service)}?`, `停用 ${nameOf(asked.service)}？`) : t("Use the original key again?", "恢复原来的密钥？")}
         action={asked?.what === "off" ? t("Turn off", "停用") : t("Use original key", "恢复")}
         destructive={asked?.what === "off"}
         run={async () => {
