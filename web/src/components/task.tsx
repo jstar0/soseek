@@ -206,6 +206,10 @@ function Outcome({ run, attempts }: { run: Run; attempts: Attempt[] }) {
     );
   // Some gaps are about the content, others say why the work ended.
   const gaps = result?.gaps?.filter((gap) => !gapName(gap)) ?? [], why = [...new Set(result?.gaps?.map(gapName).filter(Boolean))].join(t(", ", "，")) || reason;
+  // Without its model an answer is only a search.
+  const model = !result?.answer && attempts.filter((a) => a.operation === "planner" && a.error).pop()?.error?.code;
+  if (run.status === "partial" && model)
+    return <Note>{t(`No answer: the model could not be used (${problemName(model)}).`, `没有答案：模型用不了（${problemName(model)}）。`)}{!empty && t(" What was found is below.", "查到的资料在下面。")}</Note>;
   if (run.status === "partial")
     return gaps.length ? (
       <div>

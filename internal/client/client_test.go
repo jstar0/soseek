@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +13,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -291,5 +294,97 @@ func TestConnectionConfigurationAndEnvironmentOverride(t *testing.T) {
 	t.Setenv("SOSEEK_CONNECTION", "invalid")
 	if _, err = Load(); err == nil {
 		t.Fatal("invalid override accepted")
+	}
+}
+
+// A request whose connection broke is sent again only when that cannot start a
+// second task.
+func TestBrokenConnectionIsRepeatedOnlyWhenSafe(t *testing.T) {
+	previous := reconnectAfter
+	reconnectAfter = []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { reconnectAfter = previous })
+	key := map[string]string{"Idempotency-Key": "the-same-key"}
+	for _, test := range []struct {
+		name, method string
+		headers      map[string]string
+		breaks       int // connections that break before one works
+		cut          bool
+		status       int
+		calls        int
+		ok           bool
+	}{
+		{name: "read", method: "GET", breaks: 2, calls: 3, ok: true},
+		{name: "answer cut off", method: "GET", breaks: 1, cut: true, calls: 2, ok: true},
+		{name: "submission with a key", method: "POST", headers: key, breaks: 2, calls: 3, ok: true},
+		{name: "always broken", method: "POST", headers: key, breaks: 9, calls: 3},
+		{name: "change without a key", method: "POST", breaks: 1, calls: 1},
+		{name: "refused by the server", method: "POST", headers: key, status: 500, calls: 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var seen []string
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				mu.Lock()
+				seen = append(seen, r.Header.Get("Idempotency-Key")+string(body))
+				n := len(seen)
+				mu.Unlock()
+				if n <= test.breaks {
+					if test.cut {
+						w.Header().Set("Content-Length", "100")
+						_, _ = w.Write([]byte(`{"a":`))
+					}
+					panic(http.ErrAbortHandler)
+				}
+				if test.status != 0 {
+					w.WriteHeader(test.status)
+				}
+				_, _ = w.Write([]byte(`{"a":1}`))
+			}))
+			defer s.Close()
+			c, err := New(s.URL, "token")
+			if err != nil {
+				t.Fatal(err)
+			}
+			// A kept connection that breaks is repeated by net/http itself.
+			c.HTTP.Transport.(*http.Transport).DisableKeepAlives = true
+			var body any
+			if test.method == "POST" {
+				body = map[string]int{"n": 1}
+			}
+			var out struct{ A int }
+			err = c.Do(context.Background(), test.method, "/", body, &out, test.headers)
+			if (err == nil) != test.ok || test.ok && out.A != 1 {
+				t.Fatalf("result %v %v", out, err)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(seen) != test.calls {
+				t.Fatalf("%d requests, want %d", len(seen), test.calls)
+			}
+			for _, one := range seen {
+				if one != seen[0] {
+					t.Fatalf("a different request was sent: %q", seen)
+				}
+			}
+		})
+	}
+}
+
+func TestStoppedCommandIsNotRepeated(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	var calls atomic.Int32
+	s := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		calls.Add(1)
+		cancel()
+		panic(http.ErrAbortHandler)
+	}))
+	defer s.Close()
+	c, err := New(s.URL, "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = c.Run(ctx, "run_1"); err == nil || calls.Load() != 1 {
+		t.Fatalf("%d requests, %v", calls.Load(), err)
 	}
 }

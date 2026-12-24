@@ -38,6 +38,8 @@
 - Searches and page reads that a model asks for together run at the same time.
 - An idle service uses no processor time, and large responses are compressed.
 - A request the service refused is no longer reported as possibly accepted.
+- When a connection breaks, the CLI connects again by itself. The same task is never
+  started or charged twice.
 - The installer picks the latest release.
 
 ### Fixed

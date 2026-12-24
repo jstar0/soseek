@@ -91,10 +91,13 @@ function stateOf(s: Service): { text: string; bad?: boolean; off?: boolean; help
     case "quota_cooling_down":
       return { text: t("Resting", "暂停中"), help: t("It asked for a pause and is used again shortly.", "对方要求暂停，稍后会自动恢复。") };
     case "":
-      return { text: t("Ready", "正常") };
+      return neverWorked(s) ? { text: t("Not working", "用不了"), bad: true } : { text: t("Ready", "正常") };
   }
   return { text: s.state.replaceAll("_", " "), bad: true };
 }
+
+/** A service that is set up, but has not worked once in the last 24 hours. */
+const neverWorked = (s: Service) => !s.state && !s.credential?.disabled && s.statistics.calls > 0 && s.statistics.failed === s.statistics.calls;
 
 function Services({ data, reload, notify }: { data: { items: Service[]; search_order: string[] } | null; reload: () => Promise<void>; notify: Notify }) {
   const [open, setOpen] = useState("");
@@ -117,11 +120,11 @@ function Services({ data, reload, notify }: { data: { items: Service[]; search_o
         {items.map((s) => {
           const state = stateOf(s), st = s.statistics;
           return (
-            <Item key={s.id} mark={<Dot ink={providerInk(s.provider)} size={26} off={state.off} />} name={providerName(s.provider)} note={[roleOf(s), twin(s) && s.id].filter(Boolean).join(" · ")} state={state.text} bad={state.bad} usual={!s.state && !state.off} open={open === s.id} onOpen={() => setOpen(open === s.id ? "" : s.id)}>
+            <Item key={s.id} mark={<Dot ink={providerInk(s.provider)} size={26} off={state.off} />} name={providerName(s.provider)} note={[roleOf(s), twin(s) && s.id].filter(Boolean).join(" · ")} state={state.text} bad={state.bad} usual={!s.state && !state.off && !state.bad} open={open === s.id} onOpen={() => setOpen(open === s.id ? "" : s.id)}>
               <div className="text-ink-2">
                 <p className="break-words">{[...new Set(s.operations.map((o) => kindName(kindOf(o))))].join(t(", ", "、"))} · {s.model || s.host}</p>
-                <p>{st.calls ? t(`${count(st.calls)} calls in 24 hours, usually ${duration(st.median_ms)}${st.micros > 0 ? `, ${money(st.micros)}` : ""}`, `24 小时内用了 ${count(st.calls)} 次，通常 ${duration(st.median_ms)}${st.micros > 0 ? `，${money(st.micros)}` : ""}`) : t("Not used in the last 24 hours", "24 小时内没有用过")}{t(".", "。")}</p>
-                {st.failed > 0 && <p>{t(`${st.failed} of them failed`, `其中 ${st.failed} 次没成功`)}{st.last_error && t(`, last: ${problemName(st.last_error)}`, `，最近一次：${problemName(st.last_error)}`)}{t(".", "。")}</p>}
+                <p>{st.calls ? t(`${count(st.calls)} calls in 24 hours${st.median_ms > 0 ? `, usually ${duration(st.median_ms)}` : ""}${st.micros > 0 ? `, ${money(st.micros)}` : ""}`, `24 小时内用了 ${count(st.calls)} 次${st.median_ms > 0 ? `，通常 ${duration(st.median_ms)}` : ""}${st.micros > 0 ? `，${money(st.micros)}` : ""}`) : t("Not used in the last 24 hours", "24 小时内没有用过")}{t(".", "。")}</p>
+                {st.failed > 0 && <p>{t(neverWorked(s) ? "None of them worked" : `${st.failed} of them failed`, neverWorked(s) ? "都没成功" : `其中 ${st.failed} 次没成功`)}{st.last_error && t(`, last: ${problemName(st.last_error)}`, `，最近一次：${problemName(st.last_error)}`)}{t(".", "。")}</p>}
                 {state.help && <p className={state.bad ? "text-bad" : ""}>{state.help}</p>}
               </div>
               <ServiceActions service={s} off={!!state.off} others={others(s)} reload={reload} notify={notify} ask={(what) => setAsking({ service: s, what })} />

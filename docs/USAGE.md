@@ -80,9 +80,11 @@ soseek auth login --server https://soseek.example.com --token-file /private/toke
 
 The token remains the same. `doctor` reports the effective connection mode.
 `SOSEEK_CONNECTION=environment` overrides a saved direct setting for one process.
-The CLI never automatically switches paths and resubmits a failed request.
-After fixing connectivity, recover an existing submission with its original
-`pending resume` ID instead of starting another search.
+When a connection breaks, the CLI tries the same path up to two more times. A
+submission is sent again with its original key, so the server starts one task and
+charges once. The CLI never switches paths on its own. If it still cannot connect,
+fix connectivity and use the reported `pending resume` ID instead of starting
+another search.
 
 Discovery separates implemented operations from configured channels and their
 verification state. Results are cached per server and identity for five minutes;
@@ -210,7 +212,7 @@ ID; it does not send cancellation. `runs cancel` explicitly asks the server to
 stop, and a task that already finished can remain finished.
 
 A connection failure during submission may occur after the server has accepted
-the work. The error contains a pending ID and the exact recovery command:
+the work. When reconnecting does not help, the error contains a pending ID and the exact recovery command:
 
 ```sh
 soseek pending list --json

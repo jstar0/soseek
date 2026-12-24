@@ -16,8 +16,9 @@ same page does not verify that page's claims. Generated citations still need
 review for semantic support.
 
 Before submitting work, the CLI saves a private pending record. If the response
-is lost, follow the reported `pending resume` command: it reuses the original
-request and key. Accepted records retain the run ID and remove the local query
+is lost, it sends the same request with the same key up to two more times. If that
+fails too, follow the reported `pending resume` command, which also reuses the
+original request and key. Accepted records retain the run ID and remove the local query
 body. Unacknowledged request bodies expire after 24 hours and are removed during
 pending cleanup. Do not issue a fresh search as a substitute for recovering an
 ambiguous submission unless you intend to create another run.

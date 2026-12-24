@@ -102,7 +102,7 @@ func TestLostSubmissionResumeUsesSameKeyAndBody(t *testing.T) {
 		requests = append(requests, req)
 		n := len(keys)
 		mu.Unlock()
-		if n == 1 {
+		if n <= 3 {
 			conn, _, err := w.(http.Hijacker).Hijack()
 			if err != nil {
 				t.Error(err)
@@ -123,8 +123,8 @@ func TestLostSubmissionResumeUsesSameKeyAndBody(t *testing.T) {
 	detail := obj["error"].(map[string]any)
 	id := detail["pending_id"].(string)
 	mu.Lock()
-	if len(keys) != 1 {
-		t.Error("unexpected automatic submission retry")
+	if len(keys) != 3 {
+		t.Errorf("%d attempts to submit, want 3", len(keys))
 	}
 	mu.Unlock()
 	code, out, _ = invoke(t, "pending", "resume", id, "--json", "--detach")
@@ -136,8 +136,13 @@ func TestLostSubmissionResumeUsesSameKeyAndBody(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(keys) != 2 || keys[0] != keys[1] || !reflect.DeepEqual(requests[0], requests[1]) {
-		t.Fatalf("changed replay identity/body: %#v %#v", keys, requests)
+	if len(keys) != 4 {
+		t.Fatalf("%d attempts to submit, want 4", len(keys))
+	}
+	for i := range keys {
+		if keys[i] != keys[0] || !reflect.DeepEqual(requests[i], requests[0]) {
+			t.Fatalf("changed replay identity/body: %#v %#v", keys, requests)
+		}
 	}
 	p, err := client.LoadPending(id)
 	if err != nil || p.Request != nil || p.RunID != "run_original" {

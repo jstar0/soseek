@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -135,13 +136,53 @@ func (c *Client) request(ctx context.Context, method, path string, body any, hea
 	return resp, nil
 }
 
-func (c *Client) Do(ctx context.Context, method, path string, body, out any, headers map[string]string) error {
+// reconnectAfter are the pauses before a request whose connection broke is sent again.
+var reconnectAfter = []time.Duration{300 * time.Millisecond, 1500 * time.Millisecond}
+
+// repeatable reports whether sending the request again cannot start a second
+// task: it only reads, or the server knows it again by its idempotency key.
+func repeatable(method string, headers map[string]string) bool {
+	return method == http.MethodGet || headers["Idempotency-Key"] != ""
+}
+
+// disconnected reports a connection that broke or was never made. An answer from
+// the server, a refused certificate, and a request that ran into the time limit
+// are not repeated.
+func disconnected(ctx context.Context, err error, took time.Duration) bool {
+	var answer *APIError
+	var certificate *tls.CertificateVerificationError
+	return err != nil && ctx.Err() == nil && took < 25*time.Second && !errors.As(err, &answer) && !errors.As(err, &certificate)
+}
+
+// exchange sends one request and reads the whole answer.
+func (c *Client) exchange(ctx context.Context, method, path string, body any, headers map[string]string) ([]byte, error) {
 	resp, err := c.request(ctx, method, path, body, headers)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
+	if err != nil {
+		return nil, fmt.Errorf("cloud response interrupted (connection=%s): %w", c.Connection, err)
+	}
+	return b, nil
+}
+
+func (c *Client) Do(ctx context.Context, method, path string, body, out any, headers map[string]string) error {
+	var b []byte
+	var err error
+	for attempt := 0; ; attempt++ {
+		started := time.Now()
+		b, err = c.exchange(ctx, method, path, body, headers)
+		if attempt == len(reconnectAfter) || !repeatable(method, headers) || !disconnected(ctx, err, time.Since(started)) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(reconnectAfter[attempt]):
+		}
+	}
 	if err != nil {
 		return err
 	}
