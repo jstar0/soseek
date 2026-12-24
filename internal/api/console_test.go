@@ -140,7 +140,7 @@ func TestConsoleRunsFindsAndExplainsTasks(t *testing.T) {
 	if status, _, _ = c.do("GET", "/admin/api/runs?state=x", "", ""); status != 400 {
 		t.Error("an unknown state was ignored", status)
 	}
-	if _, b, _ = c.do("GET", "/admin/api/spending?days=7", "", ""); !strings.Contains(string(b), `"reported_micros":7000`) || !strings.Contains(string(b), `"provider":"exa"`) {
+	if _, b, _ = c.do("GET", "/admin/api/spending?days=7", "", ""); !strings.Contains(string(b), `"reported_micros":7000`) || !strings.Contains(string(b), `"provider":"exa","calls":1`) || strings.Count(string(b), `"date":"`+time.Now().UTC().Format("2006-01-02")+`"`) != 2 {
 		t.Errorf("spending: %s", b)
 	}
 	if _, b, _ = c.do("GET", "/admin/api/services", "", ""); !strings.Contains(string(b), `"host":"api.example.org"`) || !strings.Contains(string(b), `"calls":1`) {

@@ -49,7 +49,7 @@ soseek open
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-dark.webp">
-  <img alt="The console: a list of tasks, and one answer with its sources, steps, and cost" src="docs/images/console-light.webp">
+  <img alt="The console: one answer, its sources, and a drop of color for each website it rests on" src="docs/images/console-light.webp">
 </picture>
 
 <sub>With sample data.</sub>

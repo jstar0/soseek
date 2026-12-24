@@ -1,9 +1,14 @@
+import { hash, INKS } from "./drops.ts";
 import { t } from "./i18n.ts";
 
 const names: Record<string, string> = { exa: "Exa", tavily: "Tavily", firecrawl: "Firecrawl", serper: "Serper", brave: "Brave", searxng: "SearXNG", jina: "Jina", grok: "Grok", openai: "OpenAI" };
 export const providerName = (id: string) => names[id] ?? id;
 
-/** The three kinds of upstream work. Color and label always appear together. */
+const inks: Record<string, number> = { exa: 1, tavily: 2, firecrawl: 0, openai: 5, grok: 4, brave: 6, jina: 7, serper: 3, searxng: 4 };
+/** A service has its own fixed color, like a website. */
+export const providerInk = (id: string) => inks[id] ?? hash(id) % INKS.length;
+
+/** The three kinds of upstream work. */
 export type Kind = "search" | "read" | "model";
 export function kindOf(operation: string): Kind {
   if (operation === "planner" || operation === "answer") return "model";
@@ -33,8 +38,8 @@ export const statusName = (status: string) =>
     queued: t("Waiting", "等待中"),
     running: t("Running", "进行中"),
     succeeded: t("Done", "完成"),
-    partial: t("Incomplete", "不完整"),
-    failed: t("Failed", "失败"),
+    partial: t("Incomplete", "没查全"),
+    failed: t("Failed", "没查成"),
     cancelled: t("Cancelled", "已取消"),
   })[status] ?? status;
 

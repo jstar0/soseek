@@ -105,9 +105,11 @@ type SpendingDay struct {
 	ReservedMicros  int64  `json:"reserved_micros"`
 }
 type SpendingService struct {
-	Provider string `json:"provider"`
-	Calls    int64  `json:"calls"`
-	Micros   int64  `json:"micros"`
+	Date        string `json:"date"`
+	PrincipalID string `json:"principal_id"`
+	Provider    string `json:"provider"`
+	Calls       int64  `json:"calls"`
+	Micros      int64  `json:"micros"`
 }
 type Spending struct {
 	Today    string            `json:"today"`
@@ -115,7 +117,7 @@ type Spending struct {
 	Services []SpendingService `json:"services"`
 }
 
-// Spending sums the ledger by UTC day and person, and calls by service.
+// Spending sums the ledger by UTC day and person, and calls by service as well.
 func (s *Store) Spending(ctx context.Context, actorID string, days int) (Spending, error) {
 	out := Spending{Days: []SpendingDay{}, Services: []SpendingService{}}
 	if err := requireAdmin(ctx, s.read, actorID); err != nil {
@@ -142,14 +144,14 @@ func (s *Store) Spending(ctx context.Context, actorID string, days int) (Spendin
 	if err = rows.Err(); err != nil {
 		return out, err
 	}
-	services, err := s.read.QueryContext(ctx, `SELECT COALESCE(json_extract(a.data,'$.provider'),''),count(*),SUM(a.reported+a.estimated) FROM attempts a JOIN ledger l ON l.run_id=a.run_id WHERE l.accepted_day>=? GROUP BY 1 ORDER BY 3 DESC`, from)
+	services, err := s.read.QueryContext(ctx, `SELECT l.accepted_day,l.principal_id,COALESCE(json_extract(a.data,'$.provider'),''),count(*),SUM(a.reported+a.estimated) FROM attempts a JOIN ledger l ON l.run_id=a.run_id WHERE l.accepted_day>=? GROUP BY 1,2,3 ORDER BY 1,2,3`, from)
 	if err != nil {
 		return out, err
 	}
 	defer services.Close()
 	for services.Next() {
 		var v SpendingService
-		if err = services.Scan(&v.Provider, &v.Calls, &v.Micros); err != nil {
+		if err = services.Scan(&v.Date, &v.PrincipalID, &v.Provider, &v.Calls, &v.Micros); err != nil {
 			return out, err
 		}
 		out.Services = append(out.Services, v)

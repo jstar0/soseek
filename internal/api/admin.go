@@ -403,12 +403,18 @@ func (s *Server) adminRun(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	drops, err := s.db.RunDrops(r.Context(), run.ID)
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	reply(w, 200, struct {
 		core.Run
 		PrincipalID string         `json:"principal_id"`
 		Principal   string         `json:"principal_name"`
 		Attempts    []core.Attempt `json:"attempts,omitempty"`
-	}{run, owner, run.Principal.Name, attempts})
+		Drops       []store.Drop   `json:"drops"`
+	}{run, owner, run.Principal.Name, attempts, drops})
 }
 func (s *Server) adminCancelRun(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")

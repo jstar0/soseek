@@ -59,6 +59,8 @@ type AdminRunSummary struct {
 	Problem        string     `json:"problem,omitempty"`
 	// Trace shows what the task did upstream, in milliseconds from its start.
 	Trace []TraceStep `json:"trace"`
+	// Drops shows which websites the result rests on.
+	Drops []Drop `json:"drops"`
 }
 type AdminRunPage struct {
 	Items      []AdminRunSummary `json:"items"`
@@ -619,7 +621,18 @@ func (s *Store) ListAdminRuns(ctx context.Context, actorID string, limit int, cu
 	if err != nil {
 		return page, err
 	}
+	ids := []any{}
+	for _, item := range page.Items {
+		ids = append(ids, item.ID)
+	}
+	drops, err := s.dropsOf(ctx, ids)
+	if err != nil {
+		return page, err
+	}
 	for i := range page.Items {
+		if page.Items[i].Drops = drops[page.Items[i].ID]; page.Items[i].Drops == nil {
+			page.Items[i].Drops = []Drop{}
+		}
 		if page.Items[i].Trace = traces[page.Items[i].ID]; page.Items[i].Trace == nil {
 			page.Items[i].Trace = []TraceStep{}
 		}

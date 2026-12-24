@@ -39,7 +39,7 @@ soseek open
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-dark.webp">
-  <img alt="控制台：左边是任务列表，右边是一个答案和它的来源、过程、花费" src="docs/images/console-light.webp">
+  <img alt="控制台：一个答案和它的来源；每个水滴是答案依据的一个网站" src="docs/images/console-light.webp">
 </picture>
 
 <sub>图中为示例数据。界面支持中文。</sub>

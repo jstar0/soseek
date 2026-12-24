@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export const pages = ["tasks", "spending", "services", "people", "history"] as const;
-export type Page = (typeof pages)[number];
+export type Page = "ask" | "tasks" | "spending" | "settings";
+export type Route = { page: Page; id?: string };
 
 const decoded = (id: string) => {
   try {
@@ -11,12 +11,19 @@ const decoded = (id: string) => {
   }
 };
 
-/** The address is #/page or #/tasks/ID, so back, reload and links work. */
-export function parse(hash: string): { page: Page; id?: string } {
+/**
+ * The address is #/ to ask, #/tasks for the log, #/tasks/ID, #/spending or
+ * #/settings/PART, so back, reload and links work. Parts of the settings used to
+ * be pages of their own; their addresses still work.
+ */
+export function parse(hash: string): Route {
   const [page, id] = hash.replace(/^#\/?/, "").split("/");
-  return { page: pages.includes(page as Page) ? (page as Page) : "tasks", id: id ? decoded(id) : undefined };
+  if (page === "tasks" || page === "settings") return { page, id: id ? decoded(id) : undefined };
+  if (page === "spending") return { page, id: undefined };
+  if (page === "services" || page === "people" || page === "history") return { page: "settings", id: page };
+  return { page: "ask", id: undefined };
 }
-export const link = (page: Page, id?: string) => `#/${page}${id ? "/" + encodeURIComponent(id) : ""}`;
+export const link = (page: Page, id?: string) => (page === "ask" ? "#/" : `#/${page}${id ? "/" + encodeURIComponent(id) : ""}`);
 export const go = (page: Page, id?: string) => {
   location.hash = link(page, id);
 };

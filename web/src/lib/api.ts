@@ -1,3 +1,4 @@
+import type { Found } from "./drops.ts";
 import { t } from "./i18n.ts";
 
 export type Principal = { id: string; name: string; daily_micros?: number; allowed_providers?: string[]; admin?: boolean; revoked?: boolean };
@@ -28,6 +29,7 @@ export type Task = {
   sources: number;
   problem?: string;
   trace: Step[];
+  drops: Found[];
 };
 export type Source = { source_id?: string; title?: string; url?: string; snippet?: string; content?: string; published_at?: string; found_by?: string[]; truncated?: boolean };
 export type Attempt = {
@@ -52,6 +54,7 @@ export type Run = {
   result?: { answer?: string; results?: Source[]; warnings?: string[]; gaps?: string[]; stop_reason?: string; usage?: Usage; attempts?: Attempt[] };
   attempts?: Attempt[];
   error?: { code?: string; message?: string };
+  drops: Found[];
 };
 export type Credential = { id: string; channels?: string[]; source?: "file" | "environment"; configured?: boolean; disabled?: boolean; overridden?: boolean };
 export type Service = {
@@ -68,7 +71,7 @@ export type Service = {
 export type Spending = {
   today: string;
   days: { date: string; principal_id: string; tasks: number; reported_micros: number; estimated_micros: number; reserved_micros: number }[];
-  services: { provider: string; calls: number; micros: number }[];
+  services: { date: string; principal_id: string; provider: string; calls: number; micros: number }[];
 };
 export type Audit = { id: number; actor_id: string; actor_name: string; action: string; target: string; created_at: string };
 export type Page<T> = { items: T[]; next_cursor?: string };
@@ -93,9 +96,9 @@ function explain(status: number, code = "", message = "") {
     case "queue_full":
       return t("Too many tasks are waiting. Try again in a moment.", "等待中的任务太多，请稍后再试。");
     case "planner_unavailable":
-      return t("No research model is ready. Check the Services page.", "没有可用的研究模型，请查看“服务”页。");
+      return t("No research model is ready. Look at Settings.", "没有可用的研究模型，请到“设置”里看看。");
     case "no_available_channel":
-      return t("No service is ready for this. Check the Services page.", "没有可用的服务，请查看“服务”页。");
+      return t("No service is ready for this. Look at Settings.", "没有可用的服务，请到“设置”里看看。");
     case "rate_limited":
       return t("Too many attempts. Wait one minute.", "尝试次数太多，请等一分钟。");
     case "gone":

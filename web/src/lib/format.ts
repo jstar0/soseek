@@ -10,18 +10,20 @@ export function money(value?: number) {
 }
 export function duration(ms?: number) {
   if (ms === undefined || Number.isNaN(ms)) return "—";
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+  const seconds = Math.max(0, ms) / 1000;
+  if (seconds < 60) {
+    const text = seconds < 0.1 ? "0.1" : seconds.toFixed(seconds < 10 ? 1 : 0);
+    return seconds < 0.1 ? t("under 0.1 s", "不到 0.1 秒") : t(`${text} s`, `${text} 秒`);
+  }
+  const minutes = Math.floor(seconds / 60), rest = Math.round(seconds % 60);
+  return t(`${minutes} min ${rest} s`, `${minutes} 分 ${rest} 秒`);
 }
 export function clock(value?: string) {
   if (!value) return "—";
   return new Date(value).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }
-export function moment(value?: string) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString(locale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-}
+/** "Today 14:05", or the date for older things. */
+export const moment = (value: string) => `${dayName(value)} ${clock(value)}`;
 export function ago(value?: string) {
   if (!value) return t("never", "从未");
   const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);

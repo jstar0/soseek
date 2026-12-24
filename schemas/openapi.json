@@ -4183,6 +4183,14 @@
               "$ref": "#/components/schemas/TraceStep"
             },
             "description": "Upstream calls in milliseconds from the start of the task."
+          },
+          "drops": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/Drop"
+            },
+            "description": "The websites that the result rests on, most important first."
           }
         },
         "additionalProperties": false,
@@ -4197,7 +4205,8 @@
           "usage",
           "expired",
           "sources",
-          "trace"
+          "trace",
+          "drops"
         ]
       },
       "AdminRunPage": {
@@ -4555,6 +4564,14 @@
           },
           "principal_id": {
             "type": "string"
+          },
+          "drops": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/Drop"
+            },
+            "description": "The websites that the result rests on, most important first. While the task runs, the websites found so far."
           }
         },
         "additionalProperties": false,
@@ -4567,7 +4584,8 @@
           "created_at",
           "updated_at",
           "deadline",
-          "cancel_requested"
+          "cancel_requested",
+          "drops"
         ]
       },
       "ConsoleTicket": {
@@ -4756,6 +4774,13 @@
             "items": {
               "type": "object",
               "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "principal_id": {
+                  "type": "string"
+                },
                 "provider": {
                   "type": "string"
                 },
@@ -4770,11 +4795,14 @@
               },
               "additionalProperties": false,
               "required": [
+                "date",
+                "principal_id",
                 "provider",
                 "calls",
                 "micros"
               ]
-            }
+            },
+            "description": "Calls and cost by day, person, and service."
           }
         },
         "additionalProperties": false,
@@ -4782,6 +4810,38 @@
           "today",
           "days",
           "services"
+        ]
+      },
+      "Drop": {
+        "type": "object",
+        "description": "One website in the picture of a result.",
+        "properties": {
+          "site": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "description": "How much of the result rests on this website, relative to the others."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Source IDs of its pages."
+          },
+          "with": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Positions of later websites in this list that back the same statement or have a similar excerpt."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "site",
+          "weight"
         ]
       }
     }

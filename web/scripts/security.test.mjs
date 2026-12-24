@@ -100,5 +100,7 @@ test("initial session probe does not announce expiry; authenticated requests sti
 test("a damaged address opens a page instead of breaking the console", () => {
   assert.deepEqual(parse("#/tasks/run_1"), { page: "tasks", id: "run_1" });
   assert.deepEqual(parse("#/tasks/%E0%A4%A"), { page: "tasks", id: "%E0%A4%A" });
-  assert.deepEqual(parse("#/nowhere"), { page: "tasks", id: undefined });
+  assert.deepEqual(parse("#/nowhere"), { page: "ask", id: undefined });
+  assert.deepEqual(parse(""), { page: "ask", id: undefined });
+  assert.deepEqual(parse("#/people"), { page: "settings", id: "people" }); // an address from before 0.3
 });

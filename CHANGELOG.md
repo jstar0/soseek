@@ -12,9 +12,11 @@
   question.
 - A second research model takes over when the first one fails.
 - An installer for Windows.
-- A new web console in English and Chinese, light and dark, for desktop and phone:
-  every task with its answer, sources, steps, and cost; spending by day, person, and
-  service; the state and recent failures of each service; a form to run a task.
+- A new web console in English and Chinese, light and dark, for desktop and phone. Ask
+  on the first page and watch the websites come in. Every result shows what it rests
+  on: one drop for each website, larger when more depends on it, joined when they say
+  the same. Also spending by day, person, and service, and the state and recent
+  failures of each service.
 - `soseek open` opens the console signed in, also for the service on your own
   computer.
 - `GET /v1/runs/{id}?wait=SECONDS` answers as soon as a task ends.

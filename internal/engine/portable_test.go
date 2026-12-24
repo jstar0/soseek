@@ -123,9 +123,12 @@ func TestAnswerIsWrittenInTheFinishingRound(t *testing.T) {
 		answer string
 		rounds int
 	}{"checked": {"Yes [S1].", 1}, "invented source": {"Yes [S99].", 2}, "no source": {"Yes.", 2}} {
-		e, _, up := fixture()
+		e, db, up := fixture()
 		rounds := 0
 		up.complete = func(_ context.Context, _ core.Channel, m []core.Message, tools []core.Tool, _ int) (core.Completion, error) {
+			if len(db.checkpoints) == 0 || len(db.checkpoints[0].Results) == 0 {
+				t.Error("people cannot see what the first search found while the model works")
+			}
 			if rounds++; len(tools) == 0 {
 				return core.Completion{Message: core.Message{Content: "Written separately [S1]."}, Usage: core.Usage{CostKnown: true}}, nil
 			}

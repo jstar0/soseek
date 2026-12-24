@@ -1,7 +1,7 @@
 # soseek console
 
-The web console of soseek: tasks, spending, services, people, and history. React,
-TypeScript, Vite, Tailwind, and shadcn/ui. The build is embedded in the Go programs
+The web console of soseek: ask something, read the result with its sources, and look
+after spending, services, and people. React, TypeScript, Vite, Tailwind, and shadcn/ui. The build is embedded in the Go programs
 and served under `/admin/`. The look and the reasons for it are in
 [DESIGN.md](DESIGN.md); how to use the console is in [docs/ADMIN.md](../docs/ADMIN.md).
 
@@ -32,12 +32,17 @@ API of the Go server.
 
 | Path | Content |
 | --- | --- |
-| `src/app.tsx` | sign-in, navigation, page switching |
-| `src/components/tasks.tsx`, `task-detail.tsx`, `answer.tsx`, `trace.tsx`, `compose.tsx` | tasks |
-| `src/components/spending.tsx`, `services.tsx`, `people.tsx`, `history.tsx` | one file per page |
+| `src/app.tsx` | sign-in, header, page switching, keyboard |
+| `src/components/ask.tsx`, `log.tsx`, `task.tsx`, `spending.tsx`, `settings.tsx` | one file per page |
+| `src/components/prose.tsx` | answers and page text, and which sources a statement cites |
+| `src/components/drops.tsx` | the large drops, the small pictures, and the marks in text |
 | `src/components/bits.tsx`, `confirm.tsx` | shared pieces |
-| `src/components/ui/` | shadcn/ui (new-york-v4), only imports and colors adapted |
-| `src/lib/` | API client, texts, formats, routes, themes |
+| `src/components/ui/` | shadcn/ui (new-york-v4), adapted to this look |
+| `src/lib/drops.ts` | sizes, colors, and places of drops; no drawing |
+| `src/lib/paint.ts` | draws drops: one WebGL shader, plain circles without WebGL |
+| `src/lib/stage.ts` | the one large body of drops, how it moves and when it rests |
+| `src/lib/opening.ts` | what a page knows about the page before it |
+| `src/lib/` (others) | API client, texts, formats, routes, themes |
 | `public/theme.js` | sets the theme before the first paint |
 
 ## Rules that protect people

@@ -135,23 +135,8 @@ func settings(dir, listen, upstream string) (core.Config, error) {
 	return cfg, config.Validate(cfg)
 }
 
-var topics = []struct{ question, title, host, fact string }{
-	{"Which Go 1.27 package implements post-quantum signatures?", "Go 1.27 Release Notes", "go.dev", "The new crypto/mldsa package implements ML-DSA as specified in FIPS 204."},
-	{"SQLite WAL mode default auto-checkpoint threshold", "Write-Ahead Logging", "www.sqlite.org", "By default, a checkpoint runs when the WAL file reaches 1000 pages."},
-	{"PostgreSQL autovacuum_vacuum_max_threshold default", "Automatic Vacuuming", "www.postgresql.org", "The default is 100,000,000 tuples. Setting it to -1 disables the limit."},
-	{"Compare rate limits of the main web search APIs for a small team", "Rate limits", "docs.example.com", "The free plan allows ten requests per minute; paid plans start at sixty."},
-	{"Kubernetes 1.38 release date and removed APIs", "Kubernetes 1.38", "kubernetes.io", "Kubernetes 1.38.0 was released on 16 December 2026."},
-	{"How does DNS rebinding bypass a loopback check?", "DNS rebinding", "example.org", "A name can resolve to a public address first and to a loopback address later."},
-	{"Rust 1.100 stabilized features", "Announcing Rust 1.100.0", "blog.rust-lang.org", "This release stabilizes several const functions and improves diagnostics."},
-	{"小型团队自建搜索服务要注意哪些安全问题？", "自建服务安全清单", "example.cn", "管理接口只监听回环地址，访问令牌按人发放并设置每日限额。"},
-	{"Python 3.15 lazy imports: how to opt out per module", "What's new in Python 3.15", "docs.python.org", "PEP 810 adds explicit lazy imports; a filter can disable them per module."},
-	{"Latest Node.js LTS codename and V8 version", "Node.js releases", "nodejs.org", "Node.js 26 is the current LTS line, codenamed Lithium."},
-	{"比较 SQLite 和 PostgreSQL 作为任务队列的并发写入能力", "并发写入对比", "example.cn", "SQLite 同一时间只允许一个写入者；PostgreSQL 按行加锁。"},
-	{"HTTP/3 deployment pitfalls with UDP rate limiting", "Deploying HTTP/3", "www.rfc-editor.org", "Many networks rate-limit UDP, so clients must fall back to HTTP/2."},
-}
-
 // upstream imitates search, reading and model services well enough for the real
-// adapters. Every text it returns is invented or a short factual sentence.
+// adapters.
 type upstream struct {
 	mu    sync.Mutex
 	delay float64
@@ -165,25 +150,36 @@ func (u *upstream) wait(from, to int) {
 	time.Sleep(time.Duration(d * float64(from+rand.IntN(max(1, to-from))) * float64(time.Millisecond)))
 }
 
-func pick(text string) int {
-	best, score := 0, -1
-	for i, topic := range topics {
-		if strings.Contains(text, topic.question) || strings.Contains(text, topic.host+"/") {
-			return i
+// closed is a page that no service can read.
+const closed = "https://intranet.example.com/status"
+
+// pick finds what a request is about, and the page if it names one.
+func pick(text string) (topic, page) {
+	for _, t := range topics {
+		if strings.Contains(text, t.question) {
+			return t, t.pages[0]
 		}
 	}
-	for i, topic := range topics {
+	for _, t := range topics {
+		for _, p := range t.pages {
+			if strings.Contains(text, p.url()) {
+				return t, p
+			}
+		}
+	}
+	best, score := topics[0], 0
+	for _, t := range topics {
 		n := 0
-		for _, word := range strings.Fields(strings.ToLower(topic.question)) {
-			if strings.Contains(strings.ToLower(text), word) {
+		for word := range strings.FieldsSeq(strings.ToLower(t.question)) {
+			if len(word) > 3 && strings.Contains(strings.ToLower(text), word) {
 				n++
 			}
 		}
 		if n > score {
-			best, score = i, n
+			best, score = t, n
 		}
 	}
-	return best
+	return best, best.pages[0]
 }
 
 func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -198,13 +194,19 @@ func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Write(encoded)
 	chance := h.Sum32() % 100
 	reply := func(v any) { w.Header().Set("Content-Type", "application/json"); _ = json.NewEncoder(w).Encode(v) }
-	topic := topics[pick(string(encoded))]
-	page := "https://" + topic.host + "/reference"
-	results := func(text string) []any {
-		out := []any{map[string]any{"url": page, "title": topic.title, "highlights": []string{topic.fact}, "content": topic.fact, "description": topic.fact, "text": text, "publishedDate": "2026-12-02T00:00:00Z"}}
-		for i, name := range []string{"Discussion", "A practical guide", "Changelog", "Notes from production"} {
-			other := topics[(pick(string(encoded))+i+1)%len(topics)]
-			out = append(out, map[string]any{"url": fmt.Sprintf("https://%s/%s", other.host, strings.ReplaceAll(strings.ToLower(name), " ", "-")), "title": name + ": " + topic.title, "highlights": []string{topic.fact + " " + other.fact}, "content": topic.fact, "description": topic.fact, "text": text})
+	if strings.Contains(string(encoded), closed) {
+		u.wait(300, 900)
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		return
+	}
+	topic, asked := pick(string(encoded))
+	result := func(i int, p page, text string) any {
+		date := time.Now().AddDate(0, 0, -20-i*47-int(chance)).UTC().Format(time.RFC3339)
+		return map[string]any{"url": p.url(), "title": p.title, "highlights": []string{p.text}, "content": p.text, "description": p.text, "text": text, "publishedDate": date}
+	}
+	results := func() (out []any) {
+		for i, p := range topic.pages {
+			out = append(out, result(i, p, ""))
 		}
 		return out
 	}
@@ -223,9 +225,13 @@ func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				turns++
 			}
 		}
-		name, args := "finish", map[string]any{"summary": "", "gaps": []string{}, "answer": topic.fact + " [S1]\n\nThe other sources repeat this without adding evidence [S2]."}
+		answer := topic.answer
+		if answer == "" {
+			answer = topic.pages[0].text + " [S1]\n\n" + topic.pages[1].text + " [S2]"
+		}
+		name, args := "finish", map[string]any{"summary": "", "gaps": []string{}, "answer": answer}
 		if turns == 0 && chance < 60 {
-			name, args = "read", map[string]any{"url": page, "about": topic.question}
+			name, args = "read", map[string]any{"url": topic.pages[0].url(), "about": topic.question}
 		} else if chance > 88 {
 			args["gaps"] = []string{"No second independent source was found."}
 		}
@@ -233,10 +239,10 @@ func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(map[string]any{"model": body["model"], "usage": usage, "choices": []any{map[string]any{"finish_reason": "tool_calls", "message": map[string]any{"role": "assistant", "content": nil, "tool_calls": []any{map[string]any{"id": fmt.Sprint("c", h.Sum32()), "type": "function", "function": map[string]any{"name": name, "arguments": string(encodedArgs)}}}}}}})
 	case strings.HasSuffix(path, "/scrape"):
 		u.wait(700, 2600)
-		reply(map[string]any{"success": true, "data": map[string]any{"markdown": article(topic.title, topic.fact), "metadata": map[string]any{"title": topic.title, "sourceURL": page, "creditsUsed": 1}}})
+		reply(map[string]any{"success": true, "data": map[string]any{"markdown": asked.article(), "metadata": map[string]any{"title": asked.title, "sourceURL": asked.url(), "creditsUsed": 1}}})
 	case strings.HasPrefix(path, "/firecrawl"):
 		u.wait(500, 1500)
-		reply(map[string]any{"success": true, "creditsUsed": 2, "data": map[string]any{"web": results("")}})
+		reply(map[string]any{"success": true, "creditsUsed": 2, "data": map[string]any{"web": results()}})
 	case strings.HasPrefix(path, "/tavily"):
 		u.wait(300, 1100)
 		if chance < 9 {
@@ -244,27 +250,22 @@ func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(429)
 			return
 		}
-		reply(map[string]any{"results": results(""), "usage": map[string]any{"credits": 1}})
+		reply(map[string]any{"results": results(), "usage": map[string]any{"credits": 1}})
 	case strings.HasSuffix(path, "/contents"):
 		u.wait(400, 1800)
 		if chance < 6 {
 			w.WriteHeader(500)
 			return
 		}
-		reply(map[string]any{"results": results(article(topic.title, topic.fact))[:1], "costDollars": map[string]any{"total": 0.001}})
+		reply(map[string]any{"results": []any{result(0, asked, asked.article())}, "costDollars": map[string]any{"total": 0.001}})
 	default:
 		u.wait(250, 900)
 		if chance < 3 {
 			w.WriteHeader(500)
 			return
 		}
-		reply(map[string]any{"results": results(""), "costDollars": map[string]any{"total": 0.007}})
+		reply(map[string]any{"results": results(), "costDollars": map[string]any{"total": 0.007}})
 	}
-}
-
-func article(title, fact string) string {
-	filler := strings.Repeat("This section explains background that the question does not ask about. ", 12)
-	return "# " + title + "\n\n" + filler + "\n\n## Details\n\n" + fact + "\n\n## History\n\n" + filler + "\n\n## Compatibility\n\n" + filler
 }
 
 // invent runs real tasks against the invented upstream.
@@ -278,8 +279,10 @@ func invent(ctx context.Context, base string, tokens []string, n int) error {
 		switch k := random.IntN(10); {
 		case k < 3:
 			req.Operation = "answer"
+		case k < 5 && random.IntN(6) == 0:
+			req.Operation, req.Query, req.URL = "read", "", closed
 		case k < 5:
-			req.Operation, req.Query, req.URL = "read", "", "https://"+topic.host+"/reference"
+			req.Operation, req.Query, req.URL = "read", "", topic.pages[random.IntN(len(topic.pages))].url()
 		case k == 5:
 			req.Providers = []string{"exa", "tavily"}
 		case k == 6:
@@ -423,8 +426,10 @@ func past(db *sql.DB, random *rand.Rand, id, person string, at time.Time) error 
 		if n > 0 {
 			a.Provider, a.Channel, a.Operation = "openai", "model", "planner"
 			a.Usage = core.Usage{EstimatedMicros: 5000 + random.Int64N(16000)}
-		} else if random.IntN(6) == 0 {
+		} else if other := random.IntN(6); other == 0 {
 			a.Provider, a.Channel, a.Usage = "firecrawl", "firecrawl", core.Usage{EstimatedMicros: 4000}
+		} else if other < 3 {
+			a.Provider, a.Channel, a.Usage = "tavily", "tavily", core.Usage{EstimatedMicros: 8000}
 		}
 		finished := a.StartedAt.Add(900 * time.Millisecond)
 		a.FinishedAt = &finished

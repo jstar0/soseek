@@ -3,72 +3,44 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Ink and highlighter. The yellow marks one thing at a time: where you are, and
-   which evidence an answer rests on. See DESIGN.md in this folder. */
+/* The page itself has no color. All color comes from drops: see DESIGN.md. */
 :root {
   color-scheme: light;
-  --ground: #ffffff;
-  --panel: #f5f6f8;
+  --ground: #fdfdfc;
+  --panel: #f1f1ef;
   --raised: #ffffff;
-  --ink: #14171f;
-  --ink-2: #4f5665;
-  --ink-3: #6b7282;
-  --line: #e4e6eb;
-  --line-strong: #cfd3db;
-  --rail: #171b26;
-  --rail-ink: #c5cad6;
-  --rail-line: #2a3040;
-  --mark: #ffe14d;
-  --mark-ink: #171b26;
-  --mark-soft: #fff3ad;
-  --action: #171b26;
-  --action-ink: #ffffff;
-  --focus: #257de0;
-  --search: #257de0;
-  --read: #00a888;
-  --model: #6a4ce2;
-  --good: #0b7a4b;
-  --warn: #a84a00;
-  --bad: #c62828;
-  --shadow: 0 12px 32px -8px rgb(20 23 31 / 0.22), 0 2px 6px rgb(20 23 31 / 0.08);
+  --ink: #111214;
+  --ink-2: #5f6269;
+  --ink-3: #6f7279;
+  --line: #e8e8e5;
+  --line-strong: #c9c9c5;
+  --bad: #c4222b;
+  --shadow: 0 24px 70px -18px rgb(17 18 20 / 0.28), 0 2px 10px rgb(17 18 20 / 0.05);
+  --pad: clamp(20px, 4vw, 60px);
+  --ease: cubic-bezier(0.2, 0.85, 0.2, 1);
 }
 .dark {
   color-scheme: dark;
-  --ground: #15171c;
-  --panel: #1c1f26;
-  --raised: #20242c;
-  --ink: #eceef2;
-  --ink-2: #b0b6c3;
-  --ink-3: #8d94a3;
-  --line: #2a2e38;
-  --line-strong: #3b414e;
-  --rail: #0e1014;
-  --rail-ink: #b0b6c3;
-  --rail-line: #22262f;
-  --mark: #ffe14d;
-  --mark-ink: #171b26;
-  --mark-soft: #4a430f;
-  --action: #eceef2;
-  --action-ink: #15171c;
-  --focus: #338ced;
-  --search: #338ced;
-  --read: #00a888;
-  --model: #9887ef;
-  --good: #4cc38a;
-  --warn: #f0a04b;
-  --bad: #f2787a;
-  --shadow: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --ground: #0f0f11;
+  --panel: #1c1c20;
+  --raised: #1e1e22;
+  --ink: #f5f5f3;
+  --ink-2: #a6a8af;
+  --ink-3: #8c8f97;
+  --line: #28282d;
+  --line-strong: #46464d;
+  --bad: #ff8a86;
+  --shadow: 0 24px 70px -18px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
-  --font-sans: "Instrument Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --text-2xs: 0.6875rem;
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-base: 0.875rem;
-  --text-lg: 1rem;
-  --text-xl: 1.25rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
   --color-ground: var(--ground);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -77,26 +49,14 @@
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-rail: var(--rail);
-  --color-rail-ink: var(--rail-ink);
-  --color-rail-line: var(--rail-line);
-  --color-mark: var(--mark);
-  --color-mark-ink: var(--mark-ink);
-  --color-mark-soft: var(--mark-soft);
-  --color-good: var(--good);
-  --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --color-search: var(--search);
-  --color-read: var(--read);
-  --color-model: var(--model);
-  --color-focus: var(--focus);
   /* names used by the shadcn/ui components */
-  --color-background: var(--ground);
+  --color-background: var(--raised);
   --color-foreground: var(--ink);
   --color-popover: var(--raised);
   --color-popover-foreground: var(--ink);
-  --color-primary: var(--action);
-  --color-primary-foreground: var(--action-ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--ground);
   --color-secondary: var(--panel);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--panel);
@@ -106,11 +66,11 @@
   --color-destructive: var(--bad);
   --color-border: var(--line);
   --color-input: var(--line-strong);
-  --color-ring: var(--focus);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --color-ring: var(--ink);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
   --shadow-float: var(--shadow);
 }
 
@@ -119,51 +79,229 @@
     @apply border-line;
   }
   html {
+    background: var(--ground);
     scrollbar-color: var(--line-strong) transparent;
+    scrollbar-gutter: stable;
   }
   body {
-    @apply m-0 bg-ground font-sans text-base text-ink antialiased;
-    font-variant-numeric: tabular-nums;
-    caret-color: var(--focus);
-  }
-  h1,
-  h2,
-  h3 {
-    text-wrap: balance;
+    @apply m-0 font-sans text-base text-ink antialiased;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   summary {
     cursor: pointer;
   }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
   :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+    border-radius: 6px;
   }
   ::selection {
-    background: var(--mark);
-    color: var(--mark-ink);
+    background: var(--ink);
+    color: var(--ground);
   }
   ::placeholder {
     color: var(--ink-3);
     opacity: 1;
   }
-  a.link {
+}
+
+@layer components {
+  /* The first line of every page. A question keeps its size and width from the
+     moment it is typed, so that it only has to move, never to wrap again. */
+  .title {
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    font-size: clamp(34px, 3.7vw, 56px);
+  }
+  .question {
+    display: block;
+    width: 100%;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.16;
+    font-size: var(--size);
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+  .question[data-length="short"] {
+    --size: clamp(32px, 4vw, 60px);
+  }
+  .question[data-length="medium"] {
+    --size: clamp(27px, 2.9vw, 43px);
+  }
+  .question[data-length="long"] {
+    --size: clamp(22px, 2vw, 29px);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .stage-names {
+    overflow: hidden;
+  }
+  .stage-names > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    text-align: center;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    transition: opacity 0.3s;
+  }
+  .stage-names small {
+    display: block;
+    font-size: 0.82em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Two columns: words on the left, drops on the right. */
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-inline: var(--pad);
+    column-gap: clamp(24px, 4vw, 72px);
+  }
+  .words {
+    min-width: 0;
+    padding-block: 128px 120px;
+  }
+  .side {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 148px;
+    height: 100svh;
+    padding-block: 72px 28px;
+  }
+  .in {
+    animation: in 0.5s var(--ease) both;
+  }
+  .appear {
+    animation: appear 0.28s ease-out both;
+  }
+  /* After the question has moved to its place. */
+  .later {
+    animation: appear 0.3s ease-out 0.16s both;
+  }
+  .waiting {
+    animation: waiting 1.8s ease-in-out infinite;
+  }
+  .rows > li > a canvas {
+    transition: transform 0.5s var(--ease);
+  }
+  .rows > li > a:hover canvas,
+  .rows > li > a:focus-visible canvas {
+    transform: scale(1.22);
+  }
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.38s var(--ease),
+      visibility 0s 0.38s;
+  }
+  .fold > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fold[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.38s var(--ease),
+      visibility 0s;
+  }
+  .quiet-link {
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
-    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s;
   }
-  a.link:hover {
+  .quiet-link:hover {
     text-decoration-color: currentColor;
+  }
+  .said {
+    transition: opacity 0.3s;
+  }
+  .pointing .said:not([data-on="true"]),
+  .pointing .unsaid {
+    opacity: 0.32;
+  }
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes waiting {
+  50% {
+    opacity: 0.45;
   }
 }
 
+@media (max-width: 860px) {
+  /* The drops scroll with the page here, so the canvas belongs to the page. */
+  .stage {
+    position: absolute;
+    height: 100svh;
+  }
+  /* One column: the first line, the drops, then everything else. */
+  .pair {
+    display: flex;
+    flex-direction: column;
+  }
+  .words {
+    display: contents;
+  }
+  .lead {
+    order: 1;
+    padding-top: 112px;
+  }
+  .side {
+    order: 2;
+    position: static;
+    display: block;
+    flex: none;
+    height: 35svh;
+    padding: 0;
+  }
+  .rest {
+    order: 3;
+    padding-bottom: 80px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
