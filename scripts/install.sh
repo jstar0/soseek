@@ -10,7 +10,7 @@ while [ "$#" -gt 0 ]; do
         --version) [ "$#" -ge 2 ] || exit 2; install_version=$2; shift 2;;
         --prefix) [ "$#" -ge 2 ] || exit 2; install_prefix=$2; shift 2;;
         --base-url) [ "$#" -ge 2 ] || exit 2; install_base=$2; shift 2;;
-        --help|-h) printf '%s\n' 'Usage: install.sh [--version 0.3.0] [--prefix ~/.local/bin] [--base-url HTTPS_RELEASE_DOWNLOAD_URL]'; exit 0;;
+        --help|-h) printf '%s\n' 'Usage: install.sh [--version 0.4.0] [--prefix ~/.local/bin] [--base-url HTTPS_RELEASE_DOWNLOAD_URL]'; exit 0;;
         *) printf '%s\n' "Unknown option: $1" >&2; exit 2;;
     esac
 done

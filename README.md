@@ -261,7 +261,7 @@ the search quality or billing behavior of a live provider. Real acceptance must
 exercise CLI → service → the configured provider, including the intended research
 model.
 
-`scripts/release.sh 0.3.0` builds macOS/Linux/Windows clients for arm64 and amd64,
+`scripts/release.sh 0.4.0` builds macOS/Linux/Windows clients for arm64 and amd64,
 Linux server binaries, archives, and checksums. It does not publish them.
 
 Architecture and remaining design boundaries are described in [DESIGN.md](DESIGN.md),

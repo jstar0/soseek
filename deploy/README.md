@@ -57,7 +57,7 @@ docker load -i soseek_0.1.0_linux_amd64_image.tar.gz
 SOSEEK_IMAGE=soseek:0.1.0 docker compose up -d --no-build
 ```
 
-Compose defaults to the local `soseek:0.3.0` image; `SOSEEK_IMAGE` can select an
+Compose defaults to the local `soseek:0.4.0` image; `SOSEEK_IMAGE` can select an
 explicit alternative tag. Image load does not import configuration, API keys,
 personal tokens or a database. ARM64 hosts should build their native image or
 explicitly provide their own emulation setup.
