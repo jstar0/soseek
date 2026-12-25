@@ -429,6 +429,11 @@ func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Chan
 	if err != nil {
 		a.Error = asError(err)
 		a.Status = "failed"
+		if a.Operation == "planner" && gatewayRefused(a.Error) {
+			a.Error.Uncertain = false
+			usage = core.Usage{CostKnown: true}
+			a.Usage = usage
+		}
 		if a.Error.Uncertain || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			a.Status = "uncertain"
 			a.Error.Uncertain = true

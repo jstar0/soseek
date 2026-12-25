@@ -128,4 +128,22 @@ var topics = []topic{
 			{"css-tricks.com", "/css-container-queries/", "CSS container queries", "An element cannot query itself: the container has to be one of its ancestors."},
 			{"caniuse.com", "/css-container-queries", "Can I use container queries?", "Supported by current versions of all major browsers."},
 		}},
+	{"Should our app make users change their passwords every 90 days? What do NIST, the FTC, and the UK NCSC say?",
+		"**No.** Change a password when there is evidence of compromise, not on a calendar [S1][S2][S3].\n\n**NIST** does not let services require periodic changes, but they must force one when there is evidence of compromise [S1]. People who expect the next change pick weaker passwords and vary them in ways that are easy to guess [S4].\n\n**NCSC**, in the UK, found that regular changing harms rather than improves security [S2]. A stolen password is usually used at once, long before it would expire [S5].\n\n**FTC** staff wrote that required changes may do more harm than good [S3].",
+		[]page{
+			{"pages.nist.gov", "/800-63-4/sp800-63b/authenticators/", "Authenticators", "Services do not require periodic password changes, but force one when there is evidence of compromise."},
+			{"www.ncsc.gov.uk", "/collection/passwords/updating-your-approach", "Updating your approach", "Regular expiry adds work and leads to predictable small changes. Change a password when it may be known to others."},
+			{"www.ftc.gov", "/policy/advocacy-research/tech-at-ftc/2016/03/time-rethink-mandatory-password-changes", "Time to rethink mandatory password changes", "Users who must change passwords often start with weaker ones, so required changes may do more harm than good."},
+			{"pages.nist.gov", "/800-63-FAQ/", "Digital identity guidelines: questions", "People who expect the next change pick weaker passwords and vary them in predictable ways."},
+			{"www.ncsc.gov.uk", "/blog-post/problems-forcing-regular-password-expiry", "The problems with forcing regular password expiry", "A stolen password is usually used at once, long before it would expire."},
+		}},
+	{"做登录功能，要不要强制用户每 90 天改密码？NIST、FTC 和英国 NCSC 怎么说？",
+		"**不要。**已知或怀疑泄露时，才要求更换 [S1][S2][S3]。\n\n**NIST** 不允许服务要求用户定期改密码；但若有证据表明密码已被攻破，就必须强制更换 [S1]。人们知道很快又要换，就会选更弱的密码，再做容易猜到的小改动 [S4]。\n\n**英国 NCSC** 认为定期更换会增加负担、催生可预测的小改动 [S2]。失窃的密码通常马上就被使用，等不到过期 [S5]。\n\n**FTC** 的技术负责人写过，强制更换可能弊大于利 [S3]。",
+		[]page{
+			{"pages.nist.gov", "/800-63-4/sp800-63b/authenticators/", "Authenticators", "服务不得要求用户定期改密码；有证据表明密码已被攻破时必须强制更换。"},
+			{"www.ncsc.gov.uk", "/collection/passwords/updating-your-approach", "Updating your approach", "定期过期会增加负担，催生可预测的小改动。有泄露迹象时才换。"},
+			{"www.ftc.gov", "/policy/advocacy-research/tech-at-ftc/2016/03/time-rethink-mandatory-password-changes", "Time to rethink mandatory password changes", "必须频繁更换的人一开始就会选更弱的密码，强制更换可能弊大于利。"},
+			{"pages.nist.gov", "/800-63-FAQ/", "Digital identity guidelines: questions", "人们知道很快又要换，就会选更弱的密码，再做容易猜到的小改动。"},
+			{"www.ncsc.gov.uk", "/blog-post/problems-forcing-regular-password-expiry", "The problems with forcing regular password expiry", "失窃的密码通常马上就被使用，等不到过期。"},
+		}},
 }

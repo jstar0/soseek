@@ -1,6 +1,6 @@
 # soseek
 
-给编程 Agent 和终端用的联网搜索与研究工具。只返回能回答问题的段落，不塞整页网页。用自己的 key，接任意模型，来源可查，花费有上限。
+soseek 替编程 Agent 上网查资料，少占它的上下文。可以只取相关段落，也可以直接拿到带出处的答案。搜索服务和模型自己选，花费有上限。在终端里也能直接用。
 
 [English](README.md)
 
@@ -14,7 +14,7 @@ soseek search "Go HTTP client timeout"
 
 Windows 用这条命令安装：`irm https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | iex`
 
-`local add` 会让你输入 key；如果设置了 `EXA_API_KEY`，就直接使用。没有 key，可以免费接自己的 [SearXNG](docs/PROVIDERS.md)。本机模式需要 0.3.0 或更高版本。该版本出现在[发布页](https://github.com/jstar0/soseek/releases)之前，请[从源码构建](#从源码构建)。
+`local add` 会让你输入 key；如果设置了 `EXA_API_KEY`，就直接使用。没有 key，可以免费接自己的 [SearXNG](docs/PROVIDERS.md)。本机模式需要 0.3.0 或更高版本。
 
 带着问题读网页，只拿需要的部分：
 
@@ -22,7 +22,7 @@ Windows 用这条命令安装：`irm https://raw.githubusercontent.com/jstar0/so
 soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
 ```
 
-Claude Code、Codex 等 Agent，把 [Skill](skills/soseek/SKILL.md) 放进它们的 skills 目录即可。
+想让 Agent 自己来查，见[用在 Claude Code 和 Codex 里](#用在-claude-code-和-codex-里)。
 
 再加一个模型，就能把整个问题交给它。支持函数调用的 OpenAI 兼容接口都可以，包括你自己电脑上的模型：
 
@@ -46,6 +46,24 @@ soseek open
 
 `soseek local` 查看当前配置。Exa、Tavily、Firecrawl、Serper、Brave、SearXNG、Jina、Grok 和 OpenAI 兼容模型可以直接按名字添加，其他服务[写一个 JSON 文件](docs/PROVIDERS.md)就能接入。
 
+## 用在 Claude Code 和 Codex 里
+
+先按上面的步骤让 `soseek search` 能用，再把 [Skill](skills/soseek/SKILL.md) 放进 Agent 的 skills 目录。
+
+Claude Code：
+
+```sh
+curl -fsSL --create-dirs -o ~/.claude/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
+```
+
+Codex：
+
+```sh
+curl -fsSL --create-dirs -o ~/.agents/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
+```
+
+新开一个会话，试着问：“用 soseek 查一下，Go 的 HTTP 客户端默认有没有超时？”其他 Agent 用同一个文件，放进各自的 skills 目录。
+
 ## 在哪里运行
 
 - **自己的电脑**：执行命令时自动在本机启动服务，空闲 10 分钟后退出。key 和结果保存在 `~/.config/soseek` 和 `~/.local/state/soseek`，只有你能读。
@@ -61,7 +79,7 @@ soseek open
 
 ## 和 Agent 自带搜索相比
 
-让 Claude Code 用三种方式回答 13 个问题，每题两遍，78 次全部答对。
+让 Claude Code 用三种方式回答 13 个问题，每题两遍，78 次全部通过事先写好的事实检查。
 
 | | 占用 Agent 上下文 | 单次最多 | 耗时 |
 | --- | --- | --- | --- |

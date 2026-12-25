@@ -618,3 +618,22 @@ func TestReportedCreditsIncludePageMetadataAndZero(t *testing.T) {
 		}
 	}
 }
+
+// Some gateways report that a model refused the text of a request as their own
+// outage. Only a real outage is worth waiting for.
+func TestGatewayRefusalIsNotAnOutage(t *testing.T) {
+	for message, want := range map[string]string{"Upstream access forbidden": "upstream_forbidden", "Upstream service temporarily unavailable": "upstream_error"} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = fmt.Fprintf(w, `{"error":{"message":%q,"type":"upstream_error"}}`, message)
+		}))
+		ch := channel(t, "grok", server.URL+"/v1")
+		ch.Model = "m"
+		_, err := New().Complete(context.Background(), ch, []core.Message{{Role: "user", Content: "x"}}, nil, 64)
+		server.Close()
+		var got *core.Error
+		if !errors.As(err, &got) || got.Code != want || (got.HTTPStatus == http.StatusBadGateway) != (want == "upstream_error") || strings.Contains(got.Message, message) {
+			t.Errorf("%s: %#v", message, err)
+		}
+	}
+}

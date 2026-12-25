@@ -235,6 +235,14 @@ func walk(value any, path string) (any, bool) {
 	return value, true
 }
 
+// wrapsRefusal recognizes a gateway that reports the 403 of the model behind it as
+// its own trouble. The same request would be refused again.
+func wrapsRefusal(body io.Reader) bool {
+	data, _ := io.ReadAll(io.LimitReader(body, 16<<10))
+	var m map[string]any
+	return json.Unmarshal(data, &m) == nil && strings.Contains(strings.ToLower(str(object(m["error"])["message"])), "forbidden")
+}
+
 // rejectionDetail keeps the reason an endpoint gave for refusing a request, so a
 // wrong model name or a disabled format can be fixed. It applies only where the
 // operator chose the endpoint, and never to authentication failures, whose text

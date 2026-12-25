@@ -43,8 +43,11 @@
 - One very long page no longer leaves the pages read after it empty: `max_chars` now
   counts for each page.
 - Research no longer stops early because a page was inspected before it was read.
-- When every research model is refused at once, soseek waits a few seconds and asks
-  again, up to two times.
+- When every research model is refused or rate limited, soseek waits and asks again
+  while enough time is left, instead of ending without an answer.
+- Model requests refused with 502 or 503 no longer use up the budget for the answer.
+- The result says when the service of a model refuses the text of a request, also when
+  its gateway reports that as an outage.
 - The installer picks the latest release.
 
 ### Fixed

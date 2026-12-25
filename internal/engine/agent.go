@@ -526,8 +526,10 @@ func (s *execution) complete(ctx context.Context, messages []core.Message, tools
 	waited := false
 	for {
 		c := s.models[0]
-		started := time.Now()
 		out, err := s.completeWith(ctx, c, messages, tools)
+		if err == nil {
+			s.modelWaits = 0
+		}
 		if err == nil && waited {
 			// The others were refused with it and can take over again.
 			if all, e := s.e.planners(s.run.Principal); e == nil {
@@ -538,7 +540,7 @@ func (s *execution) complete(ctx context.Context, messages []core.Message, tools
 			return out, err
 		}
 		if len(s.models) == 1 {
-			if refusedAtOnce(asError(err), time.Since(started)) && s.waitForModel(ctx) {
+			if s.waitForModel(ctx, c, asError(err)) {
 				waited = true
 				continue
 			}
@@ -559,23 +561,38 @@ func (s *execution) complete(ctx context.Context, messages []core.Message, tools
 }
 
 // modelWaits are the pauses before the last research model is asked again. Models
-// behind one gateway go away together, usually for a few seconds.
-var modelWaits = []time.Duration{3 * time.Second, 10 * time.Second}
+// behind one gateway go away together, usually for less than a minute.
+var modelWaits = []time.Duration{3 * time.Second, 10 * time.Second, 20 * time.Second, 30 * time.Second}
 
-// refusedAtOnce reports a gateway that had no model to pass the request to. An
-// answer this fast means that nothing was written, so nothing can be charged; a
-// slower failure may have been and is not repeated.
-func refusedAtOnce(e *core.Error, took time.Duration) bool {
-	return (e.HTTPStatus == http.StatusBadGateway || e.HTTPStatus == http.StatusServiceUnavailable) && took < 2*time.Second
+// gatewayRefused reports a gateway that got nothing from a model. Models are paid
+// by what they read and write, so a request that came back like this is not counted.
+func gatewayRefused(e *core.Error) bool {
+	return e.HTTPStatus == http.StatusBadGateway || e.HTTPStatus == http.StatusServiceUnavailable
 }
 
-func (s *execution) waitForModel(ctx context.Context) bool {
+// waitForModel pauses until the last research model can be asked again and
+// reports whether that makes sense. Other failures may have been charged and are
+// not repeated.
+func (s *execution) waitForModel(ctx context.Context, c core.Channel, e *core.Error) bool {
 	if s.modelWaits == len(modelWaits) {
 		return false
 	}
-	pause := time.NewTimer(modelWaits[s.modelWaits])
-	defer pause.Stop()
+	var wait time.Duration
+	switch {
+	case e.Code == "upstream_rate_limited" || e.Code == "quota_cooling_down":
+		wait = s.e.cooling(c)
+	case gatewayRefused(e):
+		wait = modelWaits[s.modelWaits]
+	default:
+		return false
+	}
+	// Half of the time that is left stays for the research itself.
+	if deadline, ok := ctx.Deadline(); ok && 2*wait > time.Until(deadline) {
+		return false
+	}
 	s.modelWaits++
+	pause := time.NewTimer(wait)
+	defer pause.Stop()
 	select {
 	case <-ctx.Done():
 		return false

@@ -48,9 +48,15 @@ endpoint that answers chat messages has not shown that yet; try one `answer` fir
 If you add two models, the one added last leads. The other takes over when it fails,
 and the result says so. On a server, list channel IDs in `planner_fallbacks`.
 
-Models behind one gateway often go away together. When the last one is refused at
-once with 502 or 503, soseek waits 3 seconds, then 10, and asks it again. A failure
-that took longer may have been charged and is not repeated.
+Models behind one gateway often go away together. When the last one is refused with
+502 or 503, soseek asks it again after 3 seconds, then after 10, 20, and 30. When it is
+rate limited, soseek waits as long as the service says. It stops waiting when less than
+half of the time left would remain for the research. Models are paid by what they read
+and write, so requests refused with 502, 503, or 429 are not counted. Other failures
+may have been charged and stay reserved in the budget.
+
+Some services refuse certain page text, for example about attacks. soseek then says that
+the model's service refused the request. A second model from another service helps.
 
 Most endpoints report tokens but no money. Give the model's list price so usage
 and limits follow what you pay:

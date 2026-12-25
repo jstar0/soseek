@@ -268,6 +268,20 @@ func (e *Engine) cool(c core.Channel, err *core.Error) {
 	}
 }
 
+// cooling tells how long a channel still has to wait after rate limiting.
+func (e *Engine) cooling(c core.Channel) time.Duration {
+	g := c.QuotaGroup
+	if g == "" {
+		g = c.ID
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if q := e.groups[g]; q != nil {
+		return max(0, time.Until(q.coolUntil))
+	}
+	return 0
+}
+
 func (e *Engine) groupUnavailable(c core.Channel) string {
 	g := c.QuotaGroup
 	if g == "" {

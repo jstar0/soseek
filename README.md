@@ -2,9 +2,9 @@
 
 [Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
 
-Web search and research for coding agents and terminals. It returns the passages that
-answer the question instead of whole pages, with your own keys, any model, sources you
-can check, and a spending limit.
+soseek searches the web for coding agents and uses less of their context. Get only the
+relevant passages, or a short answer with its sources. Choose your own search services
+and model, and set a spending limit. It works directly in your terminal, too.
 
 [简体中文](README.zh-CN.md)
 
@@ -20,9 +20,7 @@ On Windows, install with
 `irm https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | iex`.
 
 `local add` asks for your key, or uses `EXA_API_KEY` if it is set. No key? Use your own
-[SearXNG](docs/PROVIDERS.md) for free. Local mode needs soseek 0.3.0 or newer. Until
-that version is on the [releases page](https://github.com/jstar0/soseek/releases),
-[build from source](#build-from-source).
+[SearXNG](docs/PROVIDERS.md) for free. Local mode needs soseek 0.3.0 or newer.
 
 Read a page for what you need from it:
 
@@ -30,8 +28,8 @@ Read a page for what you need from it:
 soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
 ```
 
-For Claude Code, Codex, and other agents, add the
-[skill](skills/soseek/SKILL.md) to their skills folder.
+To let an agent do the looking up, see
+[Use it in Claude Code and Codex](#use-it-in-claude-code-and-codex).
 
 Add a model to delegate whole questions. Any OpenAI-compatible endpoint with
 function calling works, including one on your own computer:
@@ -57,6 +55,26 @@ soseek open
 `soseek local` shows what is set up. Exa, Tavily, Firecrawl, Serper, Brave,
 SearXNG, Jina, Grok, and OpenAI-compatible models work by name, and
 [one JSON file](docs/PROVIDERS.md) adds another.
+
+## Use it in Claude Code and Codex
+
+Once `soseek search` works, put the [skill](skills/soseek/SKILL.md) in the agent's
+skills folder.
+
+Claude Code:
+
+```sh
+curl -fsSL --create-dirs -o ~/.claude/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
+```
+
+Codex:
+
+```sh
+curl -fsSL --create-dirs -o ~/.agents/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
+```
+
+Start a new session and try: "Use soseek to find out whether Go's HTTP client has a
+default timeout." Other agents use the same file in their own skills folder.
 
 ## How it runs
 
@@ -92,8 +110,8 @@ and enforces limits. You choose where it runs.
 
 ## Compared with built-in web tools
 
-Claude Code answered 13 questions twice in each of three ways. All 78 answers were
-correct.
+Claude Code answered 13 questions twice in each of three ways. All 78 answers passed
+the same checks against facts written down beforehand.
 
 | | Added to the agent's context | Most in one task | Time |
 | --- | --- | --- | --- |

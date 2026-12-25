@@ -285,6 +285,9 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 		if detail := rejectionDetail(ch, resp.StatusCode, resp.Body, key); detail != "" {
 			e.Message += ": " + detail
 		}
+		if path == "chat/completions" && e.HTTPStatus >= 502 && wrapsRefusal(resp.Body) {
+			e = &core.Error{Code: "upstream_forbidden", Message: "the model's service refused this request; some services block certain page text", HTTPStatus: http.StatusForbidden}
+		}
 		return nil, nil, e
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))

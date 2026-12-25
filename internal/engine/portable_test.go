@@ -427,7 +427,70 @@ func TestModelsRefusedTogetherAreAskedAgain(t *testing.T) {
 			}
 		})
 	}
-	if refusedAtOnce(&core.Error{HTTPStatus: 502}, 5*time.Second) {
-		t.Fatal("a slow failure may have been charged")
+}
+
+// The service says when it takes requests again. The research waits for that
+// instead of ending without an answer, unless too little time would be left.
+func TestLastModelWaitsForItsRateLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		retryAfter int
+		wantAsked  string
+	}{
+		{"soon", 1, "grok,backup,backup"},
+		{"after the deadline", 30, "grok,backup"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _, up := fixture()
+			backup := e.cfg.Channels[3]
+			backup.ID = "backup" // in the same quota group
+			e.cfg.Channels = append(e.cfg.Channels, backup)
+			e.cfg.PlannerFallbacks = []string{"backup"}
+			asked := []string{}
+			up.complete = func(_ context.Context, c core.Channel, _ []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+				switch asked = append(asked, c.ID); len(asked) {
+				case 1:
+					return core.Completion{}, &core.Error{Code: "upstream_error", Message: "refused", HTTPStatus: 502, Uncertain: true}
+				case 2:
+					return core.Completion{}, &core.Error{Code: "upstream_rate_limited", Message: "slow down", HTTPStatus: 429, Retryable: true, RetryAfterSeconds: tc.retryAfter}
+				}
+				return finishWith("Yes [S1]."), nil
+			}
+			started := time.Now()
+			r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+			if strings.Join(asked, ",") != tc.wantAsked || (r.Answer != "") != (tc.retryAfter == 1) {
+				t.Fatalf("asked %v, answer %q, %v", asked, r.Answer, r.Warnings)
+			}
+			if tc.retryAfter > 1 && time.Since(started) > time.Second {
+				t.Fatal("waited for a model that could not be asked in time")
+			}
+		})
+	}
+}
+
+// Requests that a gateway could not pass on cost nothing and must not use up the
+// budget that the answer needs. Other failures may have been charged.
+func TestRefusedRequestsLeaveBudgetForTheAnswer(t *testing.T) {
+	previous := modelWaits
+	modelWaits = []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { modelWaits = previous })
+	e, _, up := fixture()
+	e.cfg.Channels[3].CostBounds["planner"] = 40000 // of 100000
+	asked := 0
+	up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+		if asked++; asked <= 2 {
+			return core.Completion{}, &core.Error{Code: "upstream_error", Message: "refused", HTTPStatus: 502, Uncertain: true}
+		}
+		return finishWith("Yes [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if r.Answer == "" || r.Usage.ReservedMicros != 0 || r.Usage.UnsettledAttempts != 0 {
+		t.Fatalf("answer %q, %+v, %v", r.Answer, r.Usage, r.Warnings)
+	}
+	up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+		return core.Completion{}, &core.Error{Code: "upstream_error", Message: "broke", HTTPStatus: 500, Uncertain: true}
+	}
+	if r = run(t, e, core.Request{Operation: "answer", Query: "q"}, "r2", "p"); r.Usage.ReservedMicros != 40000 {
+		t.Fatalf("a failure that may have been charged was not kept: %+v", r.Usage)
 	}
 }
