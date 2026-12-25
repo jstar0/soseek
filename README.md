@@ -272,4 +272,7 @@ and their limits. Successful retrieval does not establish answer accuracy.
 
 ## License
 
-[GNU AGPL, version 3](LICENSE).
+Copyright (C) 2026 King Star. soseek is free software under the
+[GNU Affero General Public License, version 3](LICENSE). You may use, change, and
+sell it. If you give it to others, or let them use a version you changed over a
+network, you must offer them the source under the same license.

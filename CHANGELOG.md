@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- The console links to the source code, in the settings.
+- Release packages include the licenses of the software they contain.
+
 ## 0.3.0
 
 ### Added

@@ -105,4 +105,4 @@ install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
 
 ## 许可证
 
-[GNU AGPL 第 3 版](LICENSE)
+Copyright (C) 2026 King Star。soseek 是自由软件，采用 [GNU AGPL 第 3 版](LICENSE)。可以使用、修改，也可以收费；把它分发给别人，或者把改过的版本架成网络服务让别人用，就要按同样的协议向他们提供源码。

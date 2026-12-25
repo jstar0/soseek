@@ -1,7 +1,8 @@
 # Contributing
 
 Bug reports and small fixes are welcome. For a larger change, open an issue first
-so we can agree on the approach.
+so we can agree on the approach. Contributions are published under the project's
+license, the [GNU AGPL, version 3](LICENSE).
 
 ## Set up
 

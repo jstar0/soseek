@@ -45,6 +45,7 @@ export function SettingsPage({ me, part, notify, signOut }: { me: Principal; par
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-ink-2">
             <TextButton onClick={() => void api("/session", { method: "DELETE" }).then(signOut, (e: APIError) => notify(e.message))}>{t("Sign out", "退出登录")}</TextButton>
             {overview.data?.version && <span>soseek {overview.data.version}</span>}
+            <a className="quiet-link" href="https://github.com/jstar0/soseek" target="_blank" rel="noreferrer noopener">{t("Source code, AGPL 3.0", "源码（AGPL 3.0）")}</a>
           </p>
         </Section>
         <Changes people={people.data?.items ?? []} services={services.data?.items ?? []} />
