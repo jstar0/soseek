@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -142,7 +144,9 @@ func (s *execution) agent(ctx context.Context) {
 				}
 				b, _ := json.Marshal(step.outcome())
 				payload = string(b)
-				if tool.Function.Name != "finish" { // a questioned finish may be repeated
+				// A questioned finish may be repeated, and a page that could not be
+				// inspected yet may have been read since.
+				if name := tool.Function.Name; name != "finish" && !(name == "inspect" && toolFailed(payload)) {
 					previous[step.key] = payload
 				}
 			} else {
@@ -248,6 +252,13 @@ func (s *execution) warn(ctx context.Context, warnings ...string) {
 	s.warnings = append(s.warnings, warnings...)
 	s.mu.Unlock()
 	s.note(ctx, func(a *action) { a.warnings = append(a.warnings, warnings...) })
+}
+
+func toolFailed(payload string) bool {
+	var outcome struct {
+		Status string `json:"status"`
+	}
+	return json.Unmarshal([]byte(payload), &outcome) == nil && outcome.Status == "failed"
 }
 
 // executeTool runs a tool call. The returned function describes the outcome; call
@@ -512,10 +523,25 @@ func (s *execution) complete(ctx context.Context, messages []core.Message, tools
 		}
 		s.models = models
 	}
+	waited := false
 	for {
 		c := s.models[0]
+		started := time.Now()
 		out, err := s.completeWith(ctx, c, messages, tools)
-		if err == nil || !modelReplaceable(asError(err)) || ctx.Err() != nil || len(s.models) == 1 {
+		if err == nil && waited {
+			// The others were refused with it and can take over again.
+			if all, e := s.e.planners(s.run.Principal); e == nil {
+				s.models = append([]core.Channel{c}, slices.DeleteFunc(all, func(other core.Channel) bool { return other.ID == c.ID })...)
+			}
+		}
+		if err == nil || !modelReplaceable(asError(err)) || ctx.Err() != nil {
+			return out, err
+		}
+		if len(s.models) == 1 {
+			if refusedAtOnce(asError(err), time.Since(started)) && s.waitForModel(ctx) {
+				waited = true
+				continue
+			}
 			return out, err
 		}
 		s.e.mu.Lock()
@@ -529,6 +555,32 @@ func (s *execution) complete(ctx context.Context, messages []core.Message, tools
 		for i := range messages {
 			messages[i].Original = nil
 		}
+	}
+}
+
+// modelWaits are the pauses before the last research model is asked again. Models
+// behind one gateway go away together, usually for a few seconds.
+var modelWaits = []time.Duration{3 * time.Second, 10 * time.Second}
+
+// refusedAtOnce reports a gateway that had no model to pass the request to. An
+// answer this fast means that nothing was written, so nothing can be charged; a
+// slower failure may have been and is not repeated.
+func refusedAtOnce(e *core.Error, took time.Duration) bool {
+	return (e.HTTPStatus == http.StatusBadGateway || e.HTTPStatus == http.StatusServiceUnavailable) && took < 2*time.Second
+}
+
+func (s *execution) waitForModel(ctx context.Context) bool {
+	if s.modelWaits == len(modelWaits) {
+		return false
+	}
+	pause := time.NewTimer(modelWaits[s.modelWaits])
+	defer pause.Stop()
+	s.modelWaits++
+	select {
+	case <-ctx.Done():
+		return false
+	case <-pause.C:
+		return true
 	}
 }
 

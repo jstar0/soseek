@@ -307,3 +307,127 @@ func TestFailedModelIsNotAskedToWriteTheAnswer(t *testing.T) {
 		t.Fatalf("asked %d times, %s with %d results", asked, r.Status, len(r.Results))
 	}
 }
+
+// A long page must not leave the pages read after it empty.
+func TestLongPagesLeaveRoomForOthers(t *testing.T) {
+	e, _, up := fixture()
+	filler := strings.Repeat("Unrelated prose about gardening and weather. ", 1000) // 45 kB
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		source := core.Source{URL: "https://example.org/found", Snippet: "s"}
+		if c.Operation == "read" {
+			source = core.Source{URL: c.URL, Content: filler + "\n\n## Limits\n\nThe zebra limit on " + c.URL + " is 42.\n\n" + filler}
+		}
+		return core.Output{Sources: []core.Source{source}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	rounds := 0
+	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		if rounds++; rounds > 1 {
+			return finishWith("42 [S1]."), nil
+		}
+		out := core.Completion{Message: core.Message{Role: "assistant"}, Usage: core.Usage{CostKnown: true}}
+		for i := 1; i <= 6; i++ {
+			out.Message.ToolCalls = append(out.Message.ToolCalls, tool("read", fmt.Sprintf(`{"url":"https://example.org/%d","about":"zebra limit"}`, i), fmt.Sprint("t", i)).Message.ToolCalls...)
+		}
+		return out, nil
+	}
+	s := &execution{e: e, sourceIDs: map[string]string{}, run: core.Run{ID: "r", Principal: core.Principal{ID: "p"}, Request: core.Request{Operation: "answer", Query: "zebra limit"}, BudgetMicros: 100000}}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	s.agent(ctx)
+	pages := 0
+	for _, source := range s.sources {
+		if source.Content == "" {
+			continue
+		}
+		pages++
+		if len(source.Content) != 60000 || !source.Truncated {
+			t.Errorf("%s kept %d bytes", source.URL, len(source.Content))
+		}
+		if _, err := s.inspect(inspectArgs{SourceID: source.ID, Query: "zebra limit", MaxChars: 200}); err != nil {
+			t.Errorf("%s: %v", source.URL, err)
+		}
+	}
+	if pages != 6 {
+		t.Fatalf("%d pages with text", pages)
+	}
+	// Text from search results still has one common limit.
+	for i := range 3 {
+		s.ingest(core.Output{Sources: []core.Source{{URL: fmt.Sprintf("https://example.com/%d", i), Content: filler}}}, e.cfg.Channels[0], "search")
+	}
+	if common := s.chars - s.pageChars; common != 60000 {
+		t.Fatalf("search results kept %d bytes", common)
+	}
+}
+
+func TestInspectionWorksOnceThePageWasRead(t *testing.T) {
+	e, _, up := fixture()
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		source := core.Source{URL: "https://example.org/page", Snippet: "s"}
+		if c.Operation == "read" {
+			source.Content = "The zebra limit is 42."
+		}
+		return core.Output{Sources: []core.Source{source}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	rounds, last := 0, ""
+	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		for _, message := range m {
+			if message.Role == "tool" {
+				last = message.Content.(string)
+			}
+		}
+		switch rounds++; rounds {
+		case 1, 3:
+			return tool("inspect", `{"source_id":"S1","query":"zebra"}`, fmt.Sprint("i", rounds)), nil
+		case 2:
+			if !strings.Contains(last, "evidence_not_read") {
+				t.Errorf("an unread page was inspected: %s", last)
+			}
+			return tool("read", `{"url":"https://example.org/page"}`, "r"), nil
+		}
+		return finishWith("42 [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if r.Answer == "" || !strings.Contains(last, "limit is 42") {
+		t.Fatalf("%s, inspected: %s", r.StopReason, last)
+	}
+}
+
+// Models behind one gateway go away together for a few seconds.
+func TestModelsRefusedTogetherAreAskedAgain(t *testing.T) {
+	previous := modelWaits
+	modelWaits = []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { modelWaits = previous })
+	for _, tc := range []struct {
+		name          string
+		down, status  int
+		wantAsked     string
+		wantCompleted bool
+	}{
+		{"back after a moment", 3, 502, "grok,backup,backup,backup", true},
+		{"stays away", 99, 503, "grok,backup,backup,backup", false},
+		{"may have been charged", 99, 500, "grok,backup", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _, up := fixture()
+			backup := e.cfg.Channels[3]
+			backup.ID, backup.QuotaGroup = "backup", "backup"
+			e.cfg.Channels = append(e.cfg.Channels, backup)
+			e.cfg.PlannerFallbacks = []string{"backup"}
+			asked := []string{}
+			up.complete = func(_ context.Context, c core.Channel, _ []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+				asked = append(asked, c.ID)
+				if len(asked) <= tc.down {
+					return core.Completion{}, &core.Error{Code: "upstream_error", Message: "refused", HTTPStatus: tc.status, Uncertain: true}
+				}
+				return finishWith("Yes [S1]."), nil
+			}
+			r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+			if strings.Join(asked, ",") != tc.wantAsked || (r.Answer != "") != tc.wantCompleted {
+				t.Fatalf("asked %v, answer %q, %v", asked, r.Answer, r.Warnings)
+			}
+		})
+	}
+	if refusedAtOnce(&core.Error{HTTPStatus: 502}, 5*time.Second) {
+		t.Fatal("a slow failure may have been charged")
+	}
+}

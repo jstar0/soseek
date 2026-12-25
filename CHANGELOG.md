@@ -40,6 +40,11 @@
 - A request the service refused is no longer reported as possibly accepted.
 - When a connection breaks, the CLI connects again by itself. The same task is never
   started or charged twice.
+- One very long page no longer leaves the pages read after it empty: `max_chars` now
+  counts for each page.
+- Research no longer stops early because a page was inspected before it was read.
+- When every research model is refused at once, soseek waits a few seconds and asks
+  again, up to two times.
 - The installer picks the latest release.
 
 ### Fixed

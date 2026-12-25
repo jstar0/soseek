@@ -49,6 +49,8 @@ type execution struct {
 	modelDown                      bool
 	cited                          map[string]bool
 	models                         []core.Channel
+	modelWaits                     int
+	pageChars                      int
 }
 
 func (e *Engine) Execute(ctx context.Context, run core.Run) core.Result {
@@ -526,6 +528,13 @@ func (s *execution) fail(err error) {
 }
 
 func (s *execution) ingest(out core.Output, c core.Channel, qid string) {
+	s.store(out, c, qid, false)
+}
+
+// store keeps sources and their text. Text that came with search results shares
+// one limit. Every page that was read has the limit for itself, because a long
+// page would otherwise leave the pages read after it empty.
+func (s *execution) store(out core.Output, c core.Channel, qid string, page bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.contentSizes == nil {
@@ -582,7 +591,10 @@ func (s *execution) ingest(out core.Output, c core.Channel, qid string) {
 			source.FoundBy = append(source.FoundBy, c.Provider)
 		}
 		existingSize := s.contentSizes[key]
-		available := existingSize + max(0, s.e.cfg.Limits.MaxChars-s.chars)
+		available := existingSize + max(0, s.e.cfg.Limits.MaxChars-(s.chars-s.pageChars))
+		if page {
+			available = max(existingSize, s.e.cfg.Limits.MaxChars)
+		}
 		if len(source.Content) > available {
 			if available < 0 {
 				available = 0
@@ -595,6 +607,9 @@ func (s *execution) ingest(out core.Output, c core.Channel, qid string) {
 		}
 		if len(source.Content) > existingSize {
 			s.chars += len(source.Content) - existingSize
+			if page {
+				s.pageChars += len(source.Content) - existingSize
+			}
 			s.contentSizes[key] = len(source.Content)
 		}
 		if source.Content != "" && source.FetchedAt.IsZero() {
@@ -706,6 +721,7 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 func fallbackAllowed(e *core.Error) bool {
 	return e.Retryable && !e.Uncertain && e.RetryAfterSeconds == 0 && e.Code != "rate_limited" && e.Code != "upstream_rate_limited" && e.Code != "http_429" && e.Code != "unauthorized" && e.Code != "forbidden" && e.Code != "quota_exceeded"
 }
+
 func (s *execution) read(ctx context.Context, raw string, req core.Request, qid string) {
 	req.URL = raw
 	s.recordExclusions(ctx, req, "read")
@@ -735,7 +751,7 @@ func (s *execution) read(ctx context.Context, raw string, req core.Request, qid 
 			out.Sources[i].Occurrences = []core.Occurrence{{Provider: actual.Provider, Channel: actual.ID, QueryID: qid}}
 		}
 	}
-	s.ingest(out, actual, qid)
+	s.store(out, actual, qid, true)
 	s.mu.Lock()
 	if s.readSources == nil {
 		s.readSources = map[string]bool{}
