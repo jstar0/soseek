@@ -1,45 +1,164 @@
-# soseek
+<h1 align="center">soseek</h1>
 
-[Source](https://github.com/jstar0/soseek) · [Releases](https://github.com/jstar0/soseek/releases)
+<p align="center"><strong>Multi-provider web search for AI agents</strong></p>
 
-soseek searches the web for coding agents and uses less of their context. Get only the
-relevant passages, or a short answer with its sources. Choose your own search services
-and model, and set a spending limit. It works directly in your terminal, too.
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/README.zh-TW.md">繁體中文</a> · <a href="docs/i18n/README.ja.md">日本語</a> · <a href="docs/i18n/README.ko.md">한국어</a> · <a href="docs/i18n/README.fr.md">Français</a> · <a href="docs/i18n/README.de.md">Deutsch</a> · <a href="docs/i18n/README.es.md">Español</a> · <a href="docs/i18n/README.pt-BR.md">Português do Brasil</a></p>
 
-[简体中文](README.zh-CN.md)
+<p align="center">
+  <a href="https://soseek.jstar0.com/en/">Website</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#use-soseek-with-your-agent">Agent setup</a> ·
+  <a href="docs/PROVIDERS.md">Providers</a> ·
+  <a href="https://github.com/jstar0/soseek/releases">Releases</a>
+</p>
+
+<p align="center"><a href="https://github.com/jstar0/soseek/actions/workflows/ci.yml"><img src="https://github.com/jstar0/soseek/actions/workflows/ci.yml/badge.svg" alt="CI status"></a></p>
+
+<p align="center">
+  <a href="https://soseek.jstar0.com/en/#film"><img src="docs/images/overview-en.webp" width="100%" alt="An agent asks, “Should we require password changes every 90 days?” soseek answers “No” and quotes the FTC, NIST, and the UK’s NCSC."></a><br>
+  <a href="https://soseek.jstar0.com/en/#film">▶ Watch the 35-second demo</a>
+</p>
+
+Your agent can search with one provider or query several at once. soseek combines the results into a ranked list and removes duplicate pages. When you add a provider, your agent can discover its options through the CLI without a skill update.
+
+To check a setting, your agent can read just the relevant passages in the documentation. With a model connected, soseek can research the whole question and return an answer with citations, keeping full pages out of your agent’s context.
 
 ## Quick start
 
+Send this to Claude Code, Codex, or another agent that can run commands on your computer.
+
+> Follow the instructions at https://soseek.jstar0.com/install.md to install soseek for me and try a search.
+
+Your agent will install the CLI and the skill, set up search, and show you what it finds.
+
+You can start searching without an account. By default, soseek can use Exa, Tavily, and Firecrawl without an API key. Each service receives the queries and page URLs it handles. If one declines a request, soseek tries the next.
+
+Each service limits usage by IP address. Some decline requests from VPNs, proxies, or data centers unless you have a key. For more searches, [get a free API key](docs/KEYS.md) and run `soseek setup`. Paste the key into the settings page on your computer. Keep it out of the chat.
+
+### Install it yourself
+
+Run these commands where your agent can run the CLI.
+
+**macOS and Linux**
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.sh | sh
-soseek local add exa
+```
+
+**Windows PowerShell**
+
+```powershell
+Invoke-RestMethod https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | Invoke-Expression
+```
+
+If your shell can't find `soseek`, make sure `~/.local/bin` is on your `PATH` on macOS or Linux. On Windows, open a new PowerShell window.
+
+Install the skill and open the search settings.
+
+```sh
+soseek skill install
+soseek setup
+```
+
+You can leave the API keys blank and try a search.
+
+```sh
 soseek search "Go HTTP client timeout"
 ```
 
-On Windows, install with
-`irm https://raw.githubusercontent.com/jstar0/soseek/main/scripts/install.ps1 | iex`.
+To turn off keyless access, run `soseek setup --no-keyless` and add your own key. If your team already runs soseek, install the CLI and the skill, then [connect to the server](#connect-to-a-server).
 
-`local add` asks for your key, or uses `EXA_API_KEY` if it is set. No key? Use your own
-[SearXNG](docs/PROVIDERS.md) for free. Local mode needs soseek 0.3.0 or newer.
+<a name="use-it-in-claude-code-and-codex"></a>
 
-Read a page for what you need from it:
+## Use soseek with your agent
+
+Start a new session and try this question.
+
+> Use soseek to check whether Go’s HTTP client has a default timeout. Cite the official documentation.
+
+The [soseek skill](skills/soseek/SKILL.md) explains how to choose a search provider, read pages, and check sources. Search and page reading work without a separate model. To have soseek research a question and write an answer with citations, [connect a model](#connect-a-model).
+
+`soseek skill install` looks for the skill directories used by Claude Code, Codex, and other compatible agents on your computer. If your agent uses a different directory, specify it directly.
+
+```sh
+soseek skill install --dir PATH_TO_SKILLS
+```
+
+Replace `PATH_TO_SKILLS` with the directory where your agent keeps its skills. After updating soseek, run `soseek skill install` again to update the skill.
+
+When you add a search provider, your agent can discover its options through the CLI without reinstalling the skill.
+
+## Choose search providers
+
+By default, soseek tries providers with your own keys first. Within each group, it follows the order in which you added them. If it rejects your key, runs out of quota, times out, or returns an error, soseek tries the next available provider and tells you which one answered. Use `--provider` to select one provider, use its specific search options, and disable fallback for that search.
+
+To see what several providers find, search them together. This example uses Exa and Tavily.
+
+```sh
+soseek search "Go HTTP client timeout" --providers exa,tavily
+```
+
+soseek ranks pages using their positions in each provider’s results. A page found by several providers appears once, with the names of the providers that found it. If a provider fails, you get the other results and a note about the failure.
+
+Use `--providers all` to search up to six available providers in parallel. The search waits for the slowest provider, and each provider’s charges count toward your budget. When at least two other search providers are available, `--providers all` skips Grok. To include it, list it explicitly, for example `--providers exa,tavily,grok`.
+
+```sh
+soseek search "Go HTTP client timeout" --providers all
+```
+
+Run `soseek local` to see your local setup. soseek includes presets for Exa, Tavily, Firecrawl, Serper, Brave, SearXNG, Jina, and Grok. See [services and models](docs/PROVIDERS.md) for the operations each supports, including which can read pages or run an investigation.
+
+More presets are planned. If a service you use has a compatible JSON API, you can [add it with a JSON file](docs/PROVIDERS.md#add-another-service-without-code). Describe what a provider searches, such as your team’s handbook, to help your agent choose when to use it.
+
+## Read a page
+
+When you know which page to check, use `--about` to get matching passages and related section headings. soseek matches words, so use the language of the page.
 
 ```sh
 soseek read https://go.dev/doc/go1.27 --about "new packages, FIPS standard"
 ```
 
-To let an agent do the looking up, see
-[Use it in Claude Code and Codex](#use-it-in-claude-code-and-codex).
+## Connect a model
 
-Add a model to delegate whole questions. Any OpenAI-compatible endpoint with
-function calling works, including one on your own computer:
+For a question that takes several searches, connect an OpenAI-compatible model that supports tool calls. This example uses OpenRouter. Replace `MODEL` with the model name, or [use a model running on your computer](docs/PROVIDERS.md#research-models).
 
 ```sh
 soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
 soseek answer "What failure modes should a small job service test?"
 ```
 
-See what your agents looked up, what it cost, and which service had trouble:
+Use `research` to get the evidence the model gathered, or `answer` to get a written answer with numbered citations. With `--providers all`, the first search uses multiple providers. The model decides what to look up next.
+
+## Benchmarks
+
+### How many pages did each search find?
+
+Across 13 questions about software releases and settings, three providers together found a median of **17 distinct pages** per question. Both searches showed up to five results by default, so the median amount of text sent to the agent was similar. The combined search took longer.
+
+| Search | Pages found | Characters returned to the agent | Time |
+| --- | ---: | ---: | ---: |
+| Provider A | 6 | 1,477 | 0.8 s |
+| Providers A, B, and C | 17 | 1,413 | 6.3 s |
+
+All figures are medians. Page counts come from the provider labels in the combined results. A separate run with A alone measured output length and time. This test didn’t measure answer accuracy. [Method and data](evals/COMBINED.md)
+
+### How much context did the agent use?
+
+In a separate test, Claude Code answered the same 13 questions twice with each of three methods. With `soseek answer`, the median increase in Claude Code’s context was **42% smaller** than with its built-in web tools.
+
+| Method | Median tokens added | Most tokens added in one run | Median time |
+| --- | ---: | ---: | ---: |
+| `soseek answer` | **765** | 1,231 | 28 s |
+| `soseek search` and `read` | 829 | 3,494 | **14 s** |
+| Built-in web tools | 1,320 | 6,464 | 24 s |
+
+All 78 answers passed checks for facts specified in advance. For one or two facts, `search` and `read` were fastest. On questions with several parts, they used more context than the built-in web tools.
+
+These figures measure growth in Claude Code’s context only. They exclude tokens used by soseek’s research model. The same questions helped guide improvements to soseek’s output, so the difference may be smaller on other tasks. [Method, limitations, and all answers](evals/COMPARISON.md)
+
+## Search history and spending
+
+Open the web console to search, read a page, or ask a question yourself. Open a past task to check its sources and see which services your agent used, how long each step took, and what it cost.
 
 ```sh
 soseek open
@@ -47,103 +166,21 @@ soseek open
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-dark.webp">
-  <img alt="The console: one answer, its sources, and a drop of color for each website it rests on" src="docs/images/console-light.webp">
+  <img alt="An answer in the console with one drop of ink for each website it cites" src="docs/images/console-light.webp">
 </picture>
 
-<sub>With sample data.</sub>
-
-`soseek local` shows what is set up. Exa, Tavily, Firecrawl, Serper, Brave,
-SearXNG, Jina, Grok, and OpenAI-compatible models work by name, and
-[one JSON file](docs/PROVIDERS.md) adds another.
-
-## Use it in Claude Code and Codex
-
-Once `soseek search` works, put the [skill](skills/soseek/SKILL.md) in the agent's
-skills folder.
-
-Claude Code:
-
-```sh
-curl -fsSL --create-dirs -o ~/.claude/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
-```
-
-Codex:
-
-```sh
-curl -fsSL --create-dirs -o ~/.agents/skills/soseek/SKILL.md https://raw.githubusercontent.com/jstar0/soseek/main/skills/soseek/SKILL.md
-```
-
-Start a new session and try: "Use soseek to find out whether Go's HTTP client has a
-default timeout." Other agents use the same file in their own skills folder.
+<sub>Sample data. On a shared server, the console requires administrator access.</sub>
 
 ## How it runs
 
-```mermaid
-flowchart LR
-    A[Coding agent or terminal] --> C[soseek]
-    C -->|loopback, or HTTPS + token| S[soseek service]
-    S --> P[Search and reading services]
-    S --> M[Research model]
-    S <--> D[(SQLite)]
-```
-
-The service does the work: it keeps the keys, routes requests, combines results,
-and enforces limits. You choose where it runs.
-
-- **On your computer.** A command starts the service on a loopback address when it
-  needs one, and the service exits after 10 idle minutes. Keys and results stay in
-  private files under `~/.config/soseek` and `~/.local/state/soseek`.
-- **On a server.** `soseekd` is the same service for a team or several computers,
-  with a token and a budget for each person. See [self-hosting](#self-hosting).
-
-## What you get
-
-- **Sources you can check.** Every result keeps its URL, and answers cite source
-  IDs. Saved pages can be read again without another paid request.
-- **Your choice of search and model.** Name one service, combine several, or use
-  their native options.
-- **Limits that hold.** Each task and each day has a spending limit. Usage separates
-  reported, estimated, and unknown costs.
-- **Work that survives.** Close the terminal and fetch the result later. A lost
-  response is recovered without paying for the search twice.
-- **Visible gaps.** Partial results say what is missing instead of hiding it.
-
-## Compared with built-in web tools
-
-Claude Code answered 13 questions twice in each of three ways. All 78 answers passed
-the same checks against facts written down beforehand.
-
-| | Added to the agent's context | Most in one task | Time |
-| --- | --- | --- | --- |
-| `soseek answer` | **765 tokens** | 1,231 | 28 s |
-| `soseek search` and `read` | 829 tokens | 3,494 | **14 s** |
-| Built-in web tools | 1,320 tokens | 6,464 | 24 s |
-
-Medians. For questions with one or two facts, `search` is fastest. For questions with
-many parts it needs more context than the built-in tools, and `answer` is the better
-choice. [Method, limits, and all answers](evals/COMPARISON.md).
-
-## Build from source
-
-Use **Go 1.27.1 or newer** to build from a source checkout:
-
-```sh
-./scripts/build-web.sh   # the console; needs Node.js 24+ and pnpm, or leave it out
-go build -trimpath -o ./bin/soseek ./cmd/soseek
-go build -trimpath -o ./bin/soseekd ./cmd/soseekd   # only for a server
-
-mkdir -p "$HOME/.local/bin"
-install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
-```
-
-Ensure `$HOME/.local/bin` is on `PATH`, or use `./bin/soseek` directly.
-[The installer](scripts/install.sh) downloads an existing release and verifies its
-checksum instead; it does not build from source or create an account.
+- **On your computer.** The CLI starts a local service on demand. It listens only on a loopback address and exits after 10 idle minutes. Settings and keys live under `~/.config/soseek`, tasks and results under `~/.local/state/soseek`.
+- **On a server.** [Run `soseekd` for a team](#self-hosting) or share one installation across several computers. Each user gets a token and a budget. The server holds the provider keys.
+- **Spending limits.** soseek enforces a budget for each task and each day. It tracks reported charges, estimates, and amounts reserved for uncertain charges separately. Check your provider’s invoice for the final amount.
+- **Recovery.** Retrieve a task by ID after a disconnect. If you lose the response to a submission, follow the CLI’s recovery instructions to resume the original request. You can reread saved pages without another provider call. Some results [expire shortly after a task ends](docs/PROVIDERS.md#results-that-are-not-kept).
 
 ## Connect to a server
 
-Ask your server administrator for an individual **soseek access token**, then
-log in. Interactive token entry is hidden:
+Ask the administrator for the server URL and your access token. Replace the example URL below and enter the token at the hidden prompt. `doctor` checks access without calling paid providers.
 
 ```sh
 soseek auth login --server https://soseek.example.com
@@ -151,17 +188,18 @@ soseek doctor --json
 soseek capabilities --json
 ```
 
-For automation, use `--token-file /private/path/token` or `--token-stdin`. Token
-files must be private (`0600` on Unix). Do not put tokens directly in command
-arguments. The CLI stores its server configuration and token separately; it
-does not store your upstream provider keys.
+Remote servers require HTTPS. HTTP works only for `localhost` or a loopback IP such as `http://127.0.0.1:8080`. If you also configured a local service, use `soseek local on` to switch to it and `soseek local off` to return to the server.
 
-Remote servers require HTTPS. HTTP is accepted only for `localhost` or a literal
-loopback IP, for example `http://127.0.0.1:8080` when testing a local server.
+For automation, use `--token-file /private/path/token` or `--token-stdin`. Keep token files private (`0600` on Unix) and keep tokens out of command arguments. The CLI stores the token separately from the server configuration.
 
-## Use it
+## CLI examples
 
-Inspect a plan without calling any paid upstream API, then run the query:
+By default, agents get a short text summary. Use `--json` for a single JSON result or `--stream` for NDJSON events followed by the result. See [CLI usage](docs/USAGE.md) for all output modes and exit codes.
+
+<details>
+<summary>Preview a search, select providers, and read a page</summary>
+
+The plan shows what soseek would do without making a paid request. The other examples call the configured services.
 
 ```sh
 soseek search "Go HTTP client timeout" --plan --json
@@ -169,17 +207,18 @@ soseek search "Go HTTP client timeout" --json
 soseek read https://go.dev/doc/ --json
 ```
 
-Select providers when they are available on your server:
-
 ```sh
-soseek providers --json
-soseek operations exa --json
 soseek search "vector search papers" --provider exa --json
-soseek search "SQLite write concurrency" --providers exa,tavily --json
+soseek search "SQLite write concurrency" --providers all --json
 soseek search "recent Go releases" --provider grok --json
 ```
 
-Delegate a bounded investigation to the research model:
+</details>
+
+<details>
+<summary>Set a budget and a deadline for research</summary>
+
+These example limits can only tighten the limits set by the administrator. They do not guarantee that a task will finish within budget. Use `--mode pipeline` to follow a fixed search and reading sequence.
 
 ```sh
 soseek research "Compare SQLite and PostgreSQL for a small job service" \
@@ -189,64 +228,56 @@ soseek answer "What failure modes should a small job service test?" \
   --budget-usd 0.50 --deadline 180s --json
 ```
 
-`research` returns the gathered evidence; `answer` also requests a synthesized
-answer with source references. Both let the model lead by default. Use
-`--mode pipeline` to select the fixed search/read workflow. Budgets and deadlines
-can only tighten administrator limits. The shown budget is an example, not a
-price quote or a guarantee that a particular deployment can complete the task.
+</details>
 
-For long tasks:
+<details>
+<summary>Run a task in the background and revisit its sources</summary>
+
+Replace `RUN_ID` and `SOURCE_ID` with IDs from your results. Ctrl-C stops the client from waiting. The job continues on the server.
 
 ```sh
 soseek research "Investigate a technical question" --detach --json
 soseek runs wait RUN_ID --json
 soseek runs get RUN_ID --json
+```
+
+To request cancellation while a task is still running, use the task ID.
+
+```sh
 soseek runs cancel RUN_ID
 ```
 
-The CLI defaults to a compact evidence view. `--json` writes exactly one final
-JSON object to stdout, with routine progress suppressed. Use `--progress` to
-request stderr progress, or `--full` for the complete stored evidence and audit.
-`doctor --json` is a small access check; `doctor --verbose --json` includes the
-full capability schemas. Read saved evidence without a new provider request:
+Read a saved source or retrieve the full evidence and task history.
 
 ```sh
 soseek runs source RUN_ID SOURCE_ID --offset 0 --max-chars 4000 --json
 soseek runs get RUN_ID --full --json
 ```
 
-`--stream` instead writes NDJSON events and a final result, using the server's SSE
-event stream. The modes are mutually exclusive. Ctrl-C stops local waiting;
-`runs cancel` explicitly requests server-side cancellation.
-
-See [CLI usage](docs/USAGE.md) for native operations, output selection, recovery,
-configuration paths, and exit codes.
+</details>
 
 ## Self-hosting
 
-Follow [the deployment guide](deploy/README.md) for the container, native systemd
-service, HTTPS proxy, token administration, and backup/restore procedure.
-[The example configuration](deploy/config.example.json) contains placeholders;
-replace them with your own endpoints, secret references, capabilities, and cost
-ceilings before use.
+Follow the [deployment guide](deploy/README.md) to run a container or a native systemd service, configure HTTPS, issue tokens, and back up your data. Replace the placeholders in the [example configuration](deploy/config.example.json) with your endpoints, secret references, capabilities, and cost ceilings.
 
-The server uses **one instance, a bounded worker pool, and SQLite on a persistent
-local disk**. Do not share the database over NFS or run multiple executors against
-the same file. This version does not provide multi-node scheduling or database
-high availability. Users share configured upstream capacity, while task access
-and content caches are scoped to their identities.
+Run one instance with a bounded worker pool and SQLite on a persistent local disk. Keep the database off NFS and use only one executor per database. This deployment has no multi-node scheduling or database failover.
 
-Administrators can use the [web console](docs/ADMIN.md) (`soseek open`) or local
-`soseekd admin` commands. The console has no public registration or billing portal. Existing
-caller tokens do not automatically gain administrator privileges. The CLI uses
-the same protocol for its local service and for a deployment.
+Users share upstream capacity. Each user’s token limits access to their own tasks and cached content. Administrators can inspect all users’ tasks and content in the [web console](docs/ADMIN.md) or manage the service with `soseekd admin` commands. Grant console access separately from API access.
 
-## Documentation
+## Build from source
 
-[Commands](docs/USAGE.md) · [Services and models](docs/PROVIDERS.md) ·
-[Costs and recovery](docs/COSTS-AND-RECOVERY.md) · [Self-hosting](deploy/README.md) ·
-[Web console](docs/ADMIN.md) · [Changelog](CHANGELOG.md) ·
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+Use Go 1.27.1 or later. To include the web console, install Node.js 24+ and pnpm and run the web build before compiling the binaries.
+
+```sh
+./scripts/build-web.sh   # optional web console
+go build -trimpath -o ./bin/soseek ./cmd/soseek
+go build -trimpath -o ./bin/soseekd ./cmd/soseekd   # only for a server
+
+mkdir -p "$HOME/.local/bin"
+install -m 0755 ./bin/soseek "$HOME/.local/bin/soseek"
+```
+
+Make sure `$HOME/.local/bin` is on `PATH`, or run `./bin/soseek` directly. [The installer](scripts/install.sh) downloads a published release and verifies its checksum.
 
 ## Development
 
@@ -256,19 +287,15 @@ go test -race ./...
 go vet ./...
 ```
 
-Tests use local fixtures for protocol and failure behavior. They do not establish
-the search quality or billing behavior of a live provider. Real acceptance must
-exercise CLI → service → the configured provider, including the intended research
-model.
+Tests use local fixtures to check the protocol and failure handling. For [live acceptance](docs/ACCEPTANCE.md), run the CLI against the service with the intended providers and research model. See the [initial 24-question evaluation](evals/RESULTS.md) and the [backup and restore test](docs/BACKUP-ACCEPTANCE.md) for more results.
 
-`scripts/release.sh 0.4.0` builds macOS/Linux/Windows clients for arm64 and amd64,
-Linux server binaries, archives, and checksums. It does not publish them.
+[Design](DESIGN.md) · [Scenarios](docs/SCENARIOS.md) · [Grok integration](docs/GROK.md)
 
-Architecture and remaining design boundaries are described in [DESIGN.md](DESIGN.md),
-[scenarios](docs/SCENARIOS.md), and [Grok integration](docs/GROK.md).
-See [live acceptance](docs/ACCEPTANCE.md), [the first 24-question baseline](evals/RESULTS.md),
-and [the backup restore check](docs/BACKUP-ACCEPTANCE.md) for the observed results
-and their limits. Successful retrieval does not establish answer accuracy.
+`scripts/release.sh VERSION` builds the client and server archives and their checksums locally. Publishing is a separate step.
+
+## Documentation
+
+[Commands](docs/USAGE.md) · [API keys](docs/KEYS.md) · [Services and models](docs/PROVIDERS.md) · [Costs and recovery](docs/COSTS-AND-RECOVERY.md) · [Self-hosting](deploy/README.md) · [Web console](docs/ADMIN.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Source](https://github.com/jstar0/soseek)
 
 ## License
 
@@ -276,3 +303,6 @@ Copyright (C) 2026 King Star. soseek is free software under the
 [GNU Affero General Public License, version 3](LICENSE). You may use, change, and
 sell it. If you give it to others, or let them use a version you changed over a
 network, you must offer them the source under the same license.
+
+<sub>All trademarks belong to their respective owners. soseek is an independent open-source
+project and is not affiliated with or endorsed by the services it supports.</sub>

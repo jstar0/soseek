@@ -61,19 +61,25 @@ func detach(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true
 func requestDrain(pid int) error { return syscall.Kill(pid, syscall.SIGHUP) }
 func terminate(pid int) error    { return syscall.Kill(pid, syscall.SIGTERM) }
 
-// controls turns signals into a context that ends on stop and a drain channel.
+// controls turns signals into a context that ends on stop and a channel that
+// receives each request to drain.
 func controls(parent context.Context) (context.Context, <-chan struct{}, func()) {
 	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGHUP)
-	drain := make(chan struct{})
+	drain := make(chan struct{}, 1)
 	go func() {
 		defer signal.Stop(signals)
-		select {
-		case <-signals:
-			close(drain)
-			<-ctx.Done()
-		case <-ctx.Done():
+		for {
+			select {
+			case <-signals:
+				select {
+				case drain <- struct{}{}:
+				default:
+				}
+			case <-ctx.Done():
+				return
+			}
 		}
 	}()
 	return ctx, drain, stop

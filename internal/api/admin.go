@@ -45,6 +45,7 @@ func (s *Server) registerAdmin(mux *http.ServeMux) {
 	mux.Handle("POST /v1/console-ticket", s.auth(http.HandlerFunc(s.issueTicket)))
 	mux.Handle("GET /admin/api/runs/{id}", s.admin(http.HandlerFunc(s.adminRun)))
 	mux.Handle("POST /admin/api/runs/{id}/cancel", s.admin(http.HandlerFunc(s.adminCancelRun)))
+	s.registerSetup(mux)
 	mux.Handle("GET /admin/api/audit", s.admin(http.HandlerFunc(s.audit)))
 }
 
@@ -117,6 +118,7 @@ func (s *Server) admin(next http.Handler) http.Handler {
 			fail(w, core.E("unauthorized", "administrator session expired or revoked"))
 			return
 		}
+		s.console.touch()
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
 	}))
 }
@@ -143,7 +145,16 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if input.Ticket != "" {
-		if input.Token = s.tickets.redeem(input.Ticket); input.Token == "" {
+		var opened string
+		if input.Token, opened = s.console.redeem(input.Ticket); input.Token == "" {
+			// Two programs had the link. The first may not have been the user's
+			// browser, so what it opened ends here.
+			if opened != "" {
+				if err := s.db.DeleteSession(r.Context(), opened); err != nil {
+					fail(w, err)
+					return
+				}
+			}
 			fail(w, core.E("unauthorized", "this sign-in link was used or has expired; run soseek open again"))
 			return
 		}
@@ -155,6 +166,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	raw, p, err := s.db.CreateSession(r.Context(), strings.TrimSpace(input.Token))
 	if err != nil {
 		fail(w, err)
+		return
+	}
+	if input.Ticket != "" && !s.console.opened(input.Ticket, raw) {
+		_ = s.db.DeleteSession(r.Context(), raw)
+		fail(w, core.E("unauthorized", "this sign-in link was used twice; run soseek open again"))
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: raw, Path: "/admin/api", HttpOnly: true, Secure: s.secureRequest(r), SameSite: http.SameSiteStrictMode, MaxAge: 43200, Expires: time.Now().Add(12 * time.Hour)})
@@ -192,7 +208,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	for _, ch := range s.cfg.Channels {
 		channels = append(channels, map[string]any{"id": ch.ID, "provider": ch.Provider, "operations": ch.Operations, "model": ch.Model, "disabled": ch.Disabled || disabled[ch.ID], "quota_group": ch.QuotaGroup})
 	}
-	reply(w, 200, map[string]any{"version": core.Version, "revision": s.cfg.Revision, "limits": s.cfg.Limits, "statistics": data.Statistics, "usage": data.Usage, "channels": channels, "principal": principal(r)})
+	reply(w, 200, map[string]any{"version": core.Version, "revision": s.cfg.Revision, "limits": s.cfg.Limits, "statistics": data.Statistics, "usage": data.Usage, "channels": channels, "principal": principal(r), "setup": s.setup != nil})
 }
 func (s *Server) adminPrincipals(w http.ResponseWriter, r *http.Request) {
 	items, err := s.db.ListAdminPrincipals(r.Context(), principal(r).ID)

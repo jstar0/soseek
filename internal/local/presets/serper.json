@@ -2,6 +2,7 @@
   "title": "Serper",
   "key_env": "SERPER_API_KEY",
   "key_url": "https://serper.dev",
+  "offer": {"en": "2,500 searches on signup", "zh": "注册送 2,500 次搜索", "card": "no", "buy_url": "https://serper.dev"},
   "channel": {
     "base_url": "https://google.serper.dev",
     "rpm": 60,

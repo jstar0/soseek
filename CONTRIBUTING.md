@@ -25,6 +25,12 @@ A service with a JSON API needs one file in
 API and pricing pages in the pull request. The format is in
 [services and models](docs/PROVIDERS.md).
 
+## Documentation
+
+`README.md` comes first. When a command, number, limit, or link in it changes, change it
+in `README.zh-CN.md` and [`docs/i18n`](docs/i18n) too. The translations in `docs/i18n`
+have not been read by native speakers yet, so corrections are welcome.
+
 ## Platforms
 
 macOS comes first. Windows is tried and tuned by contributors who use it. These rules

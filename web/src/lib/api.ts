@@ -8,6 +8,7 @@ export type Overview = {
   version?: string;
   limits?: { daily_micros?: number };
   principal?: Principal;
+  setup?: boolean;
   statistics?: { today_runs?: number; active_runs?: number; queued_runs?: number };
   usage?: Usage;
 };
@@ -51,7 +52,7 @@ export type Run = {
   created_at: string;
   updated_at: string;
   request: { operation: string; query?: string; url?: string; provider?: string; providers?: string[]; mode?: string };
-  result?: { answer?: string; results?: Source[]; warnings?: string[]; gaps?: string[]; stop_reason?: string; usage?: Usage; attempts?: Attempt[] };
+  result?: { answer?: string; results?: Source[]; warnings?: string[]; forgotten?: string[]; gaps?: string[]; stop_reason?: string; usage?: Usage; attempts?: Attempt[] };
   attempts?: Attempt[];
   error?: { code?: string; message?: string };
   drops: Found[];
@@ -67,6 +68,19 @@ export type Service = {
   role?: "leading" | "fallback";
   statistics: { calls: number; failed: number; median_ms: number; micros: number; last_error?: string; last_failed_at?: string; last_used_at?: string };
   credential?: Credential;
+};
+/** A service on the setup page of the user's own computer. */
+export type SetupService = {
+  name: string;
+  title: string;
+  state: "key" | "keyless" | "off";
+  needs_no_key: boolean;
+  operations: string[];
+  key_url: string;
+  free_en: string;
+  free_zh: string;
+  card: string;
+  buy_url: string;
 };
 export type Spending = {
   today: string;

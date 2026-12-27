@@ -31,4 +31,7 @@ if (($path -split ';') -notcontains $Prefix) {
     Write-Output "Added $Prefix to your PATH. Open a new terminal to use it."
 }
 Write-Output "Installed $Prefix\soseek.exe"
-Write-Output 'Next, with your own key:  soseek local add exa'
+Write-Output ''
+Write-Output 'Next:'
+Write-Output '  soseek skill install   Tell your agent how to use soseek'
+Write-Output '  soseek setup           Get ready to search; no key needed to start'

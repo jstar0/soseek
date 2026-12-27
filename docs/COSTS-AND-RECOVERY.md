@@ -10,6 +10,10 @@ against the actual provider and proxy contract. They are not a replacement for
 the provider's billing records, and the server cannot account for unrelated
 clients using the same upstream account.
 
+A search or read that a service refuses with 401, 402, 403, or 429 is
+recorded as zero cost. After a timeout or a server error the charge is unknown: its ceiling
+stays reserved, and the next service is asked within the same task budget.
+
 Sources keep their discovery attribution. A search snippet, a fetched page, and
 a model summary are different kinds of evidence. Several engines returning the
 same page does not verify that page's claims. Generated citations still need

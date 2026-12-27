@@ -94,7 +94,7 @@ inside Docker may see the bridge gateway or the reverse-proxy container address
 even when the published host port is loopback. Do not assume the gateway address
 or trust an entire subnet. The default trusts only loopback forwarded HTTPS
 headers; an untrusted source cannot establish a remote management session by
-claiming `X-Forwarded-Proto: https`. See [proxy setup](../docs/ADMIN.md#https-反向代理).
+claiming `X-Forwarded-Proto: https`. See [proxy setup](../docs/ADMIN.md#https-reverse-proxy).
 
 ## Build the embedded panel
 

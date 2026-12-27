@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `soseek setup` makes a new computer ready to search without a key, through Exa, Tavily,
+  and Firecrawl, and opens a page where you can get and add your own keys.
+- `soseek skill install` saves the skill where Claude Code, Codex, and other agents look
+  for it.
+- [Installation instructions for agents](docs/INSTALL.md), and [how to get API
+  keys](docs/KEYS.md) at six services, with what is free.
+- Parallel search across up to six services with `--providers all`. Results name the
+  services that found the same page. Grok joins only when fewer than two other services
+  are available, or when you name it, because its search is slower and costs more.
+- `soseek answer` and `research` can start with a combined search.
+- `store_results` sets for each channel whether its results are kept after the task.
+- Search providers can now describe what they search with `about`. Agents can see these
+  descriptions in `soseek providers` and in suggestions for other available services
+  after a search.
+- README in seven more languages, and the web console guide in English.
+
+### Changed
+- Changed settings apply without closing pages of the console that are open.
+- Brave search results are no longer cached by default. They are removed about 10 minutes
+  after the task or when the service stops. They were kept for seven days.
+- Searches and reads fall back to the next available service when one rejects the key,
+  runs out of quota, times out, or returns an error. The output names both. When
+  services refuse without doing any work, every other one is asked.
+- A limit that a service lifts within two seconds is waited out.
+- The last line of a search names the service that answered. `queries[].providers` lists
+  only the services that received the query.
+- Rate-limited services are skipped when another service can answer.
+- A model that searches more often than asked no longer stops the task, as long as its
+  reported cost stays within the limit.
+- Pages that differ only in `www.`, `http`, a trailing slash, or a text fragment are
+  merged into one result.
+- Searches and reads rejected with HTTP 401, 402, 403, or 429 are recorded as zero cost.
+- A described service may state a cost of 0.
+- Search with Grok lists the pages its answer cites first.
+
+### Fixed
+- Commands and pages that change settings at the same moment no longer undo each other.
+- The service starts at the same port again, so an open page keeps working.
+- A sign-in link that is used twice also ends the session it opened.
+- Tavily's answer that a plan or pay-as-you-go limit is reached no longer counts as a
+  wrong request.
+- Adding a service again deletes the key that was set for it in the console.
+
 ## 0.4.0
 
 ### Added

@@ -7,10 +7,10 @@
 | 范围 | 观察与结论 |
 |---|---|
 | 公网入口 | 有效 TLS；实际 CLI 登录、doctor、动态能力发现成功 |
-| 日常搜索 | Exa、Tavily、Serper、Firecrawl 均有真实成功记录；Serper 也曾返回 429 |
-| 同题比较 | 24 道公开题 × Exa / Tavily / 两者融合，72 次任务全部成功，见 [评测报告](../evals/RESULTS.md) |
+| 日常搜索 | 接入的四家搜索均有真实成功记录；其中一家曾返回 429 |
+| 同题比较 | 24 道公开题 × 服务 A / 服务 B / 两者融合，72 次任务全部成功，见 [评测报告](../evals/RESULTS.md) |
 | 网页阅读 | Firecrawl、Tavily、Exa 分别读取公开网页并返回正文 |
-| 原生扩展 | Exa find_similar、Firecrawl map 和单页 crawl 成功；Tavily map 接受请求但本例为空结果 |
+| 原生扩展 | 相似网页、站点地图和单页抓取成功；其中一家的站点地图接受请求但本例为空结果 |
 | 固定流程 | 显式 pipeline 实际组合 Exa/Tavily 搜索并读取网页，任务成功 |
 | Grok 单题研究 | 真实 search → read → inspect → finish → 有引用答案，任务 succeeded / goal_completed；核对 SQLite 原文确实支持“同时只有一个 writer” |
 | Grok 多来源研究 | 模型选择 Exa/Tavily/Serper，读取三份官方页面并检查正文，交付引用答案；状态为 partial / evidence_incomplete，明确未覆盖的扩展问题，详见下文 |
@@ -37,7 +37,7 @@ Responses 原生搜索返回了综合文本、引用、source ID 关联、检索
 
 另一次验收在首个 planner 请求遇到上游 HTTP 500，服务返回 `failed / planner_failed`、保留原调用的 uncertain 和费用预留，没有自动重发。随后独立的新验收任务完成了上述链路；这不能证明上游从此稳定。
 
-未知美元费用保留预算：例如基线评测报告了 $0.336 的 Exa 费用和 48 Tavily credits，Tavily 美元费用未明确，另保留 $2.40。预留不是实际账单，不能把 reported=0 解读为免费。
+未知美元费用保留预算：例如基线评测报告了服务 A 的 $0.336 费用和服务 B 的 48 credits，后者的美元费用未明确，另保留 $2.40。预留不是实际账单，不能把 reported=0 解读为免费。
 
 ## 构建与自部署
 

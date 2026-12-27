@@ -1,7 +1,7 @@
 # Search evaluation
 
-The completed [2026-10-17 live baseline](RESULTS.md) covers 24 questions with Exa,
-Tavily, and their merged result. It reports costs and the remaining evaluation
+The completed [2026-10-17 live baseline](RESULTS.md) covers 24 questions with two
+services and their merged result. It reports costs and the remaining evaluation
 limits without claiming that fusion is generally best.
 
 `questions.json` contains 24 public queries covering technical documentation,
@@ -11,7 +11,7 @@ representative real-world search quality.
 
 The runner submits each question through the actual CLI and configured cloud
 server in a fixed order: the selected individual providers, then their merged
-result. The default selection is Exa and Tavily (three variants). Each variant asks for five returned sources. It saves the complete CLI stdout,
+result. Each variant asks for five returned sources. It saves the complete CLI stdout,
 structured result, stderr, timings, and question in a private output directory.
 No provider API is called directly by the runner.
 
@@ -27,7 +27,7 @@ any limits or credentials.
 soseek usage --json
 soseek providers --fresh --json
 node scripts/evaluate.mjs --live --binary /path/to/soseek \
-  --providers exa,tavily --budget-usd 0.20 \
+  --providers NAME,NAME --budget-usd 0.20 \
   --out /private/path/new-evaluation-directory
 ```
 
@@ -36,7 +36,7 @@ supply a token's literal value as an argument. Output directories must be new;
 the runner refuses to overwrite an existing evaluation. `--limit 1` runs the
 first question with the selected variants. The default 24-question run submits
 72 search tasks. `--providers` changes the selection; do not include a provider
-with an unresolved rate-limit response. `--exclude-reason 'serper=Prior live
+with an unresolved rate-limit response. `--exclude-reason 'NAME=Prior live
 HTTP 429; excluded without retry'` records that exclusion in the manifest and
 summary.
 
@@ -64,7 +64,9 @@ All output files are written with mode `0600` inside a `0700` directory:
 
 These raw files can contain identity-linked run IDs and full upstream responses.
 Keep them outside source control. A public report should omit run/identity IDs,
-private endpoints, token paths, and raw logs. The query set itself is public.
+private endpoints, token paths, and raw logs. Call the services A, B, and so on:
+the terms of some forbid publishing how they performed. The query set itself is
+public.
 
 The expected-domain check asks whether a result links to one of the query's
 listed domains. Two questions intentionally have no expected-domain label and

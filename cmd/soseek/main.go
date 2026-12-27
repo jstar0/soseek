@@ -28,6 +28,7 @@ type app struct {
 	json, stream bool
 	local        bool
 	localService *local.Service
+	keylessTold  bool
 	secret       string
 	mu           sync.Mutex
 }
@@ -117,6 +118,10 @@ func (a *app) execute(ctx context.Context, args []string) (int, error) {
 		return a.auth(ctx, args[1:])
 	case "local":
 		return a.localCommand(ctx, args[1:])
+	case "skill":
+		return a.skill(args[1:])
+	case "setup":
+		return a.setup(ctx, args[1:])
 	case "open":
 		return a.open(ctx, args[1:])
 	case "search", "read", "research", "answer", "call":
@@ -642,23 +647,25 @@ func runError(err error, id string) error {
 	return &commandError{code: errorCode(err), message: err.Error(), runID: id, cause: err}
 }
 
-const helpText = `soseek — Search, read, and research from your terminal or coding agent.
+const helpText = `soseek — Search the web with one or more services, read pages, and get answers with sources.
 
-Start on this computer with your own key:
-  soseek local add exa
+Start on this computer; no key is needed at first:
+  soseek setup
   soseek search "QUERY"
 
 Usage:
+  soseek setup [--no-browser] [--no-keyless]              Get ready, and add keys in your browser
+  soseek skill [install [--dir DIRECTORY]]                Tell your agent how to use soseek
   soseek local add NAME [--key-file FILE | --key-stdin | --key-env NAME]
   soseek local add openai --model NAME [--base-url URL]   Research model
   soseek local [status] | remove NAME | limit USD | on | off | stop
-  soseek open [--print]                  Tasks, spending and services in a browser
+  soseek open [--print]                  Search the web and review tasks and spending in your browser
   soseek auth login --server URL [--token-file FILE | --token-stdin] [--connection environment|direct]
   soseek auth logout
-  soseek search "QUERY" [--provider NAME | --providers A,B] [--json]
+  soseek search "QUERY" [--provider NAME | --providers A,B | --providers all] [--json]
   soseek read URL [--provider NAME] [--json]
-  soseek research "QUERY" [--mode agent|pipeline] [--profile deep] [--json]
-  soseek answer "QUERY" [--json]
+  soseek research "QUERY" [--providers A,B | --providers all] [--mode agent|pipeline] [--json]
+  soseek answer "QUERY" [--providers A,B | --providers all] [--json]
   soseek call PROVIDER.OPERATION --input FILE [--json]
   soseek capabilities|providers|profiles|usage|doctor [--json]
   soseek operations PROVIDER [--json]

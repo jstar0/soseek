@@ -14,6 +14,7 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 COPY schemas ./schemas
+COPY skills ./skills
 COPY --from=web /web/dist ./internal/adminui/dist
 RUN GOMAXPROCS=2 GOMEMLIMIT=512MiB CGO_ENABLED=0 go build -p 1 -trimpath -ldflags='-s -w' -o /out/soseekd ./cmd/soseekd && \
     GOMAXPROCS=2 GOMEMLIMIT=512MiB CGO_ENABLED=0 go build -p 1 -trimpath -ldflags='-s -w' -o /out/soseek ./cmd/soseek

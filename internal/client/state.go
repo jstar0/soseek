@@ -176,7 +176,7 @@ func Load() (*Client, error) {
 		return nil, err
 	}
 	if cfg.Server == "" || cfg.TokenFile == "" {
-		return nil, errors.New("not set up yet; use your own key on this computer with: soseek local add exa — or connect to a server with: soseek auth login --server URL")
+		return nil, errors.New("not set up yet; run: soseek setup — or connect to a server with: soseek auth login --server URL")
 	}
 	b, err := ReadPrivate(cfg.TokenFile)
 	if err != nil {

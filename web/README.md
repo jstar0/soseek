@@ -33,7 +33,7 @@ API of the Go server.
 | Path | Content |
 | --- | --- |
 | `src/app.tsx` | sign-in, header, page switching, keyboard |
-| `src/components/ask.tsx`, `log.tsx`, `task.tsx`, `spending.tsx`, `settings.tsx` | one file per page |
+| `src/components/ask.tsx`, `log.tsx`, `task.tsx`, `spending.tsx`, `settings.tsx`, `setup.tsx` | one file per page |
 | `src/components/prose.tsx` | answers and page text, and which sources a statement cites |
 | `src/components/drops.tsx` | the large drops, the small pictures, and the marks in text |
 | `src/components/bits.tsx`, `confirm.tsx` | shared pieces |

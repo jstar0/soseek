@@ -8,21 +8,24 @@ baseline; it does not establish factual accuracy or that fusion is best.
 The experiment ran from **00:44:43 to 00:50:16 Asia/Taipei on 2026-10-17**
 (16:44:43–16:50:16 UTC on 2026-10-16). It used the public
 [24-question set](questions.json), covering six categories with four questions
-each. Per question, the order was Exa, Tavily, then Exa + Tavily merged; each task
+each. Per question, the order was service A, service B, then both merged; each task
 requested five returned results, a USD 0.20 run ceiling, and a 60-second server
 deadline. The runner did not retry any request or change account limits.
 
-**Serper was excluded before this run** because an earlier live request returned
-upstream HTTP 429. No Serper request or retry was made by this evaluation. These
+The services are called A and B because not every search service allows publishing
+how it performed.
+
+**A third service was excluded before this run** because an earlier live request
+returned upstream HTTP 429. This evaluation sent it no request. These
 results therefore compare three variants, not four.
 
 ## Results
 
 | Variant | Completed successfully | Expected-domain hits | P50 elapsed | P95 elapsed | Upstream attempts | Reported cache hits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Exa | 24 / 24 | 22 / 22 | 5.532 s | 10.193 s | 24 | 0 |
-| Tavily | 24 / 24 | 18 / 22 | 3.199 s | 4.491 s | 24 | 0 |
-| Exa + Tavily merged | 24 / 24 | 22 / 22 | 2.049 s | 6.339 s | 48 | 0 |
+| A | 24 / 24 | 22 / 22 | 5.532 s | 10.193 s | 24 | 0 |
+| B | 24 / 24 | 18 / 22 | 3.199 s | 4.491 s | 24 | 0 |
+| A and B merged | 24 / 24 | 22 / 22 | 2.049 s | 6.339 s | 48 | 0 |
 
 There were no partial, failed, cancelled, rate-limited, or budget-rejected tasks
 in this run. The 72 tasks produced 96 recorded upstream attempts. Success here
@@ -34,7 +37,7 @@ listed expected domain. Two questions deliberately have no such label, leaving
 22 evaluated cases per variant. This is neither answer accuracy nor a blinded
 relevance score. Failed cases would have remained in the denominator.
 
-Tavily did not return a listed expected domain in these four top-five results:
+Service B did not return a listed expected domain in these four top-five results:
 
 | Question ID | Query topic | Expected domain(s) |
 | --- | --- | --- |
@@ -44,21 +47,21 @@ Tavily did not return a listed expected domain in these four top-five results:
 | `current-03` | SQLite release history | `sqlite.org` |
 
 These are domain-check misses, not API failures or proof that the other sources
-were wrong. Merging matched Exa's domain coverage in this set; it did not improve
-that metric over Exa alone.
+were wrong. Merging matched A's domain coverage in this set; it did not improve
+that metric over A alone.
 
 ## Usage and unresolved charges
 
-| Variant | Upstream-reported USD | Estimated USD | Held USD reserve | Unknown-charge attempts | Tavily credits |
+| Variant | Upstream-reported USD | Estimated USD | Held USD reserve | Unknown-charge attempts | Credits of B |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Exa | $0.168 | $0.000 | $0.000 | 0 | — |
-| Tavily | $0.000 reported; final USD unknown | $0.000 | $1.200 | 24 | 24 |
-| Exa + Tavily merged | $0.168, from Exa | $0.000 | $1.200 | 24 | 24 |
+| A | $0.168 | $0.000 | $0.000 | 0 | — |
+| B | $0.000 reported; final USD unknown | $0.000 | $1.200 | 24 | 24 |
+| A and B merged | $0.168, from A | $0.000 | $1.200 | 24 | 24 |
 | **Total for this evaluation** | **$0.336 reported** | **$0.000** | **$2.400 held** | **48** | **48** |
 
-The known USD amounts were reported by Exa. Tavily returned credits without a
+The known USD amounts were reported by A. B returned credits without a
 settled USD amount; its 48 calls retain conservative reserves. **The USD 2.400
-reserve is not a measured bill, and zero reported Tavily USD does not mean free
+reserve is not a measured bill, and zero reported USD for B does not mean free
 usage.** Credits are a separate unit and were not added to USD. The numbers above
 sum this experiment's run records, excluding other activity on the same account.
 
@@ -79,7 +82,7 @@ server queue/rate-limit waits, and response retrieval. P50/P95 use nearest rank.
 ## What this does and does not verify
 
 This baseline verifies that the deployed CLI/cloud search path completed the
-selected 24 questions for Exa, Tavily, and their combination, with usable result
+selected 24 questions for A, B, and their combination, with usable result
 records, attribution, accounting fields, and no hidden retry by the runner.
 The full CLI responses, timings, run IDs, and per-question usage snapshots are
 retained privately outside the repository. All 76 artifact files were checked
@@ -87,7 +90,7 @@ as mode `0600` inside a private directory; no run ID, identity ID, token, privat
 endpoint, or raw response is included in this public report.
 
 This run does not evaluate Grok research quality, page-reading accuracy,
-semantic citation support, recall against a complete truth set, or Serper. It
+semantic citation support, recall against a complete truth set, or the excluded service. It
 also lacks randomized order, cache-neutral repeats, and blinded relevance
 judgments. The result does not justify a general claim that more providers yield
 better answers, or that one provider is universally preferable.

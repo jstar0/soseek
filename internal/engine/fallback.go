@@ -35,6 +35,8 @@ func (e *Engine) providerChannels(req core.Request, p core.Principal, op string,
 	return out
 }
 
+// callProvider asks the channels of one provider in turn. It returns how many
+// attempts may have been charged; a refusal does not use up maxAttempts.
 func (s *execution) callProvider(ctx context.Context, req core.Request, first core.Channel, call core.Call, qid string, maxAttempts int) (core.Output, core.Channel, error, int) {
 	channels := s.e.providerChannels(req, s.run.Principal, call.Operation, first)
 	attempted := 0
@@ -51,14 +53,15 @@ func (s *execution) callProvider(ctx context.Context, req core.Request, first co
 		if last != nil {
 			s.warn(ctx, "Trying another channel of the same provider after "+asError(last).Error())
 		}
-		attempted++
 		selected = c
 		out, err := s.call(ctx, c, call, qid)
 		if err == nil {
-			return out, c, nil, attempted
+			return out, c, nil, attempted + 1
 		}
-		last = err
-		if req.Channel != "" || !fallbackAllowed(asError(err)) {
+		if last = err; !refused(asError(err)) {
+			attempted++
+		}
+		if failure := asError(err); req.Channel != "" || !(fallbackAllowed(failure) || refused(failure)) {
 			return core.Output{}, c, err, attempted
 		}
 	}
@@ -133,7 +136,7 @@ func (e *Engine) fallbackPlanNotes(req core.Request, p core.Principal, op string
 			for _, c := range channels[1:] {
 				ids = append(ids, c.ID)
 			}
-			notes = append(notes, first.Provider+" alternatives after a confirmed retryable, non-uncertain failure: "+strings.Join(ids, ", ")+"; all attempts share run limits")
+			notes = append(notes, first.Provider+" alternatives if it refuses or cannot be reached: "+strings.Join(ids, ", ")+"; all attempts share run limits")
 		}
 	}
 	return notes

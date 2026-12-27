@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -450,12 +451,12 @@ func (c *Client) grokSearch(ctx context.Context, ch core.Channel, key string, in
 		return core.Output{}, err
 	}
 	out := core.Output{Raw: raw, Usage: usage(m)}
-	seen := map[string]bool{}
+	seen, cited := map[string]bool{}, map[string]int{}
 	add := func(v map[string]any) {
-		address := str(v["url"])
+		address, title := str(v["url"]), pageTitle(v)
 		if address != "" && !seen[address] {
 			seen[address] = true
-			out.Sources = append(out.Sources, core.Source{URL: address, Title: str(v["title"])})
+			out.Sources = append(out.Sources, core.Source{URL: address, Title: title})
 		}
 	}
 	var text []string
@@ -511,7 +512,8 @@ func (c *Client) grokSearch(ctx context.Context, ch core.Channel, key string, in
 					if str(annotation["type"]) == "url_citation" {
 						add(annotation)
 						if address := str(annotation["url"]); address != "" {
-							citation := core.Citation{URL: address, Title: str(annotation["title"]), AnswerText: str(v["text"])}
+							cited[address] = 1
+							citation := core.Citation{URL: address, Title: pageTitle(annotation), AnswerText: str(v["text"])}
 							start, startOK := nonnegativeInteger(annotation["start_index"])
 							end, endOK := nonnegativeInteger(annotation["end_index"])
 							if startOK && int64(int(start)) == start {
@@ -537,6 +539,9 @@ func (c *Client) grokSearch(ctx context.Context, ch core.Channel, key string, in
 	if completedSearches == 0 {
 		return core.Output{}, &core.Error{Code: "upstream_search_missing", Message: "Grok returned no native search event; this is not a verified search result", Uncertain: true}
 	}
+	// The list of a search is in no order that means anything, so what the answer
+	// rests on goes first.
+	slices.SortStableFunc(out.Sources, func(a, b core.Source) int { return cited[b.URL] - cited[a.URL] })
 	out.Answer = strings.Join(text, "\n")
 	if str(m["status"]) == "incomplete" {
 		out.Warnings = append(out.Warnings, "Grok search response is incomplete; see raw incomplete_details")
@@ -545,6 +550,15 @@ func (c *Client) grokSearch(ctx context.Context, ch core.Channel, key string, in
 		out.Warnings = append(out.Warnings, fmt.Sprintf("requested model %s; upstream reported %s", ch.Model, actual))
 	}
 	return out, nil
+}
+
+// pageTitle leaves out a title that is only the number of the citation.
+func pageTitle(v map[string]any) string {
+	title := str(v["title"])
+	if _, err := strconv.Atoi(title); err == nil {
+		return ""
+	}
+	return title
 }
 
 func protocolError(message string) *core.Error {

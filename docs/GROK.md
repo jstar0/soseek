@@ -53,7 +53,7 @@ Grok CLI 文档说明 `web_search` 有服务端搜索和客户端兜底两条路
 
 本次 Responses 返回了 input/output tokens、两次服务端 web search 和 `cost_in_usd_ticks`。官方定义 10^10 ticks 等于 1 USD；本次值对应上游报告约 USD 0.01791724。代理自身如何扣款仍须核对。本次两个 Chat Completions 响应未返回该费用字段，应标 unknown/estimated，不能记 0；真实 Exa 查询另报告 USD 0.007。
 
-云端真实原生搜索已返回结构化引用、检索事件及费用；其中一次请求 `max_tool_calls=2`，上游实际报告 3 次调用。执行器据此返回 `partial / upstream_limit_exceeded`，保留实际费用与证据并停止后续动作。因此当前第三方线路不能宣称严格遵守内部工具次数限制，配置预算也不能撤销已发生的上游费用。
+云端真实原生搜索已返回结构化引用、检索事件及费用；其中一次请求 `max_tool_calls=2`，上游实际报告 3 次调用。执行器据此返回 `partial / upstream_limit_exceeded`，保留实际费用与证据并停止后续动作。（2026-12-26 起，上游报告了实际费用时只给出提示并继续，费用仍受任务上限约束；费用未知时照旧停止。）因此当前第三方线路不能宣称严格遵守内部工具次数限制，配置预算也不能撤销已发生的上游费用。
 
 两种 transport 的实际 cloud CLI 路径、长文检查、恢复与引用验收见 [验收记录](ACCEPTANCE.md)。长期稳定性、所有过滤选项、X Search、其他模型和单请求混用 native/custom tools 仍未验证。机械检查引用 ID 不等于人工核验每条推断。
 

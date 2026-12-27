@@ -190,6 +190,14 @@ func TestServiceDescriptionCannotChooseASecret(t *testing.T) {
 	if st, _ := s.Status(); !reflect.DeepEqual(st.Search, []string{"mine"}) {
 		t.Fatalf("%+v", st)
 	}
+	// A free service may say so.
+	free, err := ReadPreset(write(strings.Replace(good, `{"search":1000}`, `{"search":0}`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ch, err := service(t).Add(free, AddOptions{About: " our  handbook "}); err != nil || ch.About != "our handbook" {
+		t.Fatalf("%+v %v", ch, err)
+	}
 	for name, text := range map[string]string{
 		"key file":     strings.Replace(good, `"base_url"`, `"key_file":"/etc/secret","base_url"`, 1),
 		"key variable": strings.Replace(good, `"base_url"`, `"key_env":"AWS_SECRET","base_url"`, 1),

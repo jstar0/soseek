@@ -60,6 +60,8 @@ func Open(path string) (*Store, error) {
 	q := u.Query()
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "foreign_keys(1)")
+	// What is deleted must not stay readable in the file.
+	q.Add("_pragma", "secure_delete(1)")
 	// Taking the writer reservation at transaction start also makes an admin
 	// process sharing this local database wait safely instead of failing a
 	// deferred read-to-write lock upgrade.

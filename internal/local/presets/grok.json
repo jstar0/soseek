@@ -8,6 +8,6 @@
     "concurrency": 2,
     "timeout_seconds": 120,
     "operations": ["search", "planner"],
-    "cost_bounds_micros": {"search": 100000, "planner": 100000}
+    "cost_bounds_micros": {"search": 200000, "planner": 100000}
   }
 }

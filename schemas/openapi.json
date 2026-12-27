@@ -2969,6 +2969,475 @@
           }
         }
       }
+    },
+    "/admin/api/setup": {
+      "get": {
+        "summary": "Search services that can be set up on this computer, with their free allowances",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search services that can be set up on this computer, with their free allowances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSetupServiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not available on a server, or an unknown service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/setup/keyless": {
+      "delete": {
+        "summary": "Stop using every service that is used without a key",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stop using every service that is used without a key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not available on a server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match the request origin (scheme and host, with no path)."
+          },
+          {
+            "in": "header",
+            "name": "X-Soseek-Admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Required on every state-changing management request, including login."
+          }
+        ]
+      }
+    },
+    "/admin/api/setup/{name}": {
+      "put": {
+        "summary": "Try a key once with the service and save it when the service accepts it; the key is never returned",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Try a key once with the service and save it when the service accepts it; the key is never returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSetupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The key is malformed (invalid_request), the service refused it (key_refused), or the service could not be reached (upstream_unavailable); nothing was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not available on a server, or an unknown service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match the request origin (scheme and host, with no path)."
+          },
+          {
+            "in": "header",
+            "name": "X-Soseek-Admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Required on every state-changing management request, including login."
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Stop using a service and delete its saved key",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stop using a service and delete its saved key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The change was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not available on a server, or an unknown service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match the request origin (scheme and host, with no path)."
+          },
+          {
+            "in": "header",
+            "name": "X-Soseek-Admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Required on every state-changing management request, including login."
+          }
+        ]
+      }
+    },
+    "/admin/api/setup/{name}/keyless": {
+      "post": {
+        "summary": "Use a service without a key and delete its saved key",
+        "security": [
+          {
+            "cookieAdmin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Use a service without a key and delete its saved key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OKResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The service cannot be used without a key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked management session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Management request must use HTTPS and satisfy exact-origin CSRF checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not available on a server, or an unknown service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match the request origin (scheme and host, with no path)."
+          },
+          {
+            "in": "header",
+            "name": "X-Soseek-Admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Required on every state-changing management request, including login."
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3007,7 +3476,7 @@
           },
           "providers": {
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 6,
             "uniqueItems": true,
             "items": {
               "type": "string"
@@ -3437,7 +3906,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The services that received this query. The ones that stood by are not listed."
           }
         },
         "additionalProperties": false,
@@ -3583,7 +4053,33 @@
           "truncated": {
             "type": "boolean"
           },
-          "raw": {}
+          "raw": {},
+          "forgotten": {
+            "type": "array",
+            "description": "Channels whose results were deleted after the task, because store_results is false for them.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "other_services": {
+            "type": "array",
+            "description": "Connected services with an about text that did not take part. Name one in provider to search it.",
+            "items": {
+              "type": "object",
+              "required": [
+                "provider",
+                "about"
+              ],
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "about": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         },
         "additionalProperties": false,
         "required": [
@@ -4006,6 +4502,10 @@
           },
           "principal": {
             "$ref": "#/components/schemas/Principal"
+          },
+          "setup": {
+            "type": "boolean",
+            "description": "True when this computer's own service can be set up in the console"
           }
         },
         "additionalProperties": false,
@@ -4016,7 +4516,8 @@
           "statistics",
           "usage",
           "channels",
-          "principal"
+          "principal",
+          "setup"
         ]
       },
       "AdminPrincipalList": {
@@ -4842,6 +5343,107 @@
         "required": [
           "site",
           "weight"
+        ]
+      },
+      "AdminSetupService": {
+        "type": "object",
+        "description": "One service on the setup page; it never carries a key",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "key",
+              "keyless",
+              "off"
+            ]
+          },
+          "needs_no_key": {
+            "type": "boolean",
+            "description": "The service can be used without a key"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "key_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "free_en": {
+            "type": "string"
+          },
+          "free_zh": {
+            "type": "string"
+          },
+          "card": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "maybe",
+              "unknown"
+            ],
+            "description": "Whether signing up asks for a card"
+          },
+          "buy_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "title",
+          "state",
+          "needs_no_key",
+          "operations",
+          "key_url",
+          "free_en",
+          "free_zh",
+          "card",
+          "buy_url"
+        ]
+      },
+      "AdminSetupServiceList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSetupService"
+            }
+          },
+          "checked": {
+            "type": "string",
+            "format": "date",
+            "description": "When the free allowances were last read on the services' own pages"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "checked"
+        ]
+      },
+      "AdminSetupResult": {
+        "type": "object",
+        "properties": {
+          "used_up": {
+            "type": "boolean",
+            "description": "The key was saved, but its allowance is used up for now"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "used_up"
         ]
       }
     }

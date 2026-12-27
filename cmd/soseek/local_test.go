@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -78,6 +79,14 @@ func servicePID(t *testing.T) int {
 
 func kill(t *testing.T) {
 	t.Helper()
+	service, err := local.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := service.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
 	p, err := os.FindProcess(servicePID(t))
 	if err == nil {
 		err = p.Kill()
@@ -85,6 +94,17 @@ func kill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A busy computer takes a moment to end it. A request sent meanwhile would be
+	// lost half way, which is not what is tested here.
+	for range 200 {
+		c, err := net.DialTimeout("tcp", strings.TrimPrefix(before.Address, "http://"), time.Second)
+		if err != nil {
+			return
+		}
+		c.Close()
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("the service is still there")
 }
 
 func searchOK(t *testing.T, query string) {
@@ -98,7 +118,7 @@ func searchOK(t *testing.T, query string) {
 func TestLocalFromNothingToResult(t *testing.T) {
 	base, _ := localProfile(t)
 	code, _, stderr := invoke(t, "search", "q")
-	if code != 3 || !strings.Contains(stderr, "soseek local add exa") {
+	if code != 3 || !strings.Contains(stderr, "soseek setup") {
 		t.Fatalf("a new user is not told what to do: %d %s", code, stderr)
 	}
 	if code, _, stderr = invoke(t, "local", "add", "exa"); code != 2 || !strings.Contains(stderr, "EXA_API_KEY") {
@@ -255,7 +275,7 @@ func TestLocalSetupIsSavedDespiteVariable(t *testing.T) {
 }
 
 func TestLocalSettingsChangeWaitsForRunningTask(t *testing.T) {
-	base, _ := localProfile(t)
+	base, searches := localProfile(t)
 	release := make(chan struct{})
 	var once sync.Once
 	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -281,7 +301,7 @@ func TestLocalSettingsChangeWaitsForRunningTask(t *testing.T) {
 		t.Fatalf("the task was lost: %d %s", code, out)
 	}
 	searchOK(t, "with the new settings")
-	if servicePID(t) == first {
+	if searches.Load() != 1 {
 		t.Fatal("new settings were never applied")
 	}
 }

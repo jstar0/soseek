@@ -32,11 +32,20 @@ type Server struct {
 	loginMu     sync.Mutex
 	loginWindow time.Time
 	loginCount  int
-	tickets     tickets
+	console     *Console
+	setup       Setup
+	// offersChecked is when the free allowances on the setup page were last read.
+	offersChecked string
 }
 
 func New(cfg core.Config, db *store.Store, e *engine.Engine) *Server {
-	return &Server{cfg: cfg, db: db, engine: e}
+	return &Server{cfg: cfg, db: db, engine: e, console: &Console{}}
+}
+
+// WithConsole continues with the sign-in links of an earlier server.
+func (s *Server) WithConsole(c *Console) *Server {
+	s.console = c
+	return s
 }
 
 type principalKey struct{}
@@ -389,6 +398,8 @@ func (s *Server) Start(ctx context.Context) {
 		go func() { defer s.wg.Done(); s.worker(ctx) }()
 	}
 	s.wg.Add(1)
+	go s.forgetLoop(ctx)
+	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
 		ticker := time.NewTicker(time.Hour)
@@ -411,7 +422,58 @@ func (s *Server) Start(ctx context.Context) {
 		}
 	}()
 }
-func (s *Server) Wait() { s.wg.Wait() }
+
+// keepTransient is how long results may be fetched when their service does not
+// allow keeping them. It is no longer than the local service idles before exit.
+const keepTransient = 10 * time.Minute
+
+func (s *Server) transient() (ids []string) {
+	for _, ch := range s.cfg.Channels {
+		if !ch.Keeps() {
+			ids = append(ids, ch.ID)
+		}
+	}
+	return
+}
+func (s *Server) forgetLoop(ctx context.Context) {
+	defer s.wg.Done()
+	ids := s.transient()
+	if len(ids) == 0 {
+		return
+	}
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		s.forget(ctx, ids, keepTransient)
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+func (s *Server) forget(ctx context.Context, ids []string, age time.Duration) {
+	results, e := s.db.Forget(ctx, ids, age)
+	if e != nil && ctx.Err() == nil {
+		log.Print("deleting transient results failed")
+	}
+	for id, result := range results {
+		if e := s.saveArtifact(id, result); e != nil {
+			_ = os.Remove(filepath.Join(s.cfg.ArtifactDir, filepath.Base(id)+".json"))
+		}
+	}
+}
+
+// Wait returns when the last task has ended. Transient results go now, since
+// nothing would delete them while the service is stopped.
+func (s *Server) Wait() {
+	s.wg.Wait()
+	if ids := s.transient(); len(ids) > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		s.forget(ctx, ids, 0)
+	}
+}
 func (s *Server) worker(ctx context.Context) {
 	for ctx.Err() == nil {
 		work, forget := s.db.WatchQueue()

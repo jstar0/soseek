@@ -35,7 +35,7 @@ export function SettingsPage({ me, part, notify, signOut }: { me: Principal; par
       <h1 className="title">{t("Settings", "设置")}</h1>
       {error && <Problem error={error} retry={() => (void services.reload(), void people.reload())} className="mt-8" />}
       <div className="mt-14 grid gap-x-[clamp(40px,8vw,140px)] gap-y-16 min-[861px]:grid-cols-2 max-[860px]:mt-9 max-[860px]:gap-y-12">
-        <Services data={services.data} reload={services.reload} notify={notify} />
+        <Services data={services.data} setup={!!overview.data?.setup} reload={services.reload} notify={notify} />
         <People data={people.data?.items} services={services.data?.items ?? []} me={me} limit={overview.data?.limits?.daily_micros || undefined} reload={people.reload} notify={notify} />
         <Section title={t("This browser", "这个浏览器")}>
           <div className="space-y-2 pt-1">
@@ -54,10 +54,13 @@ export function SettingsPage({ me, part, notify, signOut }: { me: Principal; par
   );
 }
 
-function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+function Section({ id, title, more, children }: { id?: string; title: string; more?: ReactNode; children: ReactNode }) {
   return (
     <section id={id} className="min-w-0 scroll-mt-28">
-      <h2 className="mb-2 font-medium text-ink-2">{title}</h2>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="font-medium text-ink-2">{title}</h2>
+        {more}
+      </div>
       {children}
     </section>
   );
@@ -92,7 +95,7 @@ function stateOf(s: Service): { text: string; bad?: boolean; off?: boolean; help
     case "quota_cooling_down":
       return { text: t("Resting", "暂停中"), help: t("It asked for a pause and is used again shortly.", "对方要求暂停，稍后会自动恢复。") };
     case "":
-      return neverWorked(s) ? { text: t("Not working", "用不了"), bad: true } : { text: t("Ready", "正常") };
+      return neverWorked(s) ? { text: t("Recent requests failed", "近期请求均失败"), bad: true } : { text: t("Ready", "正常") };
   }
   return { text: s.state.replaceAll("_", " "), bad: true };
 }
@@ -100,7 +103,7 @@ function stateOf(s: Service): { text: string; bad?: boolean; off?: boolean; help
 /** A service that is set up, but has not worked once in the last 24 hours. */
 const neverWorked = (s: Service) => !s.state && !s.credential?.disabled && s.statistics.calls > 0 && s.statistics.failed === s.statistics.calls;
 
-function Services({ data, reload, notify }: { data: { items: Service[]; search_order: string[] } | null; reload: () => Promise<void>; notify: Notify }) {
+function Services({ data, setup, reload, notify }: { data: { items: Service[]; search_order: string[] } | null; setup: boolean; reload: () => Promise<void>; notify: Notify }) {
   const [open, setOpen] = useState("");
   const [asking, setAsking] = useState<{ service: Service; what: "off" | "reset" } | null>(null);
   const asked = useLast(asking);
@@ -109,14 +112,14 @@ function Services({ data, reload, notify }: { data: { items: Service[]; search_o
     return s.operations.includes("planner") ? 100 : at < 0 ? 50 : at;
   };
   const items = [...(data?.items ?? [])].sort((a, b) => order(a) - order(b));
-  const roleOf = (s: Service) => (s.role === "leading" ? t("writes the answers", "写答案") : s.role === "fallback" ? t("spare", "备用") : data!.search_order[0] === s.provider && s.operations.includes("search") ? t("asked first", "优先用") : "");
+  const roleOf = (s: Service) => (s.role === "leading" ? t("writes the answers", "写答案") : s.role === "fallback" ? t("spare", "备用") : data!.search_order[0] === s.provider && s.operations.includes("search") ? t("tried first", "优先尝试") : "");
   /** Two accounts at one service are told apart by their own names. */
   const twin = (s: Service) => items.some((o) => o.id !== s.id && o.provider === s.provider && roleOf(o) === roleOf(s));
   const others = (s: Service) => (s.credential?.channels ?? []).filter((c) => c !== s.id);
   const nameOf = (s: Service) => providerName(s.provider) + (twin(s) ? ` (${s.id})` : "");
   return (
-    <Section id="services" title={t("Services", "服务")}>
-      {data && !items.length && <Note className="py-2">{t("None yet. Add one in the terminal:", "还没有。在终端里添加：")} <Code>soseek local add exa</Code></Note>}
+    <Section id="services" title={t("Services", "服务")} more={setup && <a className="quiet-link font-medium" href={link("setup")}>{t("Manage providers and API keys", "管理搜索服务和 API key")}</a>}>
+      {data && !items.length && (setup ? <Note className="py-2"><a className="quiet-link" href={link("setup")}>{t("Choose search services", "选择搜索服务")}</a></Note> : <Note className="py-2">{t("None yet. Add one in the terminal:", "还没有。在终端里添加：")} <Code>soseek local add exa</Code></Note>)}
       <ul>
         {items.map((s) => {
           const state = stateOf(s), st = s.statistics;
@@ -133,7 +136,8 @@ function Services({ data, reload, notify }: { data: { items: Service[]; search_o
           );
         })}
         {items.length > 0 && (
-          <Item mark={<Plus />} name={t("Add a service", "加一个")} state="" open={open === "+"} onOpen={() => setOpen(open === "+" ? "" : "+")}>
+          <Item mark={<Plus />} name={t("Add a provider", "添加服务")} state="" open={open === "+"} onOpen={() => setOpen(open === "+" ? "" : "+")}>
+            {setup && <Note className="mb-3"><a className="quiet-link" href={link("setup")}>{t("Choose search services", "选择搜索服务")}</a></Note>}
             <Note>{t("In the terminal, run", "在终端运行")} <Code>soseek local add</Code>{t(". On a server, change its configuration.", "。服务器上改配置文件。")}</Note>
           </Item>
         )}
@@ -259,7 +263,7 @@ function People({ data, services, me, limit, reload, notify }: { data?: Person[]
           );
         })}
         {data && (
-          <Item mark={<Plus />} name={t("Add someone", "加一个")} state="" open={open === "new"} onOpen={() => setOpen(open === "new" ? "" : "new")}>
+          <Item mark={<Plus />} name={t("Add a member", "添加成员")} state="" open={open === "new"} onOpen={() => setOpen(open === "new" ? "" : "new")}>
             <Note>{t("Each person or agent gets a token and a daily limit of their own.", "每个人或 Agent 都有自己的令牌和每日上限。")}</Note>
             <Edit key={current.length} person={null} providers={providers} limit={limit} saved={saved} />
           </Item>

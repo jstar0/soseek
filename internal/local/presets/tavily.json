@@ -2,6 +2,8 @@
   "title": "Tavily",
   "key_env": "TAVILY_API_KEY",
   "key_url": "https://app.tavily.com/home",
+  "keyless": {},
+  "offer": {"en": "1,000 searches/month", "zh": "每月 1,000 次搜索", "card": "no", "buy_url": "https://www.tavily.com/pricing"},
   "channel": {
     "base_url": "https://api.tavily.com",
     "rpm": 60,

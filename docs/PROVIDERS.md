@@ -1,6 +1,8 @@
 # Search services and models
 
-`soseek local add NAME` sets up a service on your computer. A deployment uses the
+`soseek setup` opens a page for the services below that need only a key.
+`soseek local add NAME` sets up any of them in a terminal. [Get API keys](KEYS.md)
+explains how to sign up and what is free. A deployment uses the
 same channel format in its `config.json`; see [self-hosting](../deploy/README.md).
 
 | Name | Does | Key |
@@ -9,15 +11,84 @@ same channel format in its `config.json`; see [self-hosting](../deploy/README.md
 | `tavily` | search, read | [`TAVILY_API_KEY`](https://app.tavily.com/home) |
 | `firecrawl` | search, read | [`FIRECRAWL_API_KEY`](https://www.firecrawl.dev/app/api-keys) |
 | `serper` | search | [`SERPER_API_KEY`](https://serper.dev) |
-| `brave` | search | [`BRAVE_API_KEY`](https://api-dashboard.search.brave.com/app/keys) |
+| `brave` | search; results are [not kept](#results-that-are-not-kept) | [`BRAVE_API_KEY`](https://api-dashboard.search.brave.com/app/keys) |
 | `searxng` | search | none; needs your own instance and `--base-url` |
 | `jina` | read | [`JINA_API_KEY`](https://jina.ai/reader/), optional but some networks are refused without it |
 | `grok` | search, research | [`XAI_API_KEY`](https://console.x.ai) and `--model` |
 | `openai` | research | `OPENAI_API_KEY` or none, and `--model` |
 
-The first search service you add is the default. The second is used when the first
-fails in a way that is safe to retry. Pick others with `--provider` or combine
-them with `--providers`.
+All trademarks belong to their respective owners. soseek is not affiliated with or
+endorsed by these services. Each has its own terms for what you may do with its results.
+
+The first search service you add with a key becomes the default. If it rejects your key, reaches a
+quota or rate limit, times out, or returns an error, soseek tries the next available
+service. The output says which service failed and which one answered. The same applies to
+`read`. When you select a service with `--provider`, soseek does not switch to another.
+
+## Use without a key
+
+Exa, Tavily, and Firecrawl answer some searches and page reads without an account. They
+limit this for each network address and do not publish exact numbers. Some refuse VPNs,
+proxies, and data centers.
+
+```sh
+soseek setup                      # turns all three on, the first time
+soseek local add tavily --keyless
+```
+
+- soseek uses services with a key first. After a refusal it waits as long as the service
+  says, or 10 minutes, and asks the next one meanwhile.
+- Only `search` and `read` work this way. For Exa, soseek uses its public
+  [MCP endpoint](https://docs.exa.ai/reference/exa-mcp), which knows fewer options and
+  returns long pages in parts; soseek reads up to four of them.
+- Nothing is charged, and usage shows a cost of 0.
+
+On a server, set `"keyless": true` on the channel instead of a key. For Exa the
+`base_url` is `https://mcp.exa.ai`.
+
+## Search several at once
+
+```sh
+soseek search "query" --providers all
+soseek search "query" --providers exa,tavily
+soseek answer "question" --providers all
+```
+
+`--providers all` searches up to six available services in parallel. `--providers A,B`
+selects some of them.
+
+`all` leaves out Grok when two or more other services are available. Grok search is done
+by a model, so it is slower and costs more. In our tests one search took 14 to 30 seconds
+and cost about $0.09. To include it, name it: `--providers exa,tavily,grok`.
+
+soseek merges duplicate pages and ranks results by their positions across services. When
+several services find the same page, the result lists their names. By default, `search`
+shows up to five results.
+
+In a test with 13 questions, three services together found a median of 17 pages per
+question; each of them alone accounted for 6 to 8. The amount of text returned to the
+agent was similar. [See the comparison](../evals/COMBINED.md).
+
+A combined search waits for all of its services and incurs each one's charges. If one
+fails, soseek returns the results of the others and reports the failure.
+
+With `answer` and `research`, the selected services are used for the first search. The
+research model decides what to look up next.
+
+## Results that are not kept
+
+By default, soseek does not cache Brave search results, because Brave's API terms allow
+only transient storage. It removes them about 10 minutes after a task finishes, or
+sooner if the service shuts down.
+
+The question, usage records, the answer, and pages that another service also found or
+read remain, and so do the addresses of pages the answer cites. Backups made before the
+removal may still contain the results.
+
+If your plan permits storage, set `"store_results": true` on the channel. Set it to
+`false` for other services whose results may be kept only temporarily.
+
+## SearXNG
 
 SearXNG answers JSON only when `settings.yml` allows it:
 
@@ -77,6 +148,7 @@ A service with a JSON API needs one file:
   "name": "example",
   "title": "Example Search",
   "channel": {
+    "about": "Example's product documentation",
     "base_url": "https://api.example.com/v1",
     "operations": ["search"],
     "cost_bounds_micros": {"search": 5000},
@@ -109,7 +181,12 @@ soseek search "query" --provider example --opt example.country=DE
 - `results` is the dotted path to the result list. For `read` it is the page
   itself, and `fields.content` is required.
 - `cost_bounds_micros` is the most one call can cost, in millionths of a USD. It
-  counts as the cost when the service does not report one.
+  counts as the cost when the service does not report one. Use `0` for a free service.
+- `about` describes what the service searches, such as an internal wiki or a team
+  handbook. Keep it to one line of up to 120 characters. Your agent can read it in
+  `soseek providers --json`. After a search, soseek may also list available services
+  that were not queried. You can set the description when adding a service:
+  `soseek local add searxng --base-url URL --about "our internal wiki"`.
 - A description cannot name a key file or variable. You pass the key yourself, so
   a file from someone else cannot choose which secret is sent to its address.
 

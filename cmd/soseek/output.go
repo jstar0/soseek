@@ -170,6 +170,9 @@ func providerDirectory(value any) any {
 			if channel, ok := item.(map[string]any); ok {
 				entry := map[string]any{}
 				copyFields(entry, channel, "id", "provider", "declared_operations", "available")
+				if about, _ := channel["about"].(string); about != "" {
+					entry["about"] = about
+				}
 				if reason, ok := channel["unavailable_reason"].(string); ok && reason != "" {
 					entry["unavailable_reason"] = reason
 				}

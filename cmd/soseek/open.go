@@ -2,13 +2,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os/exec"
 	"runtime"
 	"time"
-
-	"github.com/jstar0/soseek/internal/client"
 )
 
 // openBrowser is replaced in tests.
@@ -55,25 +52,10 @@ func (a *app) open(ctx context.Context, args []string) (int, error) {
 	if err != nil {
 		return 3, err
 	}
-	var issued struct {
-		Ticket string `json:"ticket"`
-	}
-	if err = c.Do(ctx, "POST", "/v1/console-ticket", nil, &issued, nil); err != nil {
-		var api *client.APIError
-		if errors.As(err, &api) && api.Status == 404 {
-			return 4, errors.New("this server is too old for soseek open; sign in at " + c.BaseURL + "/admin/")
-		}
+	address, base, err := a.consoleLink(ctx, c)
+	if err != nil {
 		return errorCode(err), err
 	}
-	base := c.BaseURL
-	if a.local {
-		status, err := a.localService.Status()
-		if err != nil {
-			return 4, err
-		}
-		base = status.Address
-	}
-	address := base + "/admin/#ticket=" + issued.Ticket
 	if a.json {
 		return 0, a.emit(map[string]any{"url": address, "expires_in": 60})
 	}

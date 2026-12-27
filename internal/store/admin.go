@@ -206,6 +206,13 @@ func (s *Store) AuthenticateSession(ctx context.Context, raw string) (core.Princ
 	}
 	return p, err
 }
+
+// EndSessions signs every browser out.
+func (s *Store) EndSessions(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM admin_sessions`)
+	return err
+}
+
 func (s *Store) DeleteSession(ctx context.Context, raw string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,6 +49,48 @@ func TestIdleServiceStopsButNotDuringUse(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("an unused service kept running")
+	}
+}
+
+func TestAnOpenPageKeepsTheServiceLonger(t *testing.T) {
+	const idle = 400 * time.Millisecond
+	db, address, done := start(t, Options{Idle: idle})
+	p, token, err := db.CreatePrincipal(context.Background(), "p", 5_000_000, nil)
+	if err == nil {
+		err = db.GrantAdmin(context.Background(), p.ID)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := func(method, path, body string, cookies ...*http.Cookie) *http.Response {
+		t.Helper()
+		r, _ := http.NewRequest(method, "http://"+address+path, strings.NewReader(body))
+		r.Header.Set("Origin", "http://"+address)
+		r.Header.Set("X-Soseek-Admin", "1")
+		r.Header.Set("Content-Type", "application/json")
+		for _, cookie := range cookies {
+			r.AddCookie(cookie)
+		}
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Fatal(path, res.Status)
+		}
+		return res
+	}
+	session := send("POST", "/admin/api/session", `{"token":"`+token+`"}`).Cookies()
+	send("GET", "/admin/api/session", "", session...)
+	left := time.Now()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a page that was closed keeps the service forever")
+	}
+	if away := time.Since(left); away < 6*idle {
+		t.Fatalf("the page lost its service after %v", away)
 	}
 }
 

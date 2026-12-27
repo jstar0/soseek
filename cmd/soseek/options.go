@@ -46,7 +46,7 @@ func newOutputOptions(fs *flag.FlagSet, a *app) *options {
 func newOptions(fs *flag.FlagSet, a *app) *options {
 	o := newOutputOptions(fs, a)
 	fs.StringVar(&o.provider, "provider", "", "explicit provider; never switches provider")
-	fs.StringVar(&o.providers, "providers", "", "comma-separated provider set for parallel search")
+	fs.StringVar(&o.providers, "providers", "", "comma-separated services to search at the same time, or all")
 	fs.StringVar(&o.channel, "channel", "", "explicit channel; requires --provider")
 	fs.StringVar(&o.intent, "intent", "", "task intent declared by server discovery")
 	fs.StringVar(&o.profile, "profile", "", "server profile")
@@ -161,7 +161,9 @@ func (o *options) request(operation, value string, in io.Reader) (core.Request, 
 	if strings.TrimSpace(value) == "" {
 		return r, inputError("query or URL cannot be empty")
 	}
-	if o.providers != "" {
+	if o.providers == "all" {
+		r.Profile = "broad"
+	} else if o.providers != "" {
 		seen := map[string]bool{}
 		for _, p := range strings.Split(o.providers, ",") {
 			p = strings.TrimSpace(p)
@@ -410,7 +412,7 @@ func fieldView(original map[string]any, fields string, result core.Result) map[s
 		}
 		selected["results"] = filtered
 	}
-	copyFields(selected, original, "schema_version", "run_id", "status", "operation", "usage", "warnings", "gaps", "stop_reason", "queries")
+	copyFields(selected, original, "schema_version", "run_id", "status", "operation", "usage", "warnings", "gaps", "stop_reason", "queries", "other_services")
 	if issues := attemptIssues(result.Attempts); len(issues) > 0 {
 		selected["attempt_issues"] = issues
 	}
@@ -427,7 +429,7 @@ func fieldView(original map[string]any, fields string, result core.Result) map[s
 
 func compactView(original map[string]any, result core.Result) map[string]any {
 	view := map[string]any{}
-	copyFields(view, original, "schema_version", "run_id", "status", "operation", "answer", "usage", "warnings", "gaps", "stop_reason", "queries")
+	copyFields(view, original, "schema_version", "run_id", "status", "operation", "answer", "usage", "warnings", "gaps", "stop_reason", "queries", "other_services")
 	sources := []any{}
 	// A finished answer already says what the evidence means. List what it cites
 	// and leave the text in storage, where runs source reads it without a charge.

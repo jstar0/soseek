@@ -19,7 +19,7 @@ const searchHighlightCharacters = 500
 // https://exa.ai/docs/search/highlights
 // https://exa.ai/docs/admin/pricing
 func StandardSearchCall(channel core.Channel, call core.Call) core.Call {
-	if channel.Provider != "exa" || call.Operation != "search" || strings.TrimSpace(call.Query) == "" {
+	if channel.Provider != "exa" || channel.Keyless || call.Operation != "search" || strings.TrimSpace(call.Query) == "" {
 		return call
 	}
 	for _, values := range []map[string]any{call.Input, call.Options} {

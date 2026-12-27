@@ -3,6 +3,7 @@
   "key": "optional",
   "key_env": "JINA_API_KEY",
   "key_url": "https://jina.ai/reader/",
+  "offer": {"en": "10 million tokens on signup · Reading only", "zh": "注册送 1,000 万 token · 只读网页", "card": "unknown", "buy_url": "https://jina.ai/reader/"},
   "note": "Reads pages only. Without a key, Jina may refuse requests from some networks.",
   "channel": {
     "base_url": "https://r.jina.ai",

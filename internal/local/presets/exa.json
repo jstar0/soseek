@@ -2,6 +2,8 @@
   "title": "Exa",
   "key_env": "EXA_API_KEY",
   "key_url": "https://dashboard.exa.ai/api-keys",
+  "keyless": {"base_url": "https://mcp.exa.ai"},
+  "offer": {"en": "About 1,400 searches/month", "zh": "每月约 1,400 次搜索", "card": "maybe", "buy_url": "https://exa.ai/pricing"},
   "channel": {
     "base_url": "https://api.exa.ai",
     "rpm": 60,

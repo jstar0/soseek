@@ -41,4 +41,9 @@ fi
 tar -xzf "$install_tmp/$install_name" -C "$install_tmp" ./soseek
 mkdir -p "$install_prefix"
 install -m 0755 "$install_tmp/soseek" "$install_prefix/soseek"
-printf '%s\n' "Installed $install_prefix/soseek" 'Next, with your own key:  soseek local add exa' 'Or connect to a server:   soseek auth login --server https://YOUR_SERVER'
+printf '%s\n' "Installed $install_prefix/soseek"
+case ":$PATH:" in
+    *":$install_prefix:"*) ;;
+    *) printf '%s\n' '' "This folder is not on your PATH. Add this line to your shell settings, such as ~/.zshrc or ~/.bashrc:" "  export PATH=\"$install_prefix:\$PATH\"";;
+esac
+printf '%s\n' '' 'Next:' '  soseek skill install   Tell your agent how to use soseek' '  soseek setup           Get ready to search; no key needed to start'

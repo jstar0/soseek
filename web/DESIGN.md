@@ -19,7 +19,9 @@ means the same thing: one website that a result rests on.
 | clear water | no website yet, or none at all |
 
 So every answer has a shape of its own, and the list shows the same shapes small. On
-the spending page a drop is a service and its size is the money it cost.
+the spending page a drop is a service and its size is the money it cost. On the setup
+page it is a service that is in use: large with a key, small without one, and all of them
+joined, because they can be searched together.
 
 For a written answer the server counts the statements that cite a website. For a search
 it uses the order of the results, and joins websites whose excerpts share at least a

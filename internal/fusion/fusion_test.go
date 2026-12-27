@@ -18,6 +18,22 @@ func TestCanonicalURLPreservesResourceIdentity(t *testing.T) {
 		}
 	}
 }
+func TestServicesAgreeOnOnePage(t *testing.T) {
+	same := []string{"https://www.example.com/article/", "http://example.com/article", "https://example.com/article#:~:text=limit", "https://example.com/article?utm_source=x"}
+	var found []core.Source
+	for i, u := range same {
+		found = append(found, core.Source{URL: u, Occurrences: []core.Occurrence{{Provider: string(rune('a' + i)), Rank: 1}}})
+	}
+	if out := Merge(found, 0, 0); len(out) != 1 || len(out[0].FoundBy) != 4 || out[0].URL != same[0] {
+		t.Fatalf("%+v", out)
+	}
+	for _, other := range []string{"https://docs.example.com/article", "https://example.com/article/2", "https://example.com/article?id=2", "https://example.com/article#part2", "https://example.com/Article"} {
+		if Key(other) == Key(same[0]) {
+			t.Errorf("incorrectly merged %s", other)
+		}
+	}
+}
+
 func TestRRFUsesOneBestRankPerProvider(t *testing.T) {
 	input := []core.Source{
 		{ID: "S1", URL: "https://a.example/a", Occurrences: []core.Occurrence{{Provider: "exa", Channel: "direct", QueryID: "q1", Rank: 1}}},

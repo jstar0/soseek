@@ -27,6 +27,15 @@ func TestRejectUnsafeConfiguration(t *testing.T) {
 		t.Fatal("accepted operation with no cost bound")
 	}
 }
+func TestOnlyBraveResultsAreNotKeptByDefault(t *testing.T) {
+	keep := true
+	c := core.Config{Channels: []core.Channel{{ID: "a", Provider: "brave"}, {ID: "b", Provider: "exa"}, {ID: "c", Provider: "brave", StoreResults: &keep}}}
+	Defaults(&c)
+	if c.Channels[0].Keeps() || !c.Channels[1].Keeps() || !c.Channels[2].Keeps() {
+		t.Fatalf("%+v", c.Channels)
+	}
+}
+
 func TestUnknownConfigFieldsRejected(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "config.json")
 	os.WriteFile(p, []byte(`{"channels":[],"typo_in_limits":10}`), 0600)

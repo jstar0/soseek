@@ -44,11 +44,17 @@ type Limits struct {
 	CacheSeconds     int   `json:"cache_seconds"`
 }
 type Channel struct {
-	ID             string   `json:"id"`
-	Provider       string   `json:"provider"`
-	BaseURL        string   `json:"base_url"`
-	KeyFile        string   `json:"key_file,omitempty"`
-	KeyEnv         string   `json:"key_env,omitempty"`
+	ID       string `json:"id"`
+	Provider string `json:"provider"`
+	// About says in a few words what this service searches, when that is not the
+	// public web. Results of other services mention it, so an agent learns of it.
+	About   string `json:"about,omitempty"`
+	BaseURL string `json:"base_url"`
+	KeyFile string `json:"key_file,omitempty"`
+	KeyEnv  string `json:"key_env,omitempty"`
+	// Keyless uses what the service offers without an account: a limited number
+	// of searches and reads for each network address.
+	Keyless        bool     `json:"keyless,omitempty"`
 	Model          string   `json:"model,omitempty"`
 	QuotaGroup     string   `json:"quota_group"`
 	RPM            int      `json:"rpm"`
@@ -59,6 +65,9 @@ type Channel struct {
 	CostBounds map[string]int64  `json:"cost_bounds_micros"`
 	Verified   map[string]string `json:"verified,omitempty"`
 	Disabled   bool              `json:"disabled,omitempty"`
+	// StoreResults set to false deletes what this service found soon after the
+	// task, for services whose terms allow only transient storage.
+	StoreResults *bool `json:"store_results,omitempty"`
 	// MaxOutputTokens bounds one model completion, including reasoning tokens.
 	MaxOutputTokens int `json:"max_output_tokens,omitempty"`
 	// Prices turn reported credits or tokens into an estimate when the upstream
@@ -67,6 +76,9 @@ type Channel struct {
 	// HTTP declares a search or read service entirely in configuration.
 	HTTP *HTTPAdapter `json:"http,omitempty"`
 }
+
+// Keeps reports whether results of this service may stay after the task.
+func (c Channel) Keeps() bool { return c.StoreResults == nil || *c.StoreResults }
 
 // Prices are administrator-declared list prices in USD.
 type Prices struct {
@@ -201,6 +213,16 @@ type Result struct {
 	StopReason      string           `json:"stop_reason,omitempty"`
 	Truncated       bool             `json:"truncated"`
 	Raw             json.RawMessage  `json:"raw,omitempty"`
+	// Forgotten names the channels whose results were deleted after the task.
+	Forgotten []string `json:"forgotten,omitempty"`
+	// OtherServices are connected, did not take part, and search something else
+	// than the public web.
+	OtherServices []ServiceNote `json:"other_services,omitempty"`
+}
+
+type ServiceNote struct {
+	Provider string `json:"provider"`
+	About    string `json:"about"`
 }
 
 type EvidenceQuery struct {

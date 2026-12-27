@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -169,27 +170,184 @@ func TestExplicitProviderNeverFallsBack(t *testing.T) {
 		t.Fatalf("%d %+v", calls.Load(), r)
 	}
 }
-func TestQuickFallbackRequiresKnownRetryableFailure(t *testing.T) {
-	for _, uncertain := range []bool{false, true} {
-		t.Run(fmt.Sprint(uncertain), func(t *testing.T) {
-			e, _, up := fixture()
-			var calls atomic.Int32
-			up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
-				calls.Add(1)
-				if ch.Provider == "exa" {
-					return core.Output{}, &core.Error{Code: "upstream_unavailable", Retryable: true, Uncertain: uncertain}
+func TestResultNamesConnectedServicesThatSearchSomethingElse(t *testing.T) {
+	e, _, _ := fixture()
+	for i := range e.cfg.Channels {
+		if e.cfg.Channels[i].Provider == "tavily" {
+			e.cfg.Channels[i].About = "our team handbook"
+		}
+	}
+	note := []core.ServiceNote{{Provider: "tavily", About: "our team handbook"}}
+	for i, tc := range []struct {
+		req  core.Request
+		want []core.ServiceNote
+	}{
+		{core.Request{Operation: "search", Query: "q"}, note},
+		{core.Request{Operation: "search", Query: "q", Provider: "exa"}, nil},
+		{core.Request{Operation: "search", Query: "q", Providers: []string{"exa", "tavily"}}, nil},
+	} {
+		if r := run(t, e, tc.req, "r", fmt.Sprint("key", i)); !slices.Equal(r.OtherServices, tc.want) {
+			t.Fatalf("%+v: %+v", tc.req, r.OtherServices)
+		}
+	}
+}
+func TestAnotherServiceAnswersWhenOneFails(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		failure   *core.Error
+		uncertain int
+	}{
+		{"not reached", &core.Error{Code: "upstream_unavailable", Retryable: true}, 0},
+		{"connection lost", &core.Error{Code: "upstream_unavailable", Uncertain: true}, 1},
+		{"key refused", core.E("upstream_authentication", "HTTP 401"), 0},
+		{"out of quota", core.E("upstream_quota", "HTTP 402"), 0},
+		{"rate limited", &core.Error{Code: "upstream_rate_limited", Retryable: true, RetryAfterSeconds: 60}, 0},
+		{"server error", &core.Error{Code: "upstream_error", Uncertain: true}, 1},
+	} {
+		for _, op := range []string{"search", "read"} {
+			t.Run(op+" "+tc.name, func(t *testing.T) {
+				e, _, up := fixture()
+				e.cfg.ReadOrder = []string{"exa", "tavily"}
+				up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+					if ch.Provider == "exa" {
+						return core.Output{}, tc.failure
+					}
+					return core.Output{Sources: []core.Source{{URL: "https://example.org", Content: "text"}}, Usage: core.Usage{CostKnown: true}}, nil
 				}
-				return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+				req := core.Request{Operation: op, Query: "q"}
+				if op == "read" {
+					req = core.Request{Operation: op, URL: "https://example.org"}
+				}
+				r := run(t, e, req, "r", "one")
+				if r.Status != "succeeded" || len(r.Attempts) != 2 || len(r.Results) != 1 || r.Results[0].FoundBy[0] != "tavily" {
+					t.Fatalf("%+v", r)
+				}
+				if r.Usage.UnsettledAttempts != tc.uncertain || !strings.Contains(strings.Join(r.Warnings, " "), tc.failure.Code) {
+					t.Fatalf("the failure or its possible cost is hidden: %+v", r)
+				}
+			})
+		}
+	}
+}
+
+func TestEveryServiceIsAskedWhenTheOthersRefuse(t *testing.T) {
+	for _, op := range []string{"search", "read"} {
+		t.Run(op, func(t *testing.T) {
+			e, _, up := fixture()
+			e.cfg.SearchOrder = []string{"exa", "tavily", "grok", "firecrawl"}
+			e.cfg.ReadOrder = []string{"exa", "tavily", "firecrawl"}
+			var asked []string
+			up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+				if asked = append(asked, ch.Provider); ch.Provider != "firecrawl" {
+					return core.Output{}, &core.Error{Code: "upstream_rate_limited", Retryable: true, RetryAfterSeconds: 600}
+				}
+				return core.Output{Sources: []core.Source{{URL: "https://example.org", Content: "text"}}, Usage: core.Usage{CostKnown: true}}, nil
 			}
-			r := run(t, e, core.Request{Query: "q"}, "r", "one")
-			want := int32(2)
-			if uncertain {
-				want = 1
+			ask := func(id string) core.Result {
+				t.Helper()
+				if asked = nil; op == "read" {
+					return run(t, e, core.Request{Operation: op, URL: "https://example.org/" + id}, id, "one")
+				}
+				return run(t, e, core.Request{Operation: op, Query: id}, id, "one")
 			}
-			if calls.Load() != want {
-				t.Fatalf("calls=%d result=%+v", calls.Load(), r)
+			r := ask("first")
+			// The model that searches by itself costs more, so it does not stand by.
+			if r.Status != "succeeded" || strings.Join(asked, ",") != "exa,tavily,firecrawl" {
+				t.Fatalf("%v %+v", asked, r)
+			}
+			if op == "search" && strings.Join(r.Queries[0].Providers, ",") != "exa,tavily,firecrawl" {
+				t.Fatalf("%+v", r.Queries)
+			}
+			// Now only the last one is left, and only it receives the query.
+			e.cfg.SearchOrder = []string{"exa", "tavily", "firecrawl"}
+			if r = ask("second"); r.Status != "succeeded" || strings.Join(asked, ",") != "firecrawl" {
+				t.Fatalf("%v %+v", asked, r)
+			}
+			if op == "search" && strings.Join(r.Queries[0].Providers, ",") != "firecrawl" {
+				t.Fatalf("%+v", r.Queries)
 			}
 		})
+	}
+}
+
+func TestQueryRecordNamesOnlyWhoWasAsked(t *testing.T) {
+	e, _, up := fixture()
+	up.call = func(context.Context, core.Channel, core.Call) (core.Output, error) {
+		return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	if r := run(t, e, core.Request{Query: "q"}, "r", "one"); strings.Join(r.Queries[0].Providers, ",") != "exa" {
+		t.Fatalf("%+v", r.Queries)
+	}
+	if r := run(t, e, core.Request{Query: "q", Providers: []string{"exa", "tavily"}}, "r2", "one"); strings.Join(r.Queries[0].Providers, ",") != "exa,tavily" {
+		t.Fatalf("%+v", r.Queries)
+	}
+}
+
+func TestALimitThatEndsInASecondIsWaitedOut(t *testing.T) {
+	e, _, up := fixture()
+	var calls atomic.Int32
+	up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider != "exa" {
+			return core.Output{}, &core.Error{Code: "upstream_rate_limited", Retryable: true, RetryAfterSeconds: 600}
+		}
+		if calls.Add(1) == 1 {
+			return core.Output{}, &core.Error{Code: "upstream_rate_limited", Retryable: true, RetryAfterSeconds: 1}
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	started := time.Now()
+	r := run(t, e, core.Request{Query: "q"}, "r", "one")
+	if took := time.Since(started); r.Status != "succeeded" || calls.Load() != 2 || took < 900*time.Millisecond || took > 2*time.Second {
+		t.Fatalf("%v %d %+v", took, calls.Load(), r)
+	}
+	// It is asked again only once.
+	up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider == "exa" {
+			calls.Add(1)
+		}
+		return core.Output{}, &core.Error{Code: "upstream_rate_limited", Retryable: true, RetryAfterSeconds: 1}
+	}
+	calls.Store(0)
+	if r = run(t, e, core.Request{Query: "another", Provider: "exa"}, "r2", "one"); r.Status != "failed" || calls.Load() != 2 {
+		t.Fatalf("%d %+v", calls.Load(), r)
+	}
+}
+
+func TestStuckServiceLeavesTimeForTheNext(t *testing.T) {
+	e, _, up := fixture()
+	up.call = func(ctx context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider == "exa" {
+			<-ctx.Done()
+			return core.Output{}, ctx.Err()
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	e.cfg.Channels[0].TimeoutSeconds = 30
+	if r := run(t, e, core.Request{Query: "q"}, "r", "one"); r.Status != "succeeded" || r.Usage.UnsettledAttempts != 1 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestFullMinuteDoesNotHoldASearchUp(t *testing.T) {
+	e, _, up := fixture()
+	e.cfg.Channels[0].RPM = 1
+	e.groups = map[string]*quota{}
+	up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		return core.Output{Sources: []core.Source{{URL: "https://" + ch.Provider + ".example/"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	run(t, e, core.Request{Query: "first"}, "r1", "one")
+	started := time.Now()
+	next := run(t, e, core.Request{Query: "second"}, "r2", "one")
+	if next.Status != "succeeded" || next.Results[0].FoundBy[0] != "tavily" || len(next.Attempts) != 1 {
+		t.Fatalf("%+v", next)
+	}
+	combined := run(t, e, core.Request{Query: "third", Providers: []string{"exa", "tavily"}}, "r3", "one")
+	if combined.Status != "partial" || len(combined.Results) != 1 || !strings.Contains(strings.Join(combined.Warnings, " "), "exa takes 1 requests a minute") {
+		t.Fatalf("%+v", combined)
+	}
+	only := run(t, e, core.Request{Query: "fourth", Provider: "exa"}, "r4", "one")
+	if only.Status != "failed" || time.Since(started) > time.Second {
+		t.Fatalf("waited %s for a turn that comes after the deadline: %+v", time.Since(started), only)
 	}
 }
 func TestParallelMergeAndPartialFailure(t *testing.T) {
@@ -320,11 +478,27 @@ func TestNativeSearchLimitIsSentAndViolationStopsPlanner(t *testing.T) {
 		if ch.Provider != "grok" || c.Input["max_tool_calls"] != 2 {
 			t.Fatalf("native envelope not sent: %+v", c)
 		}
-		return core.Output{Sources: []core.Source{{URL: "https://example.org/a"}}, Usage: core.Usage{CostKnown: true, NativeCalls: 4, ReportedMicros: 500}}, nil
+		return core.Output{Sources: []core.Source{{URL: "https://example.org/a"}}, Usage: core.Usage{NativeCalls: 4}}, nil
 	}
 	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "one")
 	if rounds != 1 || r.Status != "partial" || r.StopReason != "upstream_limit_exceeded" || r.Usage.NativeCalls != 4 || r.Answer != "" {
 		t.Fatalf("upstream overrun hidden: %+v rounds=%d", r, rounds)
+	}
+}
+
+func TestMoreNativeSearchesWithinTheCeilingDoNotStopTheTask(t *testing.T) {
+	for _, test := range []struct {
+		charged int64
+		status  string
+	}{{500, "succeeded"}, {9_000_000, "partial"}} {
+		e, _, up := fixture()
+		up.call = func(context.Context, core.Channel, core.Call) (core.Output, error) {
+			return core.Output{Sources: []core.Source{{URL: "https://example.org/a"}}, Usage: core.Usage{CostKnown: true, NativeCalls: 4, ReportedMicros: test.charged}}, nil
+		}
+		r := run(t, e, core.Request{Query: "q", Provider: "grok"}, "r", "one")
+		if r.Status != test.status || len(r.Results) != 1 || r.Usage.NativeCalls != 4 || len(r.Warnings) == 0 {
+			t.Fatalf("charged %d: %+v", test.charged, r)
+		}
 	}
 }
 
@@ -778,5 +952,124 @@ func TestCancellationLeavesSentAttemptUncertain(t *testing.T) {
 	r := run(t, e, core.Request{Query: "q", Provider: "exa"}, "r", "one")
 	if r.Status != "cancelled" || len(r.Attempts) != 1 || r.Attempts[0].Status != "uncertain" || r.Usage.UnsettledAttempts != 1 {
 		t.Fatal(r)
+	}
+}
+
+func TestAllKeepsTheSearchingModelWhenLittleElseIsAvailable(t *testing.T) {
+	for _, off := range []string{"", "tavily"} {
+		e, _, _ := fixture()
+		for i := range e.cfg.Channels {
+			e.cfg.Channels[i].Disabled = e.cfg.Channels[i].Provider == off
+		}
+		plan, err := e.Plan(core.Request{Operation: "search", Query: "q", Profile: "broad"}, core.Principal{ID: "one"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, s := range plan.Steps {
+			got = append(got, s.Provider)
+		}
+		slices.Sort(got)
+		if want := map[string][]string{"": {"exa", "tavily"}, "tavily": {"exa", "grok"}}[off]; !slices.Equal(got, want) {
+			t.Fatalf("without %q: %v, not %v", off, got, want)
+		}
+	}
+}
+
+func TestAnswerAsksTheChosenServicesTogether(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		req     core.Request
+		first   []string // asked at the same time
+		later   string   // asked by a search that names no service
+		down    string
+		refused bool // whether the model may use grok
+	}{
+		{name: "all, without the model that searches", req: core.Request{Profile: "broad"}, first: []string{"exa", "tavily"}, later: "exa"},
+		{name: "named", req: core.Request{Providers: []string{"tavily", "exa"}}, first: []string{"exa", "tavily"}, later: "tavily", refused: true},
+		{name: "one is down", req: core.Request{Providers: []string{"tavily", "exa"}}, first: []string{"exa", "tavily"}, later: "exa", down: "tavily", refused: true},
+		{name: "too long to be a query", req: core.Request{Providers: []string{"exa", "tavily"}, Query: strings.Repeat("a long brief ", 40)}, first: []string{"exa", "tavily"}, refused: true},
+		{name: "not asked for", first: []string{"exa"}, later: "exa"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _, up := fixture()
+			var mu sync.Mutex
+			asked := map[string][]string{}
+			up.call = func(_ context.Context, ch core.Channel, c core.Call) (core.Output, error) {
+				mu.Lock()
+				asked[c.Query] = append(asked[c.Query], ch.Provider)
+				mu.Unlock()
+				if ch.Provider == tc.down {
+					return core.Output{}, &core.Error{Code: "upstream_authentication", Message: "refused"}
+				}
+				return core.Output{Sources: []core.Source{{URL: "https://" + ch.Provider + ".example.org/" + c.Query[:1], Snippet: "evidence"}}, Usage: core.Usage{CostKnown: true}}, nil
+			}
+			rounds, refused := 0, false
+			up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+				switch rounds++; rounds {
+				case 1:
+					return tool("search", `{"query":"later"}`, "a"), nil
+				case 2:
+					return tool("search", `{"query":"native","provider":"grok"}`, "b"), nil
+				}
+				b, _ := json.Marshal(m[len(m)-2])
+				refused = strings.Contains(string(b), "the user asked for")
+				return finishWith("Yes [S1]."), nil
+			}
+			req := tc.req
+			req.Operation = "answer"
+			if req.Query == "" {
+				req.Query = "question"
+			}
+			r := run(t, e, req, "r", "one")
+			first := asked[req.Query]
+			if tc.later == "" {
+				first = asked["later"] // the model's own search takes its place
+			} else if got := asked["later"]; len(got) != 1 || got[0] != tc.later {
+				t.Errorf("a later search asked %v, not %s", got, tc.later)
+			}
+			slices.Sort(first)
+			if !slices.Equal(first, tc.first) {
+				t.Errorf("asked %v, not %v", first, tc.first)
+			}
+			if refused != tc.refused {
+				t.Errorf("a service outside the choice: refused=%v", refused)
+			}
+			if tc.refused == false && r.Status != "succeeded" || r.Answer == "" {
+				t.Errorf("%s %q %v", r.Status, r.Answer, r.Warnings)
+			}
+		})
+	}
+	e, _, _ := fixture()
+	if _, err := e.Plan(core.Request{Operation: "answer", Query: "q", Providers: []string{"exa", "unknown"}}, core.Principal{ID: "one"}); err == nil {
+		t.Error("an unknown service was accepted")
+	}
+	plan, err := e.Plan(core.Request{Operation: "answer", Query: "q", Profile: "broad"}, core.Principal{ID: "one"})
+	if err != nil || len(plan.Steps) != 3 || plan.Request.DeadlineSeconds != 180 {
+		t.Errorf("%+v %v", plan, err)
+	}
+	if _, err = e.Plan(core.Request{Operation: "answer", Query: "q", Profile: "broad", BudgetUSD: "0.0105"}, core.Principal{ID: "one"}); err == nil {
+		t.Error("a budget that cannot pay for every service was accepted")
+	}
+}
+
+func TestAnswerIsCompleteWithoutOneOfSeveralServices(t *testing.T) {
+	e, _, up := fixture()
+	up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider == "tavily" {
+			return core.Output{}, &core.Error{Code: "upstream_unavailable", Message: "down"}
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org/a", Snippet: "evidence"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+		return finishWith("Yes [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q", Providers: []string{"exa", "tavily"}}, "r", "one")
+	if r.Status != "succeeded" || !strings.Contains(strings.Join(r.Warnings, "\n"), "tavily did not take part") {
+		t.Errorf("%s %v", r.Status, r.Warnings)
+	}
+	r = run(t, e, core.Request{Operation: "search", Query: "other", Providers: []string{"exa", "tavily"}}, "s", "one")
+	if r.Status != "partial" {
+		t.Errorf("a search without one of its services is %s", r.Status)
 	}
 }

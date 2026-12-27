@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/netip"
 	"net/url"
@@ -76,7 +77,7 @@ func publicReader(c core.Channel) bool {
 		return false
 	}
 	switch u.Hostname() {
-	case "api.exa.ai", "api.tavily.com", "api.firecrawl.dev", "r.jina.ai":
+	case "api.exa.ai", "mcp.exa.ai", "api.tavily.com", "api.firecrawl.dev", "r.jina.ai":
 		return true
 	}
 	return false
@@ -189,6 +190,10 @@ type quota struct {
 	authBlocked                bool
 }
 
+// briefWait is how long a request waits for a service that asked for a pause,
+// instead of counting it as unavailable.
+const briefWait = 2 * time.Second
+
 func (e *Engine) acquire(ctx context.Context, c core.Channel) (func(), error) {
 	g := c.QuotaGroup
 	if g == "" {
@@ -206,25 +211,29 @@ func (e *Engine) acquire(ctx context.Context, c core.Channel) (func(), error) {
 			e.mu.Unlock()
 			return nil, core.E("credential_quarantined", "shared credential group is disabled after an authentication failure")
 		}
-		if q.coolUntil.After(now) {
-			seconds := int(time.Until(q.coolUntil).Seconds()) + 1
+		pause := q.coolUntil.Sub(now)
+		if deadline, ok := ctx.Deadline(); pause > briefWait || pause > 0 && ok && pause >= time.Until(deadline) {
+			seconds := int(pause.Seconds()) + 1
 			e.mu.Unlock()
 			return nil, &core.Error{Code: "quota_cooling_down", Message: "shared quota group is cooling down after rate limiting", RetryAfterSeconds: seconds}
 		}
 		for len(q.timestamps) > 0 && now.Sub(q.timestamps[0]) >= time.Minute {
 			q.timestamps = q.timestamps[1:]
 		}
-		if (q.concurrency <= 0 || q.inflight < q.concurrency) && (q.rpm <= 0 || len(q.timestamps) < q.rpm) {
+		if pause <= 0 && (q.concurrency <= 0 || q.inflight < q.concurrency) && (q.rpm <= 0 || len(q.timestamps) < q.rpm) {
 			q.inflight++
 			q.timestamps = append(q.timestamps, now)
 			e.mu.Unlock()
 			return func() { e.mu.Lock(); q.inflight--; e.mu.Unlock() }, nil
 		}
-		wait := 50 * time.Millisecond
+		wait := max(pause, 50*time.Millisecond)
 		if q.rpm > 0 && len(q.timestamps) >= q.rpm {
-			wait = time.Until(q.timestamps[0].Add(time.Minute))
+			wait = max(wait, time.Until(q.timestamps[0].Add(time.Minute)))
 		}
 		e.mu.Unlock()
+		if deadline, ok := ctx.Deadline(); ok && wait >= time.Until(deadline) {
+			return nil, serviceBusy(c, wait) // it could only wait and then fail
+		}
 		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
@@ -234,6 +243,28 @@ func (e *Engine) acquire(ctx context.Context, c core.Channel) (func(), error) {
 		}
 	}
 }
+
+// queued tells how long the next request to a channel has to wait because its
+// requests for this minute are used up.
+func (e *Engine) queued(c core.Channel) time.Duration {
+	g := c.QuotaGroup
+	if g == "" {
+		g = c.ID
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	q := e.groups[g]
+	if q == nil || q.rpm <= 0 || len(q.timestamps) < q.rpm {
+		return 0
+	}
+	return max(0, time.Until(q.timestamps[len(q.timestamps)-q.rpm].Add(time.Minute)))
+}
+
+func serviceBusy(c core.Channel, wait time.Duration) *core.Error {
+	seconds := int(wait.Seconds()) + 1
+	return &core.Error{Code: "service_busy", Message: fmt.Sprintf("%s takes %d requests a minute here; the next can start in %d seconds", c.Provider, c.RPM, seconds), Retryable: true, RetryAfterSeconds: seconds}
+}
+
 func (e *Engine) cool(c core.Channel, err *core.Error) {
 	if err != nil && err.Code == "upstream_authentication" {
 		g := c.QuotaGroup
@@ -247,7 +278,7 @@ func (e *Engine) cool(c core.Channel, err *core.Error) {
 		e.mu.Unlock()
 		return
 	}
-	if err == nil || !(err.Code == "rate_limited" || err.Code == "upstream_rate_limited" || err.Code == "http_429" || err.RetryAfterSeconds > 0) {
+	if err == nil || !(err.Code == "rate_limited" || err.Code == "upstream_rate_limited" || err.Code == "upstream_quota" || err.Code == "http_429" || err.RetryAfterSeconds > 0) {
 		return
 	}
 	g := c.QuotaGroup
@@ -293,7 +324,7 @@ func (e *Engine) groupUnavailable(c core.Channel) string {
 		if q.authBlocked {
 			return "credential_quarantined"
 		}
-		if q.coolUntil.After(time.Now()) {
+		if time.Until(q.coolUntil) > briefWait {
 			return "quota_cooling_down"
 		}
 	}

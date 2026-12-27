@@ -21,7 +21,7 @@
     },
     "providers": {
       "type": "array",
-      "maxItems": 3,
+      "maxItems": 6,
       "uniqueItems": true,
       "items": {
         "type": "string"

@@ -46,6 +46,7 @@ type execution struct {
 	stop                           string
 	halt                           bool
 	finishRefused                  bool
+	combined                       bool
 	modelDown                      bool
 	cited                          map[string]bool
 	models                         []core.Channel
@@ -230,6 +231,7 @@ func (s *execution) result(ctx context.Context) core.Result {
 	if r.Attempts == nil {
 		r.Attempts = []core.Attempt{}
 	}
+	r.OtherServices = s.e.otherServices(s.run, r.Attempts)
 	for _, a := range r.Attempts {
 		r.Usage.ReportedMicros += a.Usage.ReportedMicros
 		r.Usage.EstimatedMicros += a.Usage.EstimatedMicros
@@ -290,7 +292,7 @@ func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, qu
 		}
 	}
 	cacheKey := s.cacheKey(c, call)
-	cacheable := call.Operation == "search" || call.Operation == "read"
+	cacheable := (call.Operation == "search" || call.Operation == "read") && c.Keeps()
 	if cacheable && !s.run.Request.Fresh && s.e.cfg.Limits.CacheSeconds > 0 {
 		if out, err := s.e.db.CacheGet(ctx, s.run.PrincipalID, cacheKey); err == nil && out != nil {
 			s.mu.Lock()
@@ -344,7 +346,12 @@ func (s *execution) call(ctx context.Context, c core.Channel, call core.Call, qu
 				}
 			}
 		}
-		if (declared > 0 && out.Usage.NativeCalls > int64(declared)) || s.calls > s.e.cfg.Limits.MaxCalls {
+		// Some models search more often than asked. That does no harm while the
+		// cost is known: end stops the task when it passes the reserved ceiling.
+		over := (declared > 0 && out.Usage.NativeCalls > int64(declared)) || s.calls > s.e.cfg.Limits.MaxCalls
+		if over && out.Usage.CostKnown {
+			s.warnings = append(s.warnings, fmt.Sprintf("%s searched %d times in one request; %d were asked for.", c.Provider, out.Usage.NativeCalls, declared))
+		} else if over {
 			s.halt = true
 			s.errors++
 			s.stop = "upstream_limit_exceeded"
@@ -439,6 +446,10 @@ func (s *execution) end(a core.Attempt, usage core.Usage, err error, c core.Chan
 			a.Error.Uncertain = true
 		}
 		s.e.cool(c, a.Error)
+		if a.Operation != "planner" && refused(a.Error) {
+			a.Usage = core.Usage{CostKnown: true}
+			usage = a.Usage
+		}
 		if a.Error.Code == "upstream_unavailable" && !a.Error.Uncertain && a.Error.Retryable {
 			a.Usage = core.Usage{CostKnown: true}
 			usage = a.Usage
@@ -549,13 +560,13 @@ func (s *execution) store(out core.Output, c core.Channel, qid string, page bool
 	// list. Keep them as unranked evidence rather than inventing SERP positions.
 	known := map[string]bool{}
 	for _, source := range out.Sources {
-		known[fusion.CanonicalURL(source.URL)] = true
+		known[fusion.Key(source.URL)] = true
 	}
 	for _, citation := range out.Citations {
 		if citation.URL == "" {
 			continue
 		}
-		key := fusion.CanonicalURL(citation.URL)
+		key := fusion.Key(citation.URL)
 		if !known[key] {
 			out.Sources = append(out.Sources, core.Source{URL: citation.URL, Title: citation.Title, Occurrences: []core.Occurrence{{Provider: c.Provider, Channel: c.ID, QueryID: qid}}})
 			known[key] = true
@@ -567,7 +578,7 @@ func (s *execution) store(out core.Output, c core.Channel, qid string, page bool
 		if source.URL == "" {
 			continue
 		}
-		key := fusion.CanonicalURL(source.URL)
+		key := fusion.Key(source.URL)
 		id := s.sourceIDs[key]
 		if id == "" {
 			s.nextID++
@@ -626,7 +637,7 @@ func (s *execution) store(out core.Output, c core.Channel, qid string, page bool
 		if citation.URL == "" {
 			continue
 		}
-		citation.SourceID = s.sourceIDs[fusion.CanonicalURL(citation.URL)]
+		citation.SourceID = s.sourceIDs[fusion.Key(citation.URL)]
 		if citation.AnswerText == "" {
 			citation.AnswerText = out.Answer
 		}
@@ -662,20 +673,31 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 		s.failed(ctx, err)
 		return nil
 	}
-	parallel := broad || len(req.Providers) > 0 || req.Profile == "broad"
+	parallel := broad || combines(req)
+	// The record names the services that received the query, not those that
+	// stood by in case the first one failed.
 	providers := []string{}
-	for _, c := range cs {
-		providers = append(providers, c.Provider)
+	if parallel {
+		for _, c := range cs {
+			providers = append(providers, c.Provider)
+		}
 	}
 	s.mu.Lock()
+	record := len(s.queries)
 	s.queries = append(s.queries, core.EvidenceQuery{ID: qid, Query: req.Query, Providers: providers})
 	s.mu.Unlock()
 	var resultMu sync.Mutex
 	var found []core.Source
-	invoke := func(c core.Channel, maxAttempts int) (error, int) {
+	invoke := func(ctx context.Context, c core.Channel, maxAttempts int) (error, int) {
 		limit := req.Limit
 		if parallel {
 			limit = min(limit, 8)
+		} else {
+			s.mu.Lock()
+			if asked := &s.queries[record]; !has(asked.Providers, c.Provider) {
+				asked.Providers = append(asked.Providers, c.Provider)
+			}
+			s.mu.Unlock()
 		}
 		call := provider.StandardSearchCall(c, core.Call{Operation: "search", Query: req.Query, Limit: limit, Options: optionsFor(req.Options, c.Provider)})
 		out, actual, err, attempts := s.callProvider(ctx, req, c, call, qid, maxAttempts)
@@ -696,33 +718,125 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 	}
 	if parallel {
 		var wg sync.WaitGroup
-		for _, c := range cs {
+		failures := make([]error, len(cs))
+		for i, c := range cs {
 			wg.Add(1)
-			go func(c core.Channel) {
+			go func() {
 				defer wg.Done()
-				if err, _ := invoke(c, 0); err != nil {
-					s.failed(ctx, err)
+				if failures[i] = s.busy(ctx, c, len(cs) > 1); failures[i] == nil {
+					failures[i], _ = invoke(ctx, c, 0)
 				}
-			}(c)
+			}()
 		}
 		wg.Wait()
-	} else {
-		remaining := 2
-		for i, c := range cs {
-			err, attempts := invoke(c, remaining)
-			remaining -= attempts
+		// An answer does not depend on one of several services. In a search the
+		// services are the result, so a missing one makes it incomplete.
+		covered := len(found) > 0 && s.run.Request.Operation == "answer"
+		for i, err := range failures {
 			if err == nil {
-				break
+				continue
 			}
-			s.failed(ctx, err)
-			ce := asError(err)
-			if remaining <= 0 || i == len(cs)-1 || req.Provider != "" || !fallbackAllowed(ce) {
-				break
+			if covered && anotherServiceMayAnswer(asError(err)) {
+				s.warn(ctx, cs[i].Provider+" did not take part: "+asError(err).Error())
+			} else {
+				s.failed(ctx, err)
 			}
 		}
+	} else {
+		s.firstAnswer(ctx, cs, 2, invoke)
 	}
 	return found
 }
+
+// firstAnswer asks one service after the other until one succeeds, with at most
+// so many attempts in total (0 is no limit), not counting refusals. What the
+// earlier ones reported then stays a warning, because nothing is missing from the
+// result. Without a success every failure counts.
+func (s *execution) firstAnswer(ctx context.Context, cs []core.Channel, limit int, ask func(context.Context, core.Channel, int) (error, int)) {
+	left := limit
+	var failures []error
+	answered := func() {
+		for _, failure := range failures {
+			s.warn(ctx, asError(failure).Error())
+		}
+	}
+	for i, c := range cs {
+		more := i < len(cs)-1
+		err := s.busy(ctx, c, more)
+		if err == nil {
+			turn, cancel := ctx, context.CancelFunc(func() {})
+			if deadline, ok := ctx.Deadline(); ok && more && c.Provider != "grok" {
+				// Leave the next service enough time. A search by a model is
+				// slow without being stuck, so it may use all of it.
+				turn, cancel = context.WithTimeout(ctx, time.Until(deadline)*2/3)
+			}
+			var attempts int
+			err, attempts = ask(turn, c, left)
+			left -= attempts
+			cancel()
+		}
+		if err == nil {
+			answered()
+			return
+		}
+		failures = append(failures, err)
+		if ctx.Err() != nil || (limit > 0 && left <= 0) || !anotherServiceMayAnswer(asError(err)) {
+			break
+		}
+	}
+	// Searches sent at the same moment can meet a limit that ends in a second.
+	for i, failure := range failures {
+		e := asError(failure)
+		if !refused(e) || e.RetryAfterSeconds <= 0 || e.RetryAfterSeconds > int(briefWait.Seconds()) {
+			continue
+		}
+		if ctx.Err() == nil && (limit == 0 || left > 0) {
+			err, _ := ask(ctx, cs[i], 1)
+			if err == nil {
+				answered()
+				return
+			}
+			failures[i] = err
+		}
+		break
+	}
+	for _, failure := range failures {
+		s.failed(ctx, failure)
+	}
+}
+
+// busy reports a service whose requests for this minute are used up, if waiting
+// for the next one would take longer than asking another service.
+func (s *execution) busy(ctx context.Context, c core.Channel, alternative bool) error {
+	wait := s.e.queued(c)
+	deadline, limited := ctx.Deadline()
+	if wait > 0 && ((alternative && wait > 2*time.Second) || (limited && wait >= time.Until(deadline))) {
+		return serviceBusy(c, wait)
+	}
+	return nil
+}
+
+// refused reports that a service turned a request down without doing the work,
+// so nothing was charged.
+func refused(e *core.Error) bool {
+	switch e.Code {
+	case "upstream_authentication", "upstream_quota", "upstream_forbidden", "upstream_rate_limited", "quota_cooling_down", "credential_quarantined", "service_busy":
+		return !e.Uncertain
+	}
+	return false
+}
+
+// anotherServiceMayAnswer reports a failure that belongs to one service. If it
+// may have been charged, its cost stays reserved and the next request counts on
+// top, within the same limits.
+func anotherServiceMayAnswer(e *core.Error) bool {
+	switch e.Code {
+	case "upstream_unavailable", "upstream_error", "upstream_timeout", "upstream_read_error", "upstream_response_too_large", "upstream_protocol_error", "upstream_operation_failed", "upstream_invalid_request", "credential_error":
+		return true
+	}
+	return refused(e) || fallbackAllowed(e)
+}
+
 func fallbackAllowed(e *core.Error) bool {
 	return e.Retryable && !e.Uncertain && e.RetryAfterSeconds == 0 && e.Code != "rate_limited" && e.Code != "upstream_rate_limited" && e.Code != "http_429" && e.Code != "unauthorized" && e.Code != "forbidden" && e.Code != "quota_exceeded"
 }
@@ -743,9 +857,21 @@ func (s *execution) read(ctx context.Context, raw string, req core.Request, qid 
 		s.failed(ctx, err)
 		return
 	}
-	out, actual, err, _ := s.callProvider(ctx, req, cs[0], core.Call{Operation: "read", URL: raw, Options: optionsFor(req.Options, cs[0].Provider)}, qid, 0)
-	if err != nil {
-		s.failed(ctx, err)
+	var out core.Output
+	var actual core.Channel
+	answered := false
+	limit := 2
+	if len(cs) == 1 {
+		limit = 0 // only its own channels are left to try
+	}
+	s.firstAnswer(ctx, cs, limit, func(ctx context.Context, c core.Channel, maxAttempts int) (error, int) {
+		result, used, err, attempts := s.callProvider(ctx, req, c, core.Call{Operation: "read", URL: raw, Options: optionsFor(req.Options, c.Provider)}, qid, maxAttempts)
+		if err == nil {
+			out, actual, answered = result, used, true
+		}
+		return err, attempts
+	})
+	if !answered {
 		return
 	}
 	for i := range out.Sources {
@@ -762,7 +888,7 @@ func (s *execution) read(ctx context.Context, raw string, req core.Request, qid 
 		s.readSources = map[string]bool{}
 	}
 	for _, source := range out.Sources {
-		if id := s.sourceIDs[fusion.CanonicalURL(source.URL)]; id != "" {
+		if id := s.sourceIDs[fusion.Key(source.URL)]; id != "" {
 			s.readSources[id] = true
 		}
 	}

@@ -40,6 +40,22 @@ func CanonicalURL(raw string) string {
 	return u.String()
 }
 
+// Key identifies a page across services. They return one page with and without
+// www, a final slash, https, or the marker of a highlighted passage. CanonicalURL
+// keeps those differences, so that a result still shows the address it came with.
+func Key(raw string) string {
+	u, err := url.Parse(CanonicalURL(raw))
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	u.Scheme = "https"
+	u.Host = strings.TrimPrefix(u.Host, "www.")
+	u.Path, u.RawPath = strings.TrimRight(u.Path, "/"), strings.TrimRight(u.RawPath, "/")
+	u.Fragment, _, _ = strings.Cut(u.Fragment, ":~:")
+	u.RawFragment = ""
+	return u.String()
+}
+
 func Domain(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -59,14 +75,14 @@ func Merge(input []core.Source, limit, perDomain int) []core.Source {
 	byURL := map[string]*core.Source{}
 	order := []string{}
 	for _, in := range input {
-		key := CanonicalURL(in.URL)
+		key := Key(in.URL)
 		if key == "" {
 			continue
 		}
 		s, ok := byURL[key]
 		if !ok {
 			copy := in
-			copy.CanonicalURL = key
+			copy.CanonicalURL = CanonicalURL(in.URL)
 			copy.FoundBy = nil
 			copy.Occurrences = nil
 			byURL[key] = &copy
@@ -133,6 +149,9 @@ func Merge(input []core.Source, limit, perDomain int) []core.Source {
 		ar, br := bestRank(a), bestRank(b)
 		if ar != br {
 			return ar < br
+		}
+		if a.Score == 0 {
+			return false // no service ranked them; keep the order they came in
 		}
 		return a.CanonicalURL < b.CanonicalURL
 	})

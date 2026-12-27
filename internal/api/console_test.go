@@ -93,12 +93,16 @@ func TestSignInLinkWorksOnceAndOnlyForAdministrators(t *testing.T) {
 	if status, _, _ = c.do("POST", "/admin/api/session", "", body); status != 401 {
 		t.Fatal("a link worked twice", status)
 	}
-	var old tickets
+	// Somebody else may have been first, so that session is over.
+	if status, _, _ = c.do("GET", "/admin/api/overview", "", ""); status != 401 {
+		t.Fatal("the session of a link that was used twice goes on", status)
+	}
+	var old Console
 	id, _ := old.issue("secret")
 	v := old.issued[id]
 	v.expires = time.Now().Add(-time.Second)
 	old.issued[id] = v
-	if old.redeem(id) != "" {
+	if token, _ := old.redeem(id); token != "" {
 		t.Fatal("an expired link worked")
 	}
 }

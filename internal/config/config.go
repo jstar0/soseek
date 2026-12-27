@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/jstar0/soseek/internal/core"
@@ -131,6 +132,11 @@ func Defaults(c *core.Config) {
 		if ch.TimeoutSeconds == 0 {
 			ch.TimeoutSeconds = 45
 		}
+		// Brave's API terms allow only transient storage of search results.
+		// Who has bought storage rights sets store_results to true.
+		if ch.Provider == "brave" && ch.StoreResults == nil {
+			ch.StoreResults = new(bool)
+		}
 	}
 }
 func Validate(c core.Config) error {
@@ -207,6 +213,19 @@ func Validate(c core.Config) error {
 			}
 			declared[ch.Provider] = ch.HTTP
 		}
+		if ch.Keyless {
+			if !provider.CanKeyless(ch.Provider) {
+				return fmt.Errorf("channel %s: %s has no use without a key", ch.ID, ch.Provider)
+			}
+			if ch.KeyFile != "" || ch.KeyEnv != "" {
+				return fmt.Errorf("channel %s: keyless and a key exclude each other", ch.ID)
+			}
+			for _, op := range ch.Operations {
+				if !slices.Contains(provider.KeylessOperations, op) {
+					return fmt.Errorf("channel %s: %s needs a key", ch.ID, op)
+				}
+			}
+		}
 		if !ch.Disabled && ch.KeyFile == "" && ch.KeyEnv == "" && !provider.KeyOptional(ch) {
 			return fmt.Errorf("channel %s: secret reference required", ch.ID)
 		}
@@ -215,6 +234,9 @@ func Validate(c core.Config) error {
 		}
 		if p := ch.Prices; p != nil && (p.Credit < 0 || p.InputPerMillion < 0 || p.OutputPerMillion < 0) {
 			return fmt.Errorf("channel %s: prices cannot be negative", ch.ID)
+		}
+		if len([]rune(ch.About)) > 120 || strings.ContainsAny(ch.About, "\r\n") {
+			return fmt.Errorf("channel %s: about is one line of at most 120 characters", ch.ID)
 		}
 		for _, op := range ch.Operations {
 			if ch.CostBounds[op] <= 0 {

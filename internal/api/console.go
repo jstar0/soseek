@@ -14,20 +14,38 @@ import (
 	"github.com/jstar0/soseek/internal/store"
 )
 
-// tickets let "soseek open" sign a browser in without showing the token. A
-// ticket works once, for one minute, and lives only in memory.
-type tickets struct {
+// Console holds the tickets that let "soseek open" sign a browser in without
+// showing the token. A ticket works once, for one minute, and lives only in
+// memory. Other users of a computer can see the link while the browser starts, so
+// a ticket that comes back also ends the session it opened.
+type Console struct {
 	mu     sync.Mutex
 	issued map[string]ticket
+	used   time.Time
 }
 type ticket struct {
 	token   string
 	expires time.Time
+	session string // what it opened
+	twice   bool
+}
+
+// LastUsed is when a signed-in page last asked for something.
+func (t *Console) LastUsed() time.Time {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.used
+}
+
+func (t *Console) touch() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.used = time.Now()
 }
 
 const ticketLife = time.Minute
 
-func (t *tickets) issue(token string) (string, error) {
+func (t *Console) issue(token string) (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -47,19 +65,33 @@ func (t *tickets) issue(token string) (string, error) {
 	if t.issued == nil {
 		t.issued = map[string]ticket{}
 	}
-	t.issued[id] = ticket{token, now.Add(ticketLife)}
+	t.issued[id] = ticket{token: token, expires: now.Add(ticketLife)}
 	return id, nil
 }
 
-func (t *tickets) redeem(id string) string {
+// redeem returns the token behind a ticket the first time. After that it returns
+// the session that the first use opened.
+func (t *Console) redeem(id string) (token, session string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	v, known := t.issued[id]
+	if !known || time.Now().After(v.expires) {
+		return "", ""
+	}
+	token, v.token, v.twice = v.token, "", v.token == ""
+	t.issued[id] = v
+	return token, v.session
+}
+
+// opened notes the session of a ticket. It reports false if the ticket came back
+// in the meantime.
+func (t *Console) opened(id, session string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	v := t.issued[id]
-	delete(t.issued, id)
-	if time.Now().After(v.expires) {
-		return ""
-	}
-	return v.token
+	v.session = session
+	t.issued[id] = v
+	return !v.twice
 }
 
 func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
@@ -72,7 +104,7 @@ func (s *Server) issueTicket(w http.ResponseWriter, r *http.Request) {
 		fail(w, core.E("forbidden", "this access token may not open the console"))
 		return
 	}
-	id, err := s.tickets.issue(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	id, err := s.console.issue(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 	if err != nil {
 		fail(w, err)
 		return

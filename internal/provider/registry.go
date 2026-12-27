@@ -24,8 +24,11 @@ func BuiltIn(name string) bool {
 // the service of the same name.
 func CanPlan(name string) bool { return name == "grok" || name == "openai" }
 
-// KeyOptional allows self-hosted endpoints that have no authentication.
-func KeyOptional(ch core.Channel) bool { return ch.HTTP != nil || ch.Provider == "openai" }
+// KeyOptional allows self-hosted endpoints that have no authentication, and
+// services that answer some requests without an account.
+func KeyOptional(ch core.Channel) bool {
+	return ch.HTTP != nil || ch.Provider == "openai" || ch.Keyless && CanKeyless(ch.Provider)
+}
 
 func authHeader(ch core.Channel, key string) (string, string) {
 	if key == "" {

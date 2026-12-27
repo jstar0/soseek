@@ -7,6 +7,7 @@ a `soseekd` server. Every command below works the same with both.
 ## On this computer
 
 ```sh
+soseek setup                  # start without a key, and add keys in the browser
 soseek local add exa          # asks for the key, or uses EXA_API_KEY
 soseek local add openai --model MODEL --base-url https://openrouter.ai/api/v1
 soseek local                  # what is set up
@@ -15,9 +16,17 @@ soseek local remove exa       # also deletes its saved key
 soseek local stop             # stop the background service now
 ```
 
+The first `soseek setup` turns on Exa, Tavily, and Firecrawl without a key, which they
+allow for a limited number of requests from each network. Your searches and the pages you
+read go to them. When one refuses, soseek asks the next. `soseek setup --no-keyless`
+stops using them this way, and `soseek local add exa --keyless` turns one on again.
+Running `soseek setup` later changes nothing by itself; it opens the page for keys.
+[Get API keys](KEYS.md) compares the free allowances.
+
 Commands start the service when they need it. It listens on a loopback address
 only and exits after 10 minutes without a request or a running task, so
-`--detach` work finishes first. Changed settings and keys apply to the next
+`--detach` work finishes first. While a page is open it stays an hour, so you can
+leave to get a key. Changed settings and keys apply to the next
 command. A task that is already running is never interrupted by them.
 
 Keys are read from a hidden prompt, `--key-file`, `--key-env`, or `--key-stdin`,
@@ -28,6 +37,11 @@ that have no command.
 If you are also logged in to a server, commands keep using it until you run
 `soseek local on`. `soseek local off` goes back. `SOSEEK_URL=local` selects this
 computer for one command.
+
+To remove soseek, run `soseek local stop`. Then delete the program and the `soseek`
+folder in your agent's skills folder. Saved keys and settings are in
+`~/.config/soseek`, past results in `~/.local/state/soseek`; delete these too if you no
+longer need them.
 
 Local mode runs on macOS, Linux, and Windows. On Windows, access to the files
 follows the permissions of your user folder.
@@ -124,6 +138,7 @@ shows the first 6,000 characters and the titles of the sections that follow.
 soseek search "Go HTTP client timeout" --json
 soseek search "query" --provider exa --channel exa-direct --json
 soseek search "query" --providers exa,tavily,serper --json
+soseek search "query" --providers all
 soseek search "query" --provider grok --json
 soseek read https://example.org/article --json
 soseek research "Compare two technical approaches" --profile deep --json
@@ -132,7 +147,10 @@ soseek research "Collect related sources" --mode pipeline --json
 ```
 
 Examples with named providers/channels require matching server configuration.
-An explicit provider is not permission to silently switch to another provider.
+`--providers all` asks every search service that is set up, up to six. It leaves out
+Grok when two others are available; name `grok` to include it. Without a
+choice, one service answers and the next takes over when it fails. An explicit
+provider is not permission to silently switch to another provider.
 `--provider` and `--providers` conflict; an explicit `--channel` requires
 `--provider`. A provider list cannot be combined with `--profile`.
 

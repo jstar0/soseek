@@ -4,6 +4,7 @@ import { Button, Code, Problem, TextButton } from "@/components/bits";
 import { Emblem, Spot, StageSurface } from "@/components/drops";
 import { LogPage, resetLog } from "@/components/log";
 import { SettingsPage } from "@/components/settings";
+import { SetupPage } from "@/components/setup";
 import { SpendingPage } from "@/components/spending";
 import { TaskPage } from "@/components/task";
 import { api, type APIError, type Principal } from "@/lib/api";
@@ -16,8 +17,8 @@ import { cn } from "@/lib/utils";
 
 /** Reads a one-time sign-in link from "soseek open" and removes it at once. */
 function takeTicket() {
-  const ticket = /^#ticket=([\w-]+)$/.exec(location.hash)?.[1];
-  if (ticket) history.replaceState(null, "", location.pathname + "#/");
+  const [, ticket, page] = /^#ticket=([\w-]+)(?:\/(setup))?$/.exec(location.hash) ?? [];
+  if (ticket) history.replaceState(null, "", `${location.pathname}#/${page ?? ""}`);
   return ticket;
 }
 const ticket = takeTicket();
@@ -91,7 +92,8 @@ function Console({ me, signOut }: { me: Principal; signOut: () => void }) {
     return () => clearTimeout(timer);
   }, [notice]);
   useLayoutEffect(() => {
-    document.title = `${page === "ask" ? "" : `${pages.find((p) => p.id === page)!.name} · `}soseek`;
+    const name = page === "setup" ? t("Search services", "搜索服务") : pages.find((p) => p.id === page)?.name;
+    document.title = `${name ? `${name} · ` : ""}soseek`;
     if (place !== "tasks/") scrollTo(0, 0); // the log goes back to where it was by itself
     if (started.current && page !== "ask") main.current?.focus({ preventScroll: true });
     started.current = true;
@@ -117,7 +119,7 @@ function Console({ me, signOut }: { me: Principal; signOut: () => void }) {
         <a href={link("ask")} aria-label={t("soseek, ask something", "soseek，去提问")} aria-current={page === "ask" ? "page" : undefined}><Mark /></a>
         <nav aria-label={t("Pages", "页面")} className="flex gap-8 max-[860px]:gap-6">
           {pages.map((p) => (
-            <a key={p.id} href={link(p.id)} aria-current={page === p.id ? "page" : undefined} className="relative font-medium text-ink-2 transition-colors after:absolute after:-inset-x-3 after:-inset-y-3 hover:text-ink aria-[current=page]:text-ink">{p.name}</a>
+            <a key={p.id} href={link(p.id)} aria-current={page === p.id || (page === "setup" && p.id === "settings") ? "page" : undefined} className="relative font-medium text-ink-2 transition-colors after:absolute after:-inset-x-3 after:-inset-y-3 hover:text-ink aria-[current=page]:text-ink">{p.name}</a>
           ))}
         </nav>
       </header>
@@ -125,6 +127,7 @@ function Console({ me, signOut }: { me: Principal; signOut: () => void }) {
         {page === "ask" && <AskPage />}
         {page === "tasks" && (id ? <TaskPage id={id} /> : <LogPage />)}
         {page === "spending" && <SpendingPage />}
+        {page === "setup" && <SetupPage part={id} notify={notify} />}
         {page === "settings" && <SettingsPage me={me} part={id} notify={notify} signOut={signOut} />}
       </main>
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-7 z-50 flex justify-center">

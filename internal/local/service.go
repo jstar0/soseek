@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jstar0/soseek/internal/api"
 	"github.com/jstar0/soseek/internal/client"
 	"github.com/jstar0/soseek/internal/config"
 	"github.com/jstar0/soseek/internal/core"
@@ -52,6 +53,15 @@ func (s *Service) running() (state, bool) {
 // fingerprint covers everything a running service has already read: settings,
 // keys, this program, and the proxy variables it inherited.
 func (s *Service) fingerprint() (string, error) {
+	settings, err := s.settingsPrint()
+	if err != nil {
+		return "", err
+	}
+	return settings + "-" + s.programPrint(), nil
+}
+
+// settingsPrint covers what a running service can read again by itself.
+func (s *Service) settingsPrint() (string, error) {
 	h := sha256.New()
 	b, err := os.ReadFile(s.ConfigPath())
 	if errors.Is(err, os.ErrNotExist) {
@@ -63,26 +73,33 @@ func (s *Service) fingerprint() (string, error) {
 	h.Write(b)
 	var c core.Config
 	_ = json.Unmarshal(b, &c)
-	files := []string{s.Command[0]}
 	for _, ch := range c.Channels {
 		if ch.KeyFile != "" {
 			path := ch.KeyFile
 			if !filepath.IsAbs(path) {
 				path = filepath.Join(s.configDir, path)
 			}
-			files = append(files, path)
+			stamp(h, path)
 		}
 	}
-	for _, path := range files {
-		if info, err := os.Stat(path); err == nil {
-			fmt.Fprintf(h, "\n%s %d %d", path, info.Size(), info.ModTime().UnixNano())
-		}
+	return hex.EncodeToString(h.Sum(nil)[:12]), nil
+}
+
+func stamp(w io.Writer, path string) {
+	if info, err := os.Stat(path); err == nil {
+		fmt.Fprintf(w, "\n%s %d %d", path, info.Size(), info.ModTime().UnixNano())
 	}
+}
+
+// programPrint covers what only a new process can pick up.
+func (s *Service) programPrint() string {
+	h := sha256.New()
+	stamp(h, s.Command[0])
 	for _, name := range []string{"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"} {
 		fmt.Fprintf(h, "\n%s=%s", name, os.Getenv(name))
 	}
 	fmt.Fprintf(h, "\n%s", core.Version)
-	return hex.EncodeToString(h.Sum(nil)[:12]), nil
+	return hex.EncodeToString(h.Sum(nil)[:12])
 }
 
 // Ensure returns the address of a service that uses the current settings,
@@ -100,13 +117,14 @@ func (s *Service) Ensure(ctx context.Context) (address string, stale bool, err e
 	defer cancel()
 	var exited chan error
 	var draining time.Time
+	asked := ""
 	for {
 		if st, ok := s.running(); ok {
 			if st.Fingerprint == want {
 				return st.Address, false, nil
 			}
-			if draining.IsZero() {
-				draining = time.Now()
+			if asked != st.Fingerprint { // it may have changed since the last request
+				draining, asked = time.Now(), st.Fingerprint
 				_ = requestDrain(st.PID)
 			} else if time.Since(draining) > 2*time.Second {
 				return st.Address, true, nil
@@ -165,17 +183,15 @@ func (s *Service) lastLog() string {
 }
 
 // Serve is the background process. It exits quietly when another one is active.
+// Changed settings are read again at the same address, so that a page the user
+// has open stays valid.
 func (s *Service) Serve(ctx context.Context) error {
-	fingerprint, err := s.fingerprint()
-	if err != nil {
-		return err
-	}
 	cfg, err := config.Load(s.ConfigPath())
+	if errors.Is(err, os.ErrNotExist) {
+		return ErrNotConfigured
+	}
 	if err != nil {
 		return err
-	}
-	if host, _, err := net.SplitHostPort(cfg.Listen); err != nil || !Loopback("http://"+net.JoinHostPort(host, "0")) {
-		return errors.New("the local service listens only on this computer; run soseekd to share one with others")
 	}
 	lock, err := acquire(ctx, s.lockPath(), 2*time.Second)
 	if err != nil {
@@ -196,12 +212,104 @@ func (s *Service) Serve(ctx context.Context) error {
 	if err = s.ensureToken(ctx, db); err != nil {
 		return err
 	}
-	ctx, drain, stop := controls(ctx)
+	ctx, requests, stop := controls(ctx)
 	defer stop()
 	defer os.Remove(s.statePath())
-	return server.Run(ctx, cfg, db, server.Options{Idle: s.Idle, Drain: drain, Ready: func(addr net.Addr) error {
+	if host, _, err := net.SplitHostPort(cfg.Listen); err != nil || !Loopback("http://"+net.JoinHostPort(host, "0")) {
+		return errors.New("the local service listens only on this computer; run soseekd to share one with others")
+	}
+	listener, err := s.listen(ctx, cfg.Listen, db)
+	if err != nil {
+		return err
+	}
+	defer listener.Release()
+	program, console := s.programPrint(), &api.Console{}
+	for {
+		settings, err := s.settingsPrint()
+		if err != nil {
+			return err
+		}
+		next, err := config.Load(s.ConfigPath())
+		if err != nil {
+			return err
+		}
+		if next.Database != cfg.Database || next.Listen != cfg.Listen {
+			return nil // the next command starts a service with these
+		}
+		again, err := s.serveOnce(ctx, next, db, requests, listener, console, settings+"-"+program)
+		if err != nil || ctx.Err() != nil {
+			return err
+		}
+		// The page may have changed something and back again, which leaves the
+		// settings as they were but the page still open.
+		if now, err := s.settingsPrint(); err != nil || now == settings && !again || s.programPrint() != program {
+			return nil
+		}
+	}
+}
+
+// listen takes the port of the last time again, so that a page the user still has
+// open works with the new process.
+func (s *Service) listen(ctx context.Context, address string, db *store.Store) (*server.Listener, error) {
+	host, port, _ := net.SplitHostPort(address)
+	if port != "0" {
+		return server.Listen(address)
+	}
+	if last, err := client.ReadPrivate(s.portPath()); err == nil {
+		if listener, err := server.Listen(net.JoinHostPort(host, strings.TrimSpace(string(last)))); err == nil {
+			return listener, nil
+		}
+		// Whoever has that port now receives what an open page still sends there.
+		if err = db.EndSessions(ctx); err != nil {
+			return nil, err
+		}
+	}
+	listener, err := server.Listen(address)
+	if err != nil {
+		return nil, err
+	}
+	_, port, _ = net.SplitHostPort(listener.Addr().String())
+	if err = client.WriteSecret(s.portPath(), []byte(port)); err != nil {
+		listener.Release()
+		return nil, err
+	}
+	return listener, nil
+}
+
+// serveOnce runs the service with one version of the settings. It reports
+// whether the setup page asked to read them again.
+func (s *Service) serveOnce(ctx context.Context, cfg core.Config, db *store.Store, requests <-chan struct{}, listener net.Listener, console *api.Console, fingerprint string) (bool, error) {
+	changed, drain, ended := make(chan struct{}, 1), make(chan struct{}), make(chan struct{})
+	started, again := time.Now(), false
+	go func() {
+		defer close(drain)
+		for {
+			select {
+			case <-requests:
+				// A command that saw the settings before they were read again may
+				// ask a moment too late.
+				if now, err := s.fingerprint(); err == nil && now == fingerprint && time.Since(started) < time.Second {
+					continue
+				}
+			case <-changed:
+				again = true
+			case <-ended:
+			}
+			return
+		}
+	}()
+	page := setup{service: s, check: checkKey, changed: func() {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	}}
+	err := server.Run(ctx, cfg, db, server.Options{Listener: listener, Idle: s.Idle, Drain: drain, Console: console, Setup: page, OffersChecked: OffersChecked, Ready: func(addr net.Addr) error {
 		return client.WritePrivate(s.statePath(), state{PID: os.Getpid(), Address: addr.String(), Fingerprint: fingerprint})
 	}})
+	close(ended)
+	<-drain
+	return again, err
 }
 
 // ensureToken gives this computer's user an identity on their own service. The

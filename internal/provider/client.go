@@ -116,7 +116,10 @@ func (c *Client) Validate(ch core.Channel, call core.Call) error {
 	if !ok {
 		return core.E("unsupported_operation", "operation is not implemented for this provider")
 	}
-	_, err := prepare(ch.Provider, op, call, spec)
+	body, err := prepare(ch.Provider, op, call, spec)
+	if err == nil && ch.Keyless && ch.Provider == "exa" {
+		_, err = exaTool(op, body)
+	}
 	return err
 }
 
@@ -165,7 +168,11 @@ func (c *Client) Call(ctx context.Context, ch core.Channel, call core.Call) (cor
 	default:
 		out, err = c.httpCall(ctx, ch, key, op, declared, body)
 	case "exa":
-		out, err = c.exa(ctx, ch, key, op, body)
+		if ch.Keyless {
+			out, err = c.exaKeyless(ctx, ch, op, body)
+		} else {
+			out, err = c.exa(ctx, ch, key, op, body)
+		}
 	case "tavily":
 		out, err = c.tavily(ctx, ch, key, op, body)
 	case "firecrawl":
@@ -189,6 +196,9 @@ func (c *Client) Call(ctx context.Context, ch core.Channel, call core.Call) (cor
 			rank = 0
 		}
 		out.Sources[i].Occurrences = []core.Occurrence{{Provider: ch.Provider, Channel: ch.ID, Rank: rank}}
+	}
+	if ch.Keyless {
+		out.Usage = core.Usage{CostKnown: true} // nobody could be billed
 	}
 	priced := out.Usage.CreditsKnown && ch.Prices != nil && ch.Prices.Credit > 0
 	if out.Usage.ReportedMicros == 0 && out.Usage.EstimatedMicros == 0 && out.Usage.UnsettledAttempts > 0 && !priced {
@@ -263,6 +273,14 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 			req.Header.Set(name, value)
 		}
 	}
+	if ch.Keyless {
+		switch ch.Provider {
+		case "tavily":
+			req.Header.Set("X-Tavily-Access-Mode", "keyless")
+		case "exa":
+			req.Header.Set("Accept", "application/json, text/event-stream")
+		}
+	}
 	if name, value := authHeader(ch, key); name != "" {
 		req.Header.Set(name, value)
 	}
@@ -285,8 +303,16 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 		if detail := rejectionDetail(ch, resp.StatusCode, resp.Body, key); detail != "" {
 			e.Message += ": " + detail
 		}
+		if ch.Provider == "serper" && resp.StatusCode == http.StatusBadRequest {
+			if said, _ := io.ReadAll(io.LimitReader(resp.Body, 4096)); bytes.Contains(bytes.ToLower(said), []byte("not enough credits")) {
+				e.Code = "upstream_quota"
+			}
+		}
 		if path == "chat/completions" && e.HTTPStatus >= 502 && wrapsRefusal(resp.Body) {
 			e = &core.Error{Code: "upstream_forbidden", Message: "the model's service refused this request; some services block certain page text", HTTPStatus: http.StatusForbidden}
+		}
+		if ch.Keyless {
+			e = keylessError(e, ch.Provider != "exa" && !strings.HasSuffix(path, "search"))
 		}
 		return nil, nil, e
 	}
@@ -296,6 +322,9 @@ func (c *Client) request(ctx context.Context, ch core.Channel, key, method, path
 	}
 	if len(data) > maxResponseBytes {
 		return nil, nil, &core.Error{Code: "upstream_response_too_large", Message: "upstream response exceeds 8 MiB", Uncertain: true}
+	}
+	if ch.Keyless && strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+		data = eventData(data)
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
@@ -321,7 +350,7 @@ func statusError(status int, retry string) *core.Error {
 	switch {
 	case status == 401:
 		e.Code = "upstream_authentication"
-	case status == 402:
+	case status == 402 || status == 432 || status == 433: // Tavily: plan or pay-as-you-go limit reached
 		e.Code = "upstream_quota"
 	case status == 403:
 		e.Code = "upstream_forbidden"

@@ -150,14 +150,15 @@ func TestGrokNativeSearchRetainsEvidenceWithoutInventedRank(t *testing.T) {
 		if !reflect.DeepEqual(object(tool["filters"])["allowed_domains"], []any{"go.dev"}) {
 			t.Errorf("filters: %#v", tool)
 		}
-		_, _ = io.WriteString(w, `{"model":"grok-test-build","status":"completed","output":[{"type":"web_search_call","id":"ws1","status":"completed","action":{"query":"go","sources":[{"url":"https://go.dev/","title":"Go"}]}},{"type":"message","content":[{"type":"output_text","text":"Summary","annotations":[{"type":"url_citation","url":"https://go.dev/","title":"Go","start_index":0,"end_index":3},{"type":"url_citation","url":"https://go.dev/doc/","title":"Docs"}]}]}],"usage":{"input_tokens":120,"output_tokens":40,"cost_in_usd_ticks":179172400}}`)
+		_, _ = io.WriteString(w, `{"model":"grok-test-build","status":"completed","output":[{"type":"web_search_call","id":"ws1","status":"completed","action":{"query":"go","sources":[{"url":"https://unused.example/"},{"url":"https://go.dev/","title":"Go"}]}},{"type":"message","content":[{"type":"output_text","text":"Summary","annotations":[{"type":"url_citation","url":"https://go.dev/","title":"Go","start_index":0,"end_index":3},{"type":"url_citation","url":"https://go.dev/doc/","title":"2"}]}]}],"usage":{"input_tokens":120,"output_tokens":40,"cost_in_usd_ticks":179172400}}`)
 	}))
 	defer server.Close()
 	out, err := New().Call(context.Background(), channel(t, "grok", server.URL+"/v1"), core.Call{Operation: "search", Query: "Go", Options: map[string]any{"allowed_domains": []string{"go.dev"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Answer != "Summary" || len(out.Sources) != 2 {
+	// What the answer cites goes first; a citation's number is not a title.
+	if out.Answer != "Summary" || len(out.Sources) != 3 || out.Sources[0].Title != "Go" || out.Sources[1].URL != "https://go.dev/doc/" || out.Sources[1].Title != "" {
 		t.Fatalf("output: %#v", out)
 	}
 	for _, source := range out.Sources {
@@ -191,7 +192,7 @@ func TestGrokNativeSearchRetainsEvidenceWithoutInventedRank(t *testing.T) {
 	if _, exists := citationJSON[1]["start_index"]; exists {
 		t.Fatal("missing offset serialized as zero")
 	}
-	if len(out.RetrievalEvents) != 1 || out.RetrievalEvents[0].ID != "ws1" || out.RetrievalEvents[0].Type != "web_search_call" || out.RetrievalEvents[0].Status != "completed" || out.RetrievalEvents[0].Query != "go" || !reflect.DeepEqual(out.RetrievalEvents[0].URLs, []string{"https://go.dev/"}) {
+	if len(out.RetrievalEvents) != 1 || out.RetrievalEvents[0].ID != "ws1" || out.RetrievalEvents[0].Type != "web_search_call" || out.RetrievalEvents[0].Status != "completed" || out.RetrievalEvents[0].Query != "go" || !reflect.DeepEqual(out.RetrievalEvents[0].URLs, []string{"https://unused.example/", "https://go.dev/"}) {
 		t.Fatalf("normalized retrieval events: %#v", out.RetrievalEvents)
 	}
 }

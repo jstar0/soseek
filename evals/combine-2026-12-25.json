@@ -1,0 +1,289 @@
+{
+ "date": "2026-12-25",
+ "summary": {
+  "services": [
+   "A",
+   "B",
+   "C"
+  ],
+  "questions": 13,
+  "pages": 220,
+  "only_one_service": 0.8863636363636364,
+  "median_pages": {
+   "all": 17,
+   "A": 6,
+   "B": 8,
+   "C": 6
+  },
+  "median_characters": {
+   "one": 1477,
+   "all": 1413
+  },
+  "median_seconds": {
+   "one": 0.7760321250000125,
+   "all": 6.2888547909999994
+  }
+ },
+ "rows": [
+  {
+   "id": "go-mldsa",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 3,
+   "failed": [],
+   "characters": {
+    "one": 1566,
+    "all": 1413
+   },
+   "seconds": {
+    "one": 0.5017400830000006,
+    "all": 6.2888547909999994
+   }
+  },
+  {
+   "id": "pg-threshold",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1727,
+    "all": 1633
+   },
+   "seconds": {
+    "one": 0.49217162499999906,
+    "all": 5.653374374999999
+   }
+  },
+  {
+   "id": "py-peps",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1333,
+    "all": 1375
+   },
+   "seconds": {
+    "one": 0.8141063329999997,
+    "all": 5.396053208
+   }
+  },
+  {
+   "id": "py-profiling",
+   "status": "succeeded",
+   "pages": 15,
+   "by": {
+    "A": 5,
+    "B": 6,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1795,
+    "all": 1801
+   },
+   "seconds": {
+    "one": 0.48804312500000013,
+    "all": 5.602898583000002
+   }
+  },
+  {
+   "id": "node-lts",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 1,
+   "failed": [],
+   "characters": {
+    "one": 1369,
+    "all": 1382
+   },
+   "seconds": {
+    "one": 0.8372159170000013,
+    "all": 7.205446166999998
+   }
+  },
+  {
+   "id": "k8s-dates",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 4
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1423,
+    "all": 1483
+   },
+   "seconds": {
+    "one": 0.4786887910000005,
+    "all": 9.513763249999997
+   }
+  },
+  {
+   "id": "rust-dates",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "characters": {
+    "one": 1136,
+    "all": 1125
+   },
+   "seconds": {
+    "one": 0.8128090420000008,
+    "all": 5.595614792
+   }
+  },
+  {
+   "id": "sqlite-limit",
+   "status": "partial",
+   "pages": 11,
+   "by": {
+    "A": 7,
+    "B": 7,
+    "C": 0
+   },
+   "shared": 3,
+   "failed": [],
+   "characters": {
+    "one": 1590,
+    "all": 1373
+   },
+   "seconds": {
+    "one": 0.8456222080000007,
+    "all": 7.008795166999996
+   }
+  },
+  {
+   "id": "sqlite-overflow",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 8,
+    "B": 5,
+    "C": 7
+   },
+   "shared": 3,
+   "failed": [],
+   "characters": {
+    "one": 1477,
+    "all": 2105
+   },
+   "seconds": {
+    "one": 0.5461004579999935,
+    "all": 6.5772595
+   }
+  },
+  {
+   "id": "wide-python",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1508,
+    "all": 1501
+   },
+   "seconds": {
+    "one": 1.0242360000000044,
+    "all": 8.110294125000001
+   }
+  },
+  {
+   "id": "wide-postgres",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1683,
+    "all": 1773
+   },
+   "seconds": {
+    "one": 0.5864160420000116,
+    "all": 5.878639792000002
+   }
+  },
+  {
+   "id": "wide-releases",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "characters": {
+    "one": 1172,
+    "all": 1239
+   },
+   "seconds": {
+    "one": 0.7760321250000125,
+    "all": 8.138041041999998
+   }
+  },
+  {
+   "id": "wide-go",
+   "status": "succeeded",
+   "pages": 13,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 2
+   },
+   "shared": 2,
+   "failed": [],
+   "characters": {
+    "one": 1262,
+    "all": 1329
+   },
+   "seconds": {
+    "one": 0.8536412500000006,
+    "all": 3.664776291999995
+   }
+  }
+ ]
+}

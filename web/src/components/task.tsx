@@ -219,6 +219,10 @@ function Outcome({ run, attempts }: { run: Run; attempts: Attempt[] }) {
     ) : (
       <Note>{t("Incomplete", "没查全")}{why && t(`: ${why}`, `：${why}`)}{t(".", "。")}</Note>
     );
+  if (empty && result?.forgotten?.length) {
+    const who = [...new Set(attempts.filter((a) => result.forgotten?.includes(a.channel)).map((a) => providerName(a.provider)))].join(t(", ", "、"));
+    return <Note className="text-xl">{t(`Results from ${who} were deleted, as set for this service. You can search again; charges may apply.`, `来自 ${who} 的搜索结果已按设置删除。可以再查一次，可能会产生费用。`)}</Note>;
+  }
   if (empty) return <Note className="text-xl">{t("Nothing was found.", "什么也没查到。")}</Note>;
   return null;
 }

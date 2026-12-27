@@ -17,6 +17,7 @@ import (
 
 const localUsage = `soseek local — Run soseek on this computer with your own keys.
 
+  soseek setup                Start without a key, and add keys in a browser
   soseek local add NAME       Add a search service or research model
   soseek local                Show what is set up
   soseek local remove NAME    Forget a service and delete its saved key
@@ -34,6 +35,7 @@ Research:  grok, openai (any OpenAI-compatible endpoint)
 
   soseek local add exa
   soseek local add searxng --base-url http://127.0.0.1:8888
+  soseek local add --from wiki.json --about "our team handbook"
   soseek local add openai --model NAME --base-url https://openrouter.ai/api/v1
 
 Options for add:
@@ -41,6 +43,7 @@ Options for add:
                        Read the key from a private file, a pipe, or a variable.
                        Otherwise the usual variable (such as EXA_API_KEY) is
                        used, or you are asked for it.
+  --keyless            Use the service without a key (exa, tavily, firecrawl)
   --base-url URL       Address of the service
   --model NAME         Model for research
   --price-in USD       Model price per million input tokens
@@ -64,11 +67,13 @@ func (a *app) localCommand(ctx context.Context, args []string) (int, error) {
 		fs.StringVar(&add.keyFile, "key-file", "", "read the key from a private file")
 		fs.StringVar(&add.keyEnv, "key-env", "", "read the key from this environment variable")
 		fs.BoolVar(&add.keyStdin, "key-stdin", false, "read the key from stdin")
+		fs.BoolVar(&add.keyless, "keyless", false, "use the service without a key")
 		fs.StringVar(&add.baseURL, "base-url", "", "address of the service")
 		fs.StringVar(&add.model, "model", "", "model for research")
 		fs.StringVar(&add.priceIn, "price-in", "", "model price in USD per million input tokens")
 		fs.StringVar(&add.priceOut, "price-out", "", "model price in USD per million output tokens")
 		fs.StringVar(&add.from, "from", "", "file describing another JSON search service")
+		fs.StringVar(&add.about, "about", "", "what this service searches, for your agent, such as \"our team handbook\"")
 	}
 	if err := parseFlags(fs, args); err != nil {
 		return 2, err
@@ -90,10 +95,15 @@ func (a *app) localCommand(ctx context.Context, args []string) (int, error) {
 	case "add":
 		return a.localAdd(service, fs.Arg(0), add)
 	case "remove":
+		removed, _ := service.Added(fs.Arg(0))
 		if err = service.Remove(fs.Arg(0)); err != nil {
 			return 4, err
 		}
-		return 0, a.print(map[string]any{"status": "removed", "name": fs.Arg(0)}, "Removed "+fs.Arg(0)+" and its saved key.")
+		what := "Removed " + fs.Arg(0)
+		if removed.KeyFile != "" {
+			what += " and its saved key"
+		}
+		return 0, a.print(map[string]any{"status": "removed", "name": fs.Arg(0)}, what+".")
 	case "limit":
 		micros, err := core.ParseUSD(fs.Arg(0))
 		if err != nil || micros <= 0 {
@@ -145,8 +155,8 @@ func (a *app) localCommand(ctx context.Context, args []string) (int, error) {
 }
 
 type addFlags struct {
-	keyFile, keyEnv, baseURL, model, priceIn, priceOut, from string
-	keyStdin                                                 bool
+	keyFile, keyEnv, baseURL, model, priceIn, priceOut, from, about string
+	keyStdin, keyless                                               bool
 }
 
 func (a *app) localAdd(service *local.Service, name string, f addFlags) (int, error) {
@@ -164,14 +174,17 @@ func (a *app) localAdd(service *local.Service, name string, f addFlags) (int, er
 	// the key of a proxy or another account never goes to the usual address.
 	existing, added := service.Added(preset.Name)
 	if added && f.from == "" {
-		if f.baseURL == "" && existing.BaseURL != preset.Channel.BaseURL {
+		if f.baseURL == "" && !f.keyless && !existing.Keyless && existing.BaseURL != preset.Channel.BaseURL {
 			f.baseURL = existing.BaseURL
 		}
 		if f.model == "" {
 			f.model = existing.Model
 		}
+		if f.about == "" {
+			f.about = existing.About
+		}
 	}
-	o := local.AddOptions{BaseURL: f.baseURL, Model: f.model}
+	o := local.AddOptions{BaseURL: f.baseURL, Model: f.model, About: f.about}
 	if f.priceIn != "" || f.priceOut != "" {
 		in, errIn := strconv.ParseFloat(f.priceIn, 64)
 		out, errOut := strconv.ParseFloat(f.priceOut, 64)
@@ -189,8 +202,16 @@ func (a *app) localAdd(service *local.Service, name string, f addFlags) (int, er
 	if preset.Channel.BaseURL == "" && f.baseURL == "" {
 		return 2, inputError(preset.Title + " needs --base-url with the address of your instance")
 	}
-	key, source, err := a.localKey(preset, f)
-	if err != nil {
+	var key, source string
+	if f.keyless {
+		if preset.Keyless == nil {
+			return 2, inputError(preset.Title + " cannot be used without a key")
+		}
+		if f.keyFile != "" || f.keyEnv != "" || f.keyStdin || f.baseURL != "" {
+			return 2, inputError("--keyless takes neither a key nor another address")
+		}
+		source, o.Keyless = " without a key", true
+	} else if key, source, err = a.localKey(preset, f); err != nil {
 		return 2, err
 	}
 	a.secret = key
@@ -218,11 +239,17 @@ func (a *app) localAdd(service *local.Service, name string, f addFlags) (int, er
 	if preset.Note != "" {
 		message += "\n" + preset.Note
 	}
+	if f.from != "" && ch.About == "" && ch.CostBounds["search"] > 0 {
+		message += "\nDoes it search something other than the public web? Add it again with --about \"what it searches\", so your agent knows when to use it."
+	}
 	next := `soseek search "your question"`
 	if preset.IsModel() {
 		next = `soseek answer "your question"`
 	} else if ch.CostBounds["search"] == 0 {
 		next = "soseek read https://example.com"
+	}
+	if status, err := service.Status(); err == nil && ch.CostBounds["search"] > 0 && len(status.Search) > 1 && !ch.Keyless {
+		next += " --providers all"
 	}
 	if active {
 		message += "\nTry: " + next
@@ -281,6 +308,9 @@ func (a *app) localKey(p local.Preset, f addFlags) (key, source string, err erro
 			if p.KeyURL != "" && f.baseURL == "" {
 				hint += ". Create one at " + p.KeyURL
 			}
+			if p.Keyless != nil && f.baseURL == "" {
+				hint += ", or use it without one: --keyless"
+			}
 			return "", "", inputError(p.Title + " needs a key: " + hint)
 		}
 		if p.KeyURL != "" && f.baseURL == "" {
@@ -313,7 +343,7 @@ func (a *app) localStatus(ctx context.Context, service *local.Service) (int, err
 		return 0, a.emit(map[string]any{"active": cfg.Local, "local": status})
 	}
 	if !status.Configured {
-		fmt.Fprint(a.out, "Nothing is set up on this computer yet.\n\n  soseek local add exa\n\nOther services: soseek local --help\n")
+		fmt.Fprint(a.out, "Nothing is set up on this computer yet.\n\n  soseek setup\n\nOne service at a time: soseek local --help\n")
 		return 0, nil
 	}
 	list := func(names []string, missing string) string {
@@ -321,6 +351,9 @@ func (a *app) localStatus(ctx context.Context, service *local.Service) (int, err
 			return missing
 		}
 		return strings.Join(names, ", ")
+	}
+	if len(status.Keyless) > 0 {
+		defer fmt.Fprintf(a.out, "\nUsed without a key: %s. Each limits this; add your own keys with: soseek setup\n", strings.Join(status.Keyless, ", "))
 	}
 	serviceState := "starts when needed"
 	if status.Running {
@@ -335,7 +368,7 @@ func (a *app) localStatus(ctx context.Context, service *local.Service) (int, err
 		limit = "$" + dollars(micros)
 	}
 	fmt.Fprintf(a.out, "Search:       %s\nRead:         %s\nResearch:     %s\nDaily limit:  %s\nService:      %s\nSettings:     %s\n",
-		list(status.Search, "none — soseek local add exa"), list(status.Read, "none — soseek local add jina"), model, limit, serviceState, status.Config)
+		list(status.Search, "none — soseek setup"), list(status.Read, "none — soseek local add jina"), model, limit, serviceState, status.Config)
 	if !cfg.Local && cfg.Server != "" {
 		fmt.Fprintf(a.out, "\nCommands currently use %s. To use this computer: soseek local on\n", cfg.Server)
 	}
@@ -383,8 +416,18 @@ func (a *app) localHint(code string, provider ...string) {
 		return
 	}
 	switch code {
+	case "no_available_channel":
+		if status, err := a.localService.Status(); err == nil && len(status.Search) == 0 {
+			a.diagnostic("No search service is set up. Add one with: soseek setup")
+		}
 	case "planner_unavailable":
 		a.diagnostic("Research needs a model: soseek local add openai --model NAME. Without one, add --mode pipeline to collect pages only.")
+	case "upstream_rate_limited", "upstream_forbidden", "quota_cooling_down":
+		if a.keylessLimit(provider) {
+			return
+		}
+	}
+	switch code {
 	case "upstream_authentication":
 		if len(provider) > 0 {
 			a.diagnostic(provider[0] + " needs a valid key. Set it with: soseek local add " + provider[0])
@@ -398,4 +441,17 @@ func (a *app) localHint(code string, provider ...string) {
 	case "budget_exceeded", "budget_exhausted":
 		a.diagnostic("This may be your daily limit. See soseek usage, and change it with: soseek local limit USD")
 	}
+}
+
+// keylessLimit says once what to do when a service used without a key refuses.
+func (a *app) keylessLimit(provider []string) bool {
+	if len(provider) == 0 || a.localService == nil {
+		return false
+	}
+	ch, _ := a.localService.Added(provider[0])
+	if ch.Keyless && !a.keylessTold {
+		a.keylessTold = true
+		a.diagnostic("Use without a key is limited. For more, add your own keys, many of them free: soseek setup")
+	}
+	return ch.Keyless
 }

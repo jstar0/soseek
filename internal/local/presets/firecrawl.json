@@ -2,6 +2,8 @@
   "title": "Firecrawl",
   "key_env": "FIRECRAWL_API_KEY",
   "key_url": "https://www.firecrawl.dev/app/api-keys",
+  "keyless": {},
+  "offer": {"en": "500 searches/month", "zh": "每月 500 次搜索", "card": "no", "buy_url": "https://www.firecrawl.dev/pricing"},
   "channel": {
     "base_url": "https://api.firecrawl.dev/v2",
     "rpm": 10,

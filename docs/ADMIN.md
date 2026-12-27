@@ -1,121 +1,132 @@
-# 网页控制台
+# Web console
 
-控制台用来查看查过什么、花了多少、哪个服务出了问题，以及谁可以使用。它随 `soseek` 和 `soseekd` 一起发布，地址是服务的 `/admin/`，不需要另外部署。界面有中英文、深浅两种主题，手机上也能用。
+[简体中文](ADMIN.zh-CN.md)
 
-## 打开
+Use the web console to search, read a page, or ask a question. You can also review past tasks and spending, check service status, and manage access.
+
+The console is built into `soseek` and `soseekd` and is available at `/admin/`. It requires no separate deployment. It works on phones and supports English and Chinese, with light and dark themes.
+
+## Open it
 
 ```sh
 soseek open
 ```
 
-浏览器会直接登录并打开控制台。链接里是一次性的登录码，一分钟内有效，用过即失效，不包含访问令牌。没有浏览器的环境加 `--print`，把链接复制到别处打开。
+`soseek open` opens the console in your browser and signs you in. The link contains a single-use sign-in code that expires after one minute. It does not contain your access token.
 
-本机模式可以直接使用。连接服务器时，你的令牌需要有管理员权限，见下一节。也可以打开 `https://你的服务地址/admin/`，输入管理员的访问令牌登录。
+If the CLI can’t open a browser, run `soseek open --print` and open the link in a browser that can reach the server. In local mode, open it on the same computer.
 
-## 在服务器上授予管理员
+In local mode this works right away. On a server, your token needs administrator rights, as described below. You can also open `https://YOUR_SERVER/admin/` and enter an administrator’s access token.
 
-管理权限需要在服务器本地授予。已有访问令牌继续使用，但普通调用者不会因升级自动成为管理员。
+## Make someone an administrator
+
+**Administrators can read every user’s tasks and content.** Give these rights only to people who run the service.
+
+Administrator rights are granted on the server itself. Existing access tokens keep working, and an upgrade never turns an ordinary user into an administrator.
 
 ```sh
-# 找到已有令牌对应的 principal ID；列表不回显令牌明文。
+# Find the principal ID of an existing token. The list never shows the tokens.
 soseekd admin token-list --config /etc/soseek/config.json
 
-# 对选定的有效 principal 授权。此命令在服务器本地执行。
+# Grant administrator rights to that principal. Run this on the server.
 soseekd admin grant --config /etc/soseek/config.json --id PRINCIPAL_ID
 ```
 
-使用容器时可在命令前加 `docker compose exec soseek`；使用 systemd 时以有权读取私有数据库的 `soseek` 用户执行。需要新建身份时，先使用 `soseekd admin token-create`，妥善保存其一次性返回的令牌，再对返回的 principal ID 执行 `grant`。
+With containers, put `docker compose exec soseek` in front of the command. With systemd, run it as the `soseek` user, who may read the private database.
 
-令牌或登录码只用于建立管理会话，浏览器后续使用 `HttpOnly`、`SameSite=Strict` 会话 Cookie，HTTPS 下启用 `Secure`，有效期为 12 小时。控制台不把令牌存进 localStorage、sessionStorage 或 URL。退出控制台注销本次会话；它与注销 CLI、吊销个人令牌是不同操作。
+To create a new identity first, run this command. It shows the token once. Save it, then run `grant` with the principal ID it returns.
 
-管理 API 要求同源访问。写操作校验准确的 `Origin` 和管理请求头，不提供跨域 CORS。开发时只允许回环地址的 HTTP；远程访问使用 HTTPS。不要通过另一个域名承载静态页面再跨域调用管理 API。
+```sh
+soseekd admin token-create --config /etc/soseek/config.json --name owner
+```
 
-## 能管理什么
+A token or sign-in code is only used to start a session. After that the browser holds a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` over HTTPS) that lasts 12 hours. The console does not keep tokens in localStorage, sessionStorage, or the URL. Signing out of the console ends that session only. It does not sign out the CLI or revoke a token.
 
-| 页面 | 可以做什么 | 说明 |
+The administration API accepts requests from its own origin only. Changes require the exact `Origin` and an administration header, and there is no CORS. Plain HTTP is allowed on loopback addresses only; use HTTPS for remote access. Do not host the page on another domain and call the API across origins.
+
+## What you can do
+
+| Page | Actions | Notes |
 |---|---|---|
-| 首页 | 提问、搜索或读一个网页；粘贴网址会自动改为读网页 | 会按所用服务计费 |
-| 记录 | 查看所有人查过什么，按类型、成员或文字查找；点开看答案、来源、每一步用了哪个服务、多久、多少钱；再查一次、取消 | 再查一次会再次计费。取消不能撤回已经发出的请求，也不保证退款 |
-| 花费 | 查看 7、30 或 90 天内每天、每人、每个服务的花费 | 分开显示服务上报的、估算的和尚未确认的金额，按 UTC 日期统计；不等于服务商账户的余额 |
-| 设置：服务 | 查看每个服务能否使用、最近 24 小时的调用和失败；试一次；更换密钥、停用、恢复原来的密钥 | 添加服务或修改地址、模型，用 `soseek local add` 或服务器配置 |
-| 设置：人和 Agent | 添加成员或 Agent，设置每日限额和可用服务，更换令牌，移除 | 令牌只显示一次；网页不能授予管理员权限 |
-| 设置：改动记录 | 查看谁在什么时候改了什么 | 不记录令牌和密钥 |
+| Home | Ask, search, or read a page. Pasting an address switches to reading | The services used may charge for each request |
+| Log | Review everyone’s tasks and filter them by type, person, or text. Open a task to see its answer and sources, and the service, time, and cost of each step. Run it again or cancel it | Running a task again sends a new request and may incur charges. Canceling a task cannot undo requests already sent to a provider |
+| Spending | Review spending by day, user, or service over the past 7, 30, or 90 days | The console identifies estimated costs and shows unconfirmed amounts separately. Dates use UTC. Check your provider’s invoice for the final amount |
+| Settings → Services | See whether each service works, with its calls and failures in the last 24 hours. Try it, change its key, turn it off, or go back to the original key | To add a service or change an address or model, use `soseek local add` or the server configuration |
+| Search services (opened by `soseek setup`) | On your own computer: turn services on or off, get a key, and add it. soseek tries a key once before saving it | On a server, change its configuration |
+| Settings → People | Add a person or an agent, set a daily limit and allowed services, create a new token, or remove access | A token is shown once. Administrator rights cannot be granted here |
+| Settings → Changes | See who changed what, and when | Tokens and keys are not recorded |
 
-页面上的彩色水滴是结果依据的网站：一滴是一个网站，越大表示依据它的内容越多，连在一起表示它们说的是同一件事。指向答案里的一句话，会亮出它的来源；指向一滴，会亮出依据它的句子。清水表示还没有查到网站。
+Each colored drop represents a website. In an answer with citations, larger drops represent sites cited more often. Drops that touch were cited together. For search results without a written answer, size reflects ranking, and drops may touch when their excerpts share similar wording. Clear water means no website has been found yet.
 
-键盘：`n` 提问，`/` 查找，`Esc` 从任务回到记录。
+Hover over a sentence to highlight its sources, or over a drop to highlight the sentences that cite it.
 
-**管理员可以查看全部用户任务与正文。** 管理权限应只授予需要承担服务管理职责的人。普通 caller 的 `/v1` 请求仍按 principal 隔离，知道任务 ID 不能读取他人的记录；管理员会话带来的全局可见性也不会改变普通 Bearer API 的归属检查。
+Press `n` to open the question form, `/` to search the Log, and `Esc` to return from a task to the Log.
 
-轮换保留身份及其历史，只替换访问令牌；旧令牌和该身份已有管理会话失效。吊销会阻止新请求并请求取消尚未完成的任务。控制台不能轮换或吊销当前登录管理员自身，也不能吊销最后一名有效管理员；管理员身份的引导与恢复仍由服务器本地命令完成。
+Ordinary `/v1` requests stay separated by principal, so knowing a task ID does not give access to someone else’s record. An administrator session does not change that check for ordinary API tokens.
 
-## 上游凭据覆盖与持久化
+A new token keeps the identity and its tasks. The old token and any console sessions of that identity stop working. Removing access blocks new requests and asks unfinished tasks to cancel. In the console, administrators cannot replace or remove their own access, and the last administrator cannot be removed. Use the commands on the server for that.
 
-控制台按部署配置中的既有凭据引用管理 key。同一个文件引用或环境变量引用被多条 channel 共用时，一次替换、停用或恢复会作用于所有关联 channel；界面列出这些关联关系。
+## Service keys
 
-- **替换**：写入新的 key 并启用该凭据引用。列表只返回是否配置、是否覆盖、是否停用等元数据，不回读 key，也不展示 key 后缀。
-- **停用**：保存停用标记，不能悄悄退回原部署 key 继续调用。
-- **恢复部署配置**：删除运行时覆盖，重新读取原 `key_file` 或 `key_env`。这不会修改 provider/channel 定义，也不会启用部署配置本身已停用的 channel。
+The console manages keys through the references in the server configuration. If several channels share one key file or environment variable, changing the key, turning it off, or going back to the original affects all of them. The console lists which ones.
 
-覆盖文件保存在 `dirname(database)/credentials`，默认数据库为 `/var/lib/soseek/soseek.db` 时，对应 `/var/lib/soseek/credentials`。目录权限为 `0700`，文件为 `0600`，归服务用户所有；服务拒绝不安全的权限或软链接。原 `/etc/soseek/credentials` 可以继续只读挂载，控制台不修改它。
+- **Change key** (or **Enter key**, when there is none yet) stores a new key and turns the reference on. The console shows whether a key is set, replaced, or turned off. It never shows the key or part of it.
+- **Turn off** stores that state, so the service does not quietly go back to the original key.
+- **Use the original key** removes the replacement and reads the original `key_file` or `key_env` again. It does not change the channel, and it does not turn on a channel that the configuration disables.
 
-升级和回滚二进制时必须保留整个状态目录中的 `credentials` 子目录。Compose 的持久化 `data` 卷与 systemd 的 `/var/lib/soseek` 都需要保留它。删除或重建此目录会丢失覆盖 key 和停用状态；恢复时还应保留原配置中的凭据引用路径/环境变量名称，因为覆盖对象按引用身份关联。
+Replacements are stored in `dirname(database)/credentials`. With the default database `/var/lib/soseek/soseek.db`, that is `/var/lib/soseek/credentials`. The directory has mode `0700`, its files `0600`, and both belong to the service user. The server refuses unsafe permissions and symbolic links. `/etc/soseek/credentials` can stay mounted read-only, because the console never changes it.
 
-部署中移除或改绑凭据引用后，原覆盖文件会保留以支持回滚，但不再作用于新的引用。它仍属于私有 secret，应按同一备份和保留策略处理；确认不再需要回滚后再由运维人员清理，不自动删除。
+Keep the `credentials` directory when you upgrade or roll back. It is part of the Compose `data` volume and of `/var/lib/soseek` under systemd. Without it you lose replaced keys and turned-off states. Keep the same key paths and variable names in the configuration too, because replacements are tied to them.
 
-`soseekd backup` 只生成 SQLite 快照，**不包含这个凭据目录**。完整恢复需要：数据库快照、部署配置及原始 secret、私有凭据覆盖目录。将覆盖目录纳入独立的受保护 secret 备份；不要把它与可公开分发的镜像、源码、普通日志或数据库附件一起上传。数据库恢复后还应核对快照之后的令牌吊销、管理员授权和配额变更。
+If you remove or change a reference in the configuration, its replacement file stays for a rollback but no longer applies. It is still a secret. Delete it yourself when you no longer need to roll back.
 
-## HTTPS 反向代理
+`soseekd backup` creates a snapshot of the SQLite database and **does not include the `credentials` directory**. A full restore needs the database snapshot, the server configuration with its original secrets, and the `credentials` directory. Back that directory up with your other secrets, not with images, source code, logs, or database files. After restoring a database, check for tokens revoked, administrators added, and limits changed since the snapshot.
 
-控制台与 API 使用同一个外部 origin。原生 systemd 部署中的回环反代可以沿用既有配置。容器部署时，服务看到的来源地址可能是 Docker 网关或反代容器的地址；因此不能假定宿主 `127.0.0.1` 端口映射会让容器也看到回环来源。
+## HTTPS reverse proxy
 
-需要转发 HTTPS 状态时，在服务配置的 `trusted_proxies` 中显式填入实际反代来源的精确 CIDR：IPv4 使用 `/32`，IPv6 使用 `/128`。默认仅信任回环来源，不信任任意客户端传入的 `X-Forwarded-Proto`。不要配置 `0.0.0.0/0`、`::/0` 或随意扩大到整个私网。
+The console and the API use one external origin. With systemd and a proxy on the same machine, the existing setup works as it is. In a container, the server may see the address of the Docker gateway or of the proxy container instead. Mapping a port to `127.0.0.1` on the host does not make requests look local inside the container.
 
-可先读取所用网络的网关或反代容器 IP，再按真实拓扑配置，而不是复制固定子网：
+If the server needs to know that a request arrived over HTTPS, list the exact address of the proxy in `trusted_proxies`, with `/32` for IPv4 or `/128` for IPv6. By default only loopback is trusted, and `X-Forwarded-Proto` from other clients is ignored. Do not use `0.0.0.0/0`, `::/0`, or a whole private network.
+
+Look up the gateway or proxy address of your own network instead of copying one:
 
 ```sh
 docker network inspect NETWORK_NAME --format '{{range .IPAM.Config}}{{println .Gateway}}{{end}}'
 docker inspect CADDY_CONTAINER --format '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}'
 ```
 
-宿主进程反代通常经过容器网关；同一 Docker 网络内的反代容器则可能使用其自身地址。以服务实际看到的来源为准，只信任该跳点，并在变更地址后同步配置。服务端口继续限制为回环或受保护的内部网络。
+A proxy on the host usually reaches the container through the gateway. A proxy container in the same Docker network may use its own address. Trust only the address the server really sees, and update it when it changes. Keep the server’s port on loopback or a protected internal network.
 
-## 构建与开发
+## Build and develop
 
-前端构建需要 Node.js 24 或更新版本，以及 `web/package.json` 中固定版本的 pnpm。CI 和 Docker 使用 Node.js 24 与 Corepack；运行中的 `soseekd` 不需要 Node/pnpm。
+Building the console needs Node.js 24 or later and the pnpm version pinned in `web/package.json`. A running `soseekd` needs neither.
 
 ```sh
-# 仓库根目录：冻结安装、TypeScript/Vite 构建并同步 Go embed 文件。
+# From the repository root: install, build, and copy the files that Go embeds.
 ./scripts/build-web.sh
 
-# 再编译可直接服务 /admin/ 的服务器。
+# Then build a server that includes the console.
 go build -o bin/soseekd ./cmd/soseekd
 ```
 
-脚本在 `web/` 中执行 `pnpm install --frozen-lockfile` 和 `pnpm build`，检查入口引用的脚本真实存在，再把 `web/dist` 复制到 `internal/adminui/dist`。生成文件不入 Git；只保留受版本管理的 `placeholder.txt`。普通 `go test`/`go build` 可以在未装 Node 的 checkout 中运行，但未嵌入真实前端的服务会在 `/admin/` 返回 503 和构建提示，不能作为含控制台的发布物交付。
+The script runs `pnpm install --frozen-lockfile` and `pnpm build` in `web/`, checks that the scripts the page refers to exist, and copies `web/dist` to `internal/adminui/dist`. Generated files are not committed; only `placeholder.txt` is. `go test` and `go build` work without Node.js, but such a server answers `/admin/` with 503 and a hint, so do not release it.
 
-`scripts/release.sh` 在跨平台编译之前自动执行该脚本。Docker 先在 Node 构建阶段生成前端，再把产物复制到 Go 构建阶段；最终运行镜像只有 Go 二进制、系统证书和时区数据。CI 先构建并检查前端产物，再执行 Go 测试、vet 与镜像构建。
+`scripts/release.sh` runs the script before it compiles for each platform. The Docker build creates the console in a Node.js stage and copies it into the Go stage. The final image contains the Go binaries, system certificates, and time zone data.
 
-改界面时，用自带示例数据的服务查看效果。它不调用真实服务，也不产生费用，启动后会显示地址和登录令牌：
+To see changes to the interface, run a server with sample data. It calls no real service and costs nothing. It prints its address and a sign-in token:
 
 ```sh
 go run ./internal/devserver
 ```
 
-界面规范见 [web/DESIGN.md](../web/DESIGN.md)，代码说明见 [web/README.md](../web/README.md)。
+See [web/DESIGN.md](../web/DESIGN.md) for the interface rules and [web/README.md](../web/README.md) for the code.
 
-## 验证记录
+## Browser testing
 
-### 新版控制台（2026-12-25）
+On December 25, 2026, we tested the console in Chromium, Firefox, and Safari using a server with sample data.
 
-在带示例数据的服务上，用真实浏览器走完了登录、提问并看着网站逐个出现、查看答案和来源、返回记录、添加成员、领取令牌、停用服务前的确认、查看花费和改动记录。检查了中英文、深浅主题、1500 和 390 像素宽度，以及没有数据、内容过期、查询失败、服务断开、网络延迟 1 秒、减少动态效果和没有 WebGL 时的显示。主要检查在 Chromium 中完成；Firefox 检查了提问、答案、花费和记录页，iPhone 模拟器里的 Safari 检查了登录、首页和答案页。
+- **Chromium:** signing in, asking a question, reading an answer and its sources, adding a person, creating a token, turning off a service, spending, and changes. We tested both languages and themes at widths of 1500 and 390 pixels, along with empty lists, expired content, failed requests, a lost connection, a one-second delay, reduced motion, and no WebGL.
+- **Firefox:** asking a question, answers, Spending, and the Log.
+- **Safari in the iPhone simulator:** signing in, the home page, and an answer.
 
-axe 对每个页面、两种主题的扫描没有发现问题。页面静止约 5 秒后不再绘制。3,796 个任务（其中 3,165 个带完整内容）时，记录列表的接口约 13 毫秒返回。接口返回与 [API 定义](../schemas/openapi.json) 逐项核对一致。
-
-### 首版（2026-10-17）
-
-已在本地隔离服务中通过浏览器操作验证：管理员登录、令牌创建/额度修改/轮换/吊销、一次性令牌展示、上游密钥更新/停用/恢复、任务正文与来源查看、审计记录，以及 390px 手机导航和页面宽度。上游使用本地 Exa fixture，没有为控制台验收发起付费搜索。
-
-已有 HTTPS 部署完成程序升级，原配置和原凭据逐项比对一致；管理会话 Cookie 实测为 `HttpOnly`、`Secure`、`SameSite=Strict`。五个管理读取接口正常返回，浏览器本地存储没有访问令牌，缺少管理请求头的写操作返回 403。已确认匿名和 caller 不能访问管理数据，原 CLI 认证诊断仍成功。真实上游密钥没有为了验收被轮换或停用。
-
-代码验证包括完整 Go race 测试、`go vet`、TypeScript/Vite 构建及五项前端安全行为测试。管理 API 测试覆盖权限隔离、同源检查、代理信任、令牌失效和密钥操作；凭据与存储测试覆盖原子写入、持久化、审计事务与路径限制。旧容器验收记录不代表新控制台的容器运行验收；新 Docker 构建由 CI 单独验证。
+axe reported no accessibility violations on the pages tested in either theme. With 3,796 tasks stored, the request for the Log took about 13 ms. The [Chinese page](ADMIN.zh-CN.md#验证记录) also records the checks of the first version.

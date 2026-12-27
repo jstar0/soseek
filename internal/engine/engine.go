@@ -2,7 +2,9 @@
 package engine
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -72,8 +74,8 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 	if req.Channel != "" && req.Provider == "" {
 		return plan, core.E("invalid_request", "channel requires an explicit provider")
 	}
-	if len(req.Providers) > 3 {
-		return plan, core.E("invalid_request", "at most three providers can be combined")
+	if len(req.Providers) > maxCombined {
+		return plan, core.E("invalid_request", fmt.Sprintf("at most %d providers can be combined", maxCombined))
 	}
 	seen := map[string]bool{}
 	for _, v := range req.Providers {
@@ -137,7 +139,7 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 		return plan, core.E("invalid_profile", "deep applies only to research and answer")
 	}
 	if req.Profile == "broad" && req.Operation != "search" && !research {
-		return plan, core.E("invalid_profile", "broad applies only to search")
+		return plan, core.E("invalid_profile", "broad applies only to search, research and answer")
 	}
 	if !research && req.Mode != "" {
 		return plan, core.E("invalid_request", "mode applies only to research and answer")
@@ -214,19 +216,30 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 		if err != nil {
 			return plan, err
 		}
-		if req.Provider != "" || len(req.Providers) > 0 || req.Channel != "" {
-			return plan, core.E("invalid_request", "agent chooses providers; use pipeline for a fixed provider selection")
+		if req.Provider != "" || req.Channel != "" {
+			return plan, core.E("invalid_request", "agent chooses providers; name several with providers, or use pipeline for a fixed one")
 		}
 		bound, _ := costBound(c, "planner")
 		minimum := bound
 		if req.Operation == "answer" {
 			minimum *= 2
 		}
-		if minimum > budget {
-			return plan, core.E("budget_exhausted", "budget cannot cover initial planning and any required final answer reservation")
-		}
 		plan.Dynamic = true
-		plan.Steps = []core.PlanStep{step(c, "planner", "the research model selects registered tools under run limits")}
+		if combines(req) {
+			services, err := e.route(req, p, "search", false)
+			if err != nil {
+				return plan, err
+			}
+			for _, service := range services {
+				b, _ := costBound(service, "search")
+				minimum += b
+				plan.Steps = append(plan.Steps, step(service, "search", "the first search asks these services at the same time"))
+			}
+		}
+		if minimum > budget {
+			return plan, core.E("budget_exhausted", "budget cannot cover the first search, initial planning and any required final answer reservation")
+		}
+		plan.Steps = append(plan.Steps, step(c, "planner", "the research model selects registered tools under run limits"))
 		plan.MaxCostUSD = core.USD(budget)
 		plan.Warnings = []string{"Dynamic plan: actual tool selection is recorded during execution; configured cost ceilings are not a quote."}
 		return plan, nil
@@ -250,7 +263,7 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 			reason = "general configured_priority policy in deployment order"
 		}
 		if len(channels) > 1 && req.Profile == "quick" && i > 0 {
-			reason = "fallback only after a confirmed retryable, non-uncertain failure"
+			reason = "asked only if the service before it fails"
 		}
 		plan.Steps = append(plan.Steps, step(c, op, reason))
 		b, _ := costBound(c, op)
@@ -259,19 +272,20 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 	// Alternative channels are possible chargeable attempts, not free retries.
 	// Include them in the plan ceiling even though only the primary is a step.
 	maxCost = 0
-	remainingAttempts := e.cfg.Limits.MaxCalls
-	if op == "search" && req.Profile == "quick" && len(req.Providers) == 0 {
-		remainingAttempts = min(remainingAttempts, 2)
+	attempts := e.cfg.Limits.MaxCalls
+	if (op == "search" || op == "read") && req.Profile == "quick" && len(req.Providers) == 0 {
+		attempts = min(attempts, 2) // refusals cost nothing and are not counted
 	}
+	var bounds []int64
 	for _, c := range channels {
 		for _, candidate := range e.providerChannels(req, p, op, c) {
-			if remainingAttempts <= 0 {
-				break
-			}
 			b, _ := costBound(candidate, op)
-			maxCost += b
-			remainingAttempts--
+			bounds = append(bounds, b)
 		}
+	}
+	slices.SortFunc(bounds, func(a, b int64) int { return cmp.Compare(b, a) })
+	for _, b := range bounds[:min(len(bounds), attempts)] {
+		maxCost += b
 	}
 	if research {
 		plan.Dynamic = true
@@ -307,6 +321,23 @@ func (e *Engine) Plan(req core.Request, p core.Principal) (core.Plan, error) {
 	return plan, nil
 }
 
+// inWords explains the recorded reasons to the person who has to act on them.
+func inWords(reasons []string) string {
+	return strings.NewReplacer(
+		"credential_quarantined", "its key was refused, set a new one",
+		"quota_cooling_down", "it is rate limited or out of quota, try again in a minute",
+		"cost_bound_unavailable", "no cost ceiling is configured",
+	).Replace(strings.Join(reasons, "; "))
+}
+
+// maxCombined is how many search services one search can ask at the same time.
+const maxCombined = 6
+
+// combines reports whether the user asked for several services at the same time.
+func combines(req core.Request) bool {
+	return len(req.Providers) > 0 || req.Profile == "broad"
+}
+
 func (e *Engine) route(req core.Request, p core.Principal, op string, broad bool) ([]core.Channel, error) {
 	providers := req.Providers
 	if req.Provider != "" {
@@ -322,20 +353,39 @@ func (e *Engine) route(req core.Request, p core.Principal, op string, broad bool
 			return nil, core.E("no_available_channel", "no routing order is configured")
 		}
 	}
-	limit := 1
-	if len(req.Providers) > 0 || req.Profile == "broad" || broad {
+	// A model that searches by itself takes several times as long and costs more
+	// than the rest together, so it joins "all" only when fewer than two others can.
+	everyone := req.Profile == "broad" && req.Provider == "" && len(req.Providers) == 0
+	if everyone {
+		providers = slices.Clone(providers)
+		slices.SortStableFunc(providers, func(a, b string) int {
+			switch x, y := provider.CanPlan(a), provider.CanPlan(b); {
+			case x == y:
+				return 0
+			case x:
+				return 1
+			}
+			return -1
+		})
+	}
+	limit, standby := 1, false
+	if combines(req) {
+		limit = maxCombined
+	} else if broad {
 		limit = 3
-	} else if req.Provider == "" && op == "search" {
-		limit = 2
+	} else if req.Provider == "" && (op == "search" || op == "read") {
+		// The others stand by. A model that searches by itself does so only as
+		// the second one, because it would raise the ceiling of every search.
+		limit, standby = len(providers), true
 	}
 	out := []core.Channel{}
 	used := map[string]bool{}
 	var rejected []string
 	for _, name := range providers {
-		if len(out) >= limit {
+		if len(out) >= limit || everyone && len(out) >= 2 && provider.CanPlan(name) {
 			break
 		}
-		if used[name] {
+		if used[name] || standby && len(out) >= 2 && provider.CanPlan(name) {
 			continue
 		}
 		used[name] = true
@@ -408,14 +458,14 @@ func (e *Engine) route(req core.Request, p core.Principal, op string, broad bool
 		}
 		if found == nil {
 			if req.Provider != "" || len(req.Providers) > 0 {
-				return nil, core.E("no_available_channel", "no permitted, declared channel with a cost bound for "+name+"."+op+"; "+strings.Join(rejected, ", "))
+				return nil, core.E("no_available_channel", name+" cannot "+op+" now; "+inWords(rejected))
 			}
 			continue
 		}
 		out = append(out, *found)
 	}
 	if len(out) == 0 {
-		return nil, core.E("no_available_channel", "no channel satisfies operation, permission and cost bounds; "+strings.Join(rejected, ", "))
+		return nil, core.E("no_available_channel", "no service can "+op+" now; "+inWords(rejected))
 	}
 	return out, nil
 }
@@ -533,10 +583,34 @@ func (e *Engine) Capabilities(p core.Principal) any {
 		if credentialReason := e.credentialUnavailable(c); credentialReason != "" {
 			reason = credentialReason
 		}
-		cs = append(cs, map[string]any{"id": c.ID, "provider": c.Provider, "declared_operations": ops, "cost_bounds_micros": c.CostBounds, "verified": c.Verified, "available": !c.Disabled && reason == "", "unavailable_reason": reason, "model": c.Model})
+		cs = append(cs, map[string]any{"id": c.ID, "provider": c.Provider, "declared_operations": ops, "cost_bounds_micros": c.CostBounds, "verified": c.Verified, "available": !c.Disabled && reason == "", "unavailable_reason": reason, "model": c.Model, "about": c.About})
 	}
 	_, pe := e.planner(p)
-	return map[string]any{"schema_version": core.SchemaVersion, "version": core.Version, "revision": e.cfg.Revision, "providers": providers, "channels": cs, "intents": []string{"general"}, "profiles": map[string]any{"quick": map[string]any{"operations": []string{"search", "read"}, "max_search_attempts": 2}, "broad": map[string]any{"operations": []string{"search"}, "max_providers": 3}, "deep": map[string]any{"operations": []string{"research", "answer"}, "default_mode": "agent", "planner_available": pe == nil}}, "limits": e.cfg.Limits, "routing": map[string]any{"policy": "configured_priority", "search_order": allowedOrder(e.cfg.SearchOrder, p), "read_order": allowedOrder(e.cfg.ReadOrder, p)}}
+	return map[string]any{"schema_version": core.SchemaVersion, "version": core.Version, "revision": e.cfg.Revision, "providers": providers, "channels": cs, "intents": []string{"general"}, "profiles": map[string]any{"quick": map[string]any{"operations": []string{"search", "read"}, "max_search_attempts": 2}, "broad": map[string]any{"operations": []string{"search", "research", "answer"}, "max_providers": maxCombined}, "deep": map[string]any{"operations": []string{"research", "answer"}, "default_mode": "agent", "planner_available": pe == nil}}, "limits": e.cfg.Limits, "routing": map[string]any{"policy": "configured_priority", "search_order": allowedOrder(e.cfg.SearchOrder, p), "read_order": allowedOrder(e.cfg.ReadOrder, p)}}
+}
+
+// otherServices names up to five services that search something in particular
+// and did not take part. Whoever chose the services already knows the list.
+func (e *Engine) otherServices(run core.Run, attempts []core.Attempt) []core.ServiceNote {
+	r := run.Request
+	if r.Provider != "" || r.Channel != "" || r.Operation != "search" && r.Operation != "research" && r.Operation != "answer" {
+		return nil
+	}
+	seen := map[string]bool{}
+	for _, a := range attempts {
+		seen[a.Provider] = true
+	}
+	var out []core.ServiceNote
+	for _, c := range e.cfg.Channels {
+		if c.About == "" || seen[c.Provider] || !run.Principal.Allows(c.Provider) || !has(c.Operations, "search") || e.ChannelState(c) != "" {
+			continue
+		}
+		seen[c.Provider] = true
+		if out = append(out, core.ServiceNote{Provider: c.Provider, About: c.About}); len(out) == 5 {
+			break
+		}
+	}
+	return out
 }
 
 // ChannelState names what keeps a channel from being used now, if anything.

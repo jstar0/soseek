@@ -86,13 +86,13 @@ func terminate(pid int) error    { return signalEvent(pid, "stop") }
 
 func controls(parent context.Context) (context.Context, <-chan struct{}, func()) {
 	ctx, stop := context.WithCancel(parent)
-	drain := make(chan struct{})
+	drain := make(chan struct{}, 1)
 	wait := func(request string, then func()) {
 		name, err := eventName(os.Getpid(), request)
 		if err != nil {
 			return
 		}
-		event, err := windows.CreateEvent(nil, 1, 0, name)
+		event, err := windows.CreateEvent(nil, 0, 0, name) // resets itself
 		if err != nil {
 			return
 		}
@@ -102,7 +102,6 @@ func controls(parent context.Context) (context.Context, <-chan struct{}, func())
 				switch status, _ := windows.WaitForSingleObject(event, 1000); status {
 				case windows.WAIT_OBJECT_0:
 					then()
-					return
 				case uint32(windows.WAIT_TIMEOUT):
 				default:
 					return
@@ -110,7 +109,12 @@ func controls(parent context.Context) (context.Context, <-chan struct{}, func())
 			}
 		}()
 	}
-	wait("drain", func() { close(drain) })
+	wait("drain", func() {
+		select {
+		case drain <- struct{}{}:
+		default:
+		}
+	})
 	wait("stop", stop)
 	return ctx, drain, stop
 }

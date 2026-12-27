@@ -5,14 +5,17 @@
 package local
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,7 +36,7 @@ const defaultDailyMicros = 5_000_000
 const plannerInputTokens = 48_000
 
 // ErrNotConfigured means no service has been added yet.
-var ErrNotConfigured = errors.New("no search service has been added; run: soseek local add exa")
+var ErrNotConfigured = errors.New("no search service has been added; run: soseek setup")
 
 type Service struct {
 	configDir, stateDir string
@@ -70,6 +73,29 @@ func (s *Service) LogPath() string    { return filepath.Join(s.stateDir, "server
 func (s *Service) tokenPath() string  { return filepath.Join(s.stateDir, "token") }
 func (s *Service) statePath() string  { return filepath.Join(s.stateDir, "server.json") }
 func (s *Service) lockPath() string   { return filepath.Join(s.stateDir, "server.lock") }
+func (s *Service) portPath() string   { return filepath.Join(s.stateDir, "port") }
+
+// hold lets one program at a time change the settings. Commands started together
+// and the settings page all rewrite the same file.
+func (s *Service) hold() (release func(), err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for {
+		held, err := acquire(ctx, filepath.Join(s.stateDir, "settings.lock"), time.Second)
+		if held != nil {
+			return func() { held.Close() }, nil
+		}
+		if err != nil && ctx.Err() == nil {
+			return nil, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, errors.New("another program is changing the settings; try again")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+}
+
 func (s *Service) keyFile(name string) string {
 	return filepath.Join("keys", name+".key") // relative to the configuration
 }
@@ -108,7 +134,7 @@ func (s *Service) write(c core.Config) error {
 }
 
 // configuredOrder keeps the user's order, drops removed services and appends new
-// ones, so the first service added stays the default.
+// ones, so the first service added with a key stays the default.
 func configuredOrder(c core.Config, order []string, operation string) []string {
 	out := []string{}
 	add := func(name string) {
@@ -130,20 +156,55 @@ func configuredOrder(c core.Config, order []string, operation string) []string {
 	for _, ch := range c.Channels {
 		add(ch.Provider)
 	}
+	// Use without a key is limited, so it stands in for the services with one.
+	keyless := map[string]bool{}
+	for _, ch := range c.Channels {
+		keyless[ch.Provider] = ch.Keyless
+	}
+	slices.SortStableFunc(out, func(a, b string) int {
+		if keyless[a] == keyless[b] {
+			return 0
+		}
+		if keyless[a] {
+			return 1
+		}
+		return -1
+	})
 	return out
 }
 
 type AddOptions struct {
-	BaseURL, Model, Key string
-	Prices              *core.Prices
+	BaseURL, Model, Key, About string
+	Prices                     *core.Prices
+	// Keyless uses the service without an account.
+	Keyless bool
 }
 
-// Add stores a service and its key. The running service, if any, picks the
-// change up before the next command.
-func (s *Service) Add(p Preset, o AddOptions) (core.Channel, error) {
+// channel turns a preset and what the user chose into a complete channel.
+func channel(p Preset, o AddOptions) (core.Channel, error) {
 	ch := p.Channel
+	ch.CostBounds = maps.Clone(p.Channel.CostBounds)
+	if o.Keyless {
+		if p.Keyless == nil {
+			return ch, fmt.Errorf("%s has no use without a key", p.Title)
+		}
+		if o.Key != "" || o.BaseURL != "" {
+			return ch, fmt.Errorf("use without a key takes neither a key nor another address")
+		}
+		if p.Keyless.BaseURL != "" {
+			ch.BaseURL = p.Keyless.BaseURL
+		}
+		ch.Keyless, ch.Prices, ch.Operations = true, nil, slices.Clone(provider.KeylessOperations)
+		ch.CostBounds = map[string]int64{}
+		for _, op := range ch.Operations {
+			ch.CostBounds[op] = 1 // free; budgets count in millionths
+		}
+	}
 	if o.BaseURL != "" {
 		ch.BaseURL = strings.TrimRight(o.BaseURL, "/")
+	}
+	if o.About != "" {
+		ch.About = strings.Join(strings.Fields(o.About), " ")
 	}
 	if ch.BaseURL == "" {
 		return ch, fmt.Errorf("%s needs --base-url with the address of your instance", p.Title)
@@ -164,25 +225,38 @@ func (s *Service) Add(p Preset, o AddOptions) (core.Channel, error) {
 	} else if p.IsModel() && o.Key == "" {
 		ch.CostBounds["planner"] = 1 // a model on this computer is not billed
 	}
+	return ch, nil
+}
+
+// Add stores a service and its key. The running service, if any, picks the
+// change up before the next command.
+func (s *Service) Add(p Preset, o AddOptions) (core.Channel, error) {
+	ch, err := channel(p, o)
+	if err != nil {
+		return ch, err
+	}
+	release, err := s.hold()
+	if err != nil {
+		return ch, err
+	}
+	defer release()
 	c, err := s.read()
 	if err != nil && !errors.Is(err, ErrNotConfigured) {
 		return ch, err
 	}
 	if errors.Is(err, ErrNotConfigured) {
-		c = core.Config{Listen: "127.0.0.1:0", Database: filepath.Join(s.stateDir, "soseek.db"), ArtifactDir: filepath.Join(s.stateDir, "artifacts"), Limits: core.Limits{DailyMicros: defaultDailyMicros, MaxDeadline: 300}}
-		config.Defaults(&c)
-		c.SearchOrder, c.ReadOrder = nil, nil
+		c = s.fresh()
 	}
 	if o.Key != "" {
 		ch.KeyFile = s.keyFile(p.Name)
 	}
-	replaced := false
+	previous := core.Channel{}
 	for i := range c.Channels {
 		if c.Channels[i].ID == ch.ID {
-			c.Channels[i], replaced = ch, true
+			previous, c.Channels[i] = c.Channels[i], ch
 		}
 	}
-	if !replaced {
+	if previous.ID == "" {
 		c.Channels = append(c.Channels, ch)
 	}
 	if p.IsModel() {
@@ -203,8 +277,10 @@ func (s *Service) Add(p Preset, o AddOptions) (core.Channel, error) {
 	} else if err = os.Remove(keyPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return ch, err
 	}
-	if err = s.dropOverride(c, ch); err != nil {
-		return ch, err
+	for _, held := range []core.Channel{previous, ch} {
+		if err = s.dropOverride(c, held); err != nil {
+			return ch, err
+		}
 	}
 	return ch, s.write(c)
 }
@@ -218,6 +294,15 @@ func outputLimit(ch core.Channel) int {
 
 // Remove forgets a service and deletes the key file soseek created for it.
 func (s *Service) Remove(name string) error {
+	release, err := s.hold()
+	if err != nil {
+		return err
+	}
+	defer release()
+	return s.remove(name)
+}
+
+func (s *Service) remove(name string) error {
 	c, err := s.read()
 	if err != nil {
 		return err
@@ -256,6 +341,11 @@ func (s *Service) Remove(name string) error {
 
 // SetDailyLimit caps spending across all commands on this computer per UTC day.
 func (s *Service) SetDailyLimit(micros int64) error {
+	release, err := s.hold()
+	if err != nil {
+		return err
+	}
+	defer release()
 	c, err := s.read()
 	if err != nil {
 		return err
@@ -318,11 +408,15 @@ func (s *Service) dropOverride(c core.Config, ch core.Channel) error {
 }
 
 type Status struct {
-	Configured    bool     `json:"configured"`
-	Running       bool     `json:"running"`
-	Address       string   `json:"address,omitempty"`
-	Search        []string `json:"search"`
-	Read          []string `json:"read"`
+	Configured bool     `json:"configured"`
+	Running    bool     `json:"running"`
+	Address    string   `json:"address,omitempty"`
+	Search     []string `json:"search"`
+	Read       []string `json:"read"`
+	// Keyless lists the services among them that are used without a key.
+	Keyless []string `json:"keyless,omitempty"`
+	// Open lists those that need no key at all, such as your own instance.
+	Open          []string `json:"-"`
 	ResearchModel string   `json:"research_model,omitempty"`
 	DailyLimitUSD string   `json:"daily_limit_usd,omitempty"`
 	Config        string   `json:"config"`
@@ -342,6 +436,11 @@ func (s *Service) Status() (Status, error) {
 	out.Search = configuredOrder(c, c.SearchOrder, "search")
 	out.Read = configuredOrder(c, c.ReadOrder, "read")
 	for _, ch := range c.Channels {
+		if ch.Keyless {
+			out.Keyless = append(out.Keyless, ch.ID)
+		} else if ch.KeyFile == "" && ch.KeyEnv == "" {
+			out.Open = append(out.Open, ch.ID)
+		}
 		if ch.ID == c.PlannerChannel {
 			out.ResearchModel = ch.Provider + " " + ch.Model
 		}

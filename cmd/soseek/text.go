@@ -77,6 +77,32 @@ func (a *app) textResult(result core.Result, o *options) {
 	for _, gap := range result.Gaps {
 		fmt.Fprintln(a.err, "Not covered:", a.clean(gap))
 	}
+	if len(result.Forgotten) > 0 {
+		for _, warning := range result.Warnings {
+			if strings.HasPrefix(warning, "Results from ") {
+				fmt.Fprintln(a.err, a.clean(warning))
+			}
+		}
+	}
+	if len(result.OtherServices) > 0 {
+		notes := []string{}
+		for _, other := range result.OtherServices {
+			notes = append(notes, other.Provider+" ("+other.About+")")
+		}
+		use := "Use --provider NAME to search one of them."
+		if len(notes) == 1 {
+			use = "Use --provider " + result.OtherServices[0].Provider + " to search it."
+		}
+		fmt.Fprintln(a.err, a.clean("Also available: "+strings.Join(notes, ", ")+". "+use))
+	}
+	services := answeredBy(result)
+	if result.Status == "succeeded" && len(services) > 0 {
+		for _, attempt := range result.Attempts {
+			if attempt.Error != nil && attempt.Operation == result.Operation {
+				fmt.Fprintln(a.err, a.clean(fmt.Sprintf("%s failed (%s); %s answered instead", attempt.Provider, attempt.Error.Code, strings.Join(services, ", "))))
+			}
+		}
+	}
 	if result.Status != "succeeded" {
 		reported := false
 		for _, attempt := range result.Attempts {
@@ -91,12 +117,66 @@ func (a *app) textResult(result core.Result, o *options) {
 			}
 		}
 	}
+	if result.Operation == "search" && len(services) > 0 {
+		if shown == "" {
+			shown = fmt.Sprintf("%d results · ", len(result.Results))
+		}
+		from := " from " + strings.Join(services, ", ")
+		if shown = strings.Replace(shown, " results", " results"+from, 1); len(result.Results) == 1 {
+			shown = "1 result" + from + " · "
+		}
+	}
+	if result.Operation == "answer" {
+		shown = searchedWith(result)
+	}
 	if result.Operation == "search" && result.Status == "succeeded" {
 		// A search saves no page to come back to, so its ID is left to --json.
 		fmt.Fprintf(a.err, "%s%s\n", shown, cost(result.Usage))
 		return
 	}
 	fmt.Fprintf(a.err, "%s%s · %s · %s\n", shown, a.clean(result.RunID), result.Status, cost(result.Usage))
+}
+
+// searchedWith names the services behind an answer when several were asked at
+// the same time, and the ones that did not take part.
+func searchedWith(result core.Result) string {
+	for _, query := range result.Queries {
+		if len(query.Providers) < 2 {
+			continue
+		}
+		var took, missing []string
+		for _, name := range query.Providers {
+			answered := false
+			for _, attempt := range result.Attempts {
+				answered = answered || (attempt.Provider == name && attempt.Operation == "search" && attempt.Status == "succeeded")
+			}
+			if answered {
+				took = append(took, name)
+			} else {
+				missing = append(missing, name)
+			}
+		}
+		if len(took) == 0 {
+			return ""
+		}
+		line := "searched with " + strings.Join(took, ", ")
+		if len(missing) > 0 {
+			line += " (no answer from " + strings.Join(missing, ", ") + ")"
+		}
+		return line + " · "
+	}
+	return ""
+}
+
+// answeredBy lists the services that returned something, in the order asked.
+func answeredBy(result core.Result) []string {
+	var names []string
+	for _, attempt := range result.Attempts {
+		if attempt.Operation == result.Operation && attempt.Status == "succeeded" && !containsString(names, attempt.Provider) {
+			names = append(names, attempt.Provider)
+		}
+	}
+	return names
 }
 
 func cost(u core.Usage) string {
@@ -122,9 +202,15 @@ func (a *app) sourceLine(source core.Source, inline bool) {
 	if day, _, ok := strings.Cut(source.PublishedAt, "T"); ok || len(day) == 10 {
 		title += " (" + day + ")"
 	}
+	if len(source.FoundBy) > 1 {
+		title += " · found by " + strings.Join(source.FoundBy, ", ")
+	}
 	separator := "\n"
-	if inline {
+	if inline || title == "" {
 		separator = " "
+	}
+	if title == "" {
+		separator = ""
 	}
 	fmt.Fprintf(a.out, "[%s] %s%s%s\n", a.clean(source.ID), a.clean(title), separator, a.clean(source.URL))
 }

@@ -34,6 +34,9 @@ func (s *execution) agent(ctx context.Context) {
 	}
 	var err error
 	searchProviders := s.e.availableSearch(s.run.Principal)
+	if named := s.run.Request.Providers; len(named) > 0 {
+		searchProviders = slices.DeleteFunc(searchProviders, func(name string) bool { return !has(named, name) })
+	}
 	answering := s.run.Request.Operation == "answer"
 	tools := researchTools(searchProviders, answering)
 	instruction := plannerInstruction
@@ -191,14 +194,16 @@ func (s *execution) firstSearch(ctx context.Context) any {
 	if len([]rune(query)) > 380 || s.e.cfg.Limits.MaxCalls < 2 {
 		return nil // a brief rather than a query; the model has to break it down
 	}
-	plan, err := s.e.Plan(core.Request{Operation: "search", Query: query, Limit: 8, Options: s.run.Request.Options, Fresh: s.run.Request.Fresh, BudgetUSD: s.run.Request.BudgetUSD}, s.run.Principal)
+	plan, err := s.e.Plan(s.chooseServices(core.Request{Operation: "search", Query: query, Limit: 8, Options: s.run.Request.Options, Fresh: s.run.Request.Fresh, BudgetUSD: s.run.Request.BudgetUSD}), s.run.Principal)
 	if err != nil {
+		s.combined = false
 		return nil // the model sees the same limits and can choose another way
 	}
 	// It must not use up what the model needs for one round and the answer.
 	ceiling, _ := core.ParseUSD(plan.MaxCostUSD)
 	model, err := s.e.planner(s.run.Principal)
 	if err != nil || ceiling+model.CostBounds["planner"]+s.reserve > s.run.BudgetMicros-s.used {
+		s.combined = false
 		return nil
 	}
 	s.search(ctx, plan.Request, "first-search", false)
@@ -206,6 +211,34 @@ func (s *execution) firstSearch(ctx context.Context) any {
 		return nil
 	}
 	return s.toolEvidence("first-search", "")
+}
+
+// chooseServices applies the user's choice of services to a search that names
+// none. The first such search asks all of them at the same time. The model has
+// seen that evidence afterwards, so its later ones ask a single service.
+func (s *execution) chooseServices(req core.Request) core.Request {
+	asked := s.run.Request
+	if !combines(asked) || req.Provider != "" || len(req.Providers) > 0 {
+		return req
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case !s.combined:
+		s.combined = true
+		req.Providers, req.Profile = asked.Providers, "broad"
+	case len(asked.Providers) > 0:
+		req.Provider = asked.Providers[0]
+		for _, name := range asked.Providers {
+			alone := req
+			alone.Provider = name
+			if _, err := s.e.route(alone, s.run.Principal, "search", false); err == nil {
+				req.Provider = name
+				break
+			}
+		}
+	}
+	return req
 }
 
 type searchArgs struct {
@@ -350,7 +383,14 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (fun
 			return errResult(core.E("invalid_tool_call", "invalid search arguments"))
 		}
 		req := core.Request{Operation: "search", Query: a.Query, Provider: a.Provider, Providers: a.Providers, Limit: 8, Options: s.run.Request.Options, Fresh: s.run.Request.Fresh, BudgetUSD: s.run.Request.BudgetUSD}
-		plan, err := s.e.Plan(req, s.run.Principal)
+		if named := s.run.Request.Providers; len(named) > 0 {
+			for _, name := range append([]string{a.Provider}, a.Providers...) {
+				if name != "" && !has(named, name) {
+					return errResult(core.E("forbidden", "the user asked for "+strings.Join(named, ", ")+" only"))
+				}
+			}
+		}
+		plan, err := s.e.Plan(s.chooseServices(req), s.run.Principal)
 		if err != nil {
 			return errResult(err)
 		}
@@ -363,7 +403,7 @@ func (s *execution) executeToolAction(ctx context.Context, t core.ToolCall) (fun
 		}
 		about := s.run.Request.Query + "\n" + a.About
 		s.mu.Lock()
-		id := s.sourceIDs[fusion.CanonicalURL(a.URL)]
+		id := s.sourceIDs[fusion.Key(a.URL)]
 		saved := id != "" && s.readSources[id] && a.Provider == ""
 		if saved { // another question about a saved page is free
 			for i := range s.sources {
