@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### Added
 - `soseek setup` makes a new computer ready to search without a key, through Exa, Tavily,
