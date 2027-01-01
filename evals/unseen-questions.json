@@ -1,0 +1,22 @@
+[
+  {"id":"worker-connections","question":"What is the default value of worker_connections in nginx?","expect":["\\b512\\b"]},
+  {"id":"status-451","question":"Which RFC defines the HTTP status code 451, and in which year was it published?","expect":["7725","2016"]},
+  {"id":"challenger-deep","question":"How deep is the Challenger Deep in metres, and in which ocean is it?","expect":["10[,. ]?[89]\\d\\d|11[,. ]?0\\d\\d","Pacific"]},
+  {"id":"beloved","question":"Who wrote the novel Beloved, and in which year was it published?","expect":["Morrison","1987"]},
+  {"id":"ethanol","question":"What is the boiling point of ethanol in degrees Celsius?","expect":["78(\\.\\d+)?"]},
+  {"id":"buffer-pool","question":"What is the default value of innodb_buffer_pool_size in MySQL 8.4?","expect":["134,?217,?728|128 ?Mi?B?"]},
+  {"id":"dynamodb-item","question":"What is the maximum size of an item in Amazon DynamoDB?","expect":["400 ?Ki?B"]},
+  {"id":"zh-yangtze","question":"长江全长多少公里，干流流经多少个省级行政区？","expect":["6[,， ]?[34]\\d\\d","11|十一"]},
+  {"id":"zh-reflog","question":"Git 的 gc.reflogExpire 和 gc.reflogExpireUnreachable 默认分别是多少天？","expect":["\\b90|90 ?天","\\b30|30 ?天"]},
+  {"id":"zh-ordinary-world","question":"《平凡的世界》的作者是谁，获得了第几届茅盾文学奖？","expect":["路遥","第三届|第 ?3 ?届"]},
+  {"id":"many-tools","question":"In which year was each of these first released: Git, Docker, Kubernetes 1.0, Redis, and nginx?","expect":["2005","2013","2015","2009","2004"]},
+  {"id":"many-deployment","question":"What are the Kubernetes defaults of revisionHistoryLimit, progressDeadlineSeconds, maxSurge, and maxUnavailable for a Deployment, and of terminationGracePeriodSeconds for a Pod?","expect":["\\b10\\b","\\b600\\b","25 ?%","\\b30\\b"]},
+  {"id":"many-architects","question":"Which architects designed the Sydney Opera House, the Guggenheim Museum Bilbao, Fallingwater, the Louvre Pyramid, and the Burj Khalifa?","expect":["Utzon","Gehry","Wright","\\bPei\\b","Adrian Smith|Skidmore|\\bSOM\\b"]},
+  {"id":"many-kafka","question":"What are the default values of the Kafka broker settings log.retention.hours, log.segment.bytes, num.partitions, message.max.bytes, and offsets.topic.replication.factor?","expect":["\\b168\\b","1[,.]?073[,.]?741[,.]?824|1 ?Gi?B","\\b1\\b","1[,.]?048[,.]?588","\\b3\\b"]},
+  {"id":"many-capitals","question":"What are the capitals of Australia, Canada, Brazil, Turkey, and Nigeria?","expect":["Canberra","Ottawa","Bras[ií]lia","Ankara","Abuja"]},
+  {"id":"many-status","question":"Which HTTP status codes mean Gone, Conflict, Unprocessable Content, Too Many Requests, and Gateway Timeout?","expect":["\\b410\\b","\\b409\\b","\\b422\\b","\\b429\\b","\\b504\\b"]},
+  {"id":"many-worldcup","question":"Who hosted and who won the men's FIFA World Cup in 2010, 2014, 2018, and 2022?","expect":["South Africa","Spain","Brazil","Germany","Russia","France","Qatar","Argentina"]},
+  {"id":"many-instruments","question":"How many strings does each of these normally have: violin, double bass, classical guitar, concert harp, and banjo (bluegrass)?","expect":["\\b4\\b|four","\\b6\\b|six","\\b47\\b|forty-seven","\\b5\\b|five"]},
+  {"id":"zh-many-heritage","question":"杭州西湖、黄山、北京故宫、敦煌莫高窟和九寨沟分别在哪一年列入世界遗产？","expect":["2011","1990","1987","1992"]},
+  {"id":"zh-many-mysql","question":"MySQL 8.4 的 max_connections、wait_timeout、innodb_lock_wait_timeout、max_allowed_packet 和 long_query_time 默认值分别是多少？","expect":["\\b151\\b","28[,，]?800","\\b50\\b","67[,，]?108[,，]?864|64 ?Mi?B?","\\b10\\b"]}
+]

@@ -1,0 +1,22 @@
+[
+  {"id":"pg-deadlock","question":"What is the default value of deadlock_timeout in PostgreSQL?","expect":["\\b1 ?s(econd)?\\b|one second|1000 ?ms"]},
+  {"id":"rfc-uuid7","question":"Which RFC defines UUID version 7, and in which year was it published?","expect":["9562","2024"]},
+  {"id":"lake-baikal","question":"How deep is Lake Baikal in metres, and in which country is it?","expect":["1[,. ]?6[34]\\d","Russia"]},
+  {"id":"tin-drum","question":"Who wrote The Tin Drum, and in which year was it first published?","expect":["Grass","1959"]},
+  {"id":"gallium","question":"What is the melting point of gallium in degrees Celsius?","expect":["29\\.[78]\\d*"]},
+  {"id":"nginx-body","question":"What is the default of client_max_body_size in nginx?","expect":["\\b1 ?(m|MB|MiB|megabyte)"]},
+  {"id":"s3-part","question":"What are the minimum part size and the maximum number of parts of an Amazon S3 multipart upload?","expect":["\\b5 ?Mi?B","10[,.]?000"]},
+  {"id":"zh-daxing","question":"北京大兴国际机场是哪一年投入运营的，由哪位外国建筑师的事务所参与设计？","expect":["2019","扎哈|Zaha"]},
+  {"id":"zh-curl-retry","question":"curl 的 --max-time 和 --connect-timeout 分别限制什么，--connect-timeout 默认是多少秒？","expect":["整个|总|全部|entire|whole","\\b300\\b"]},
+  {"id":"zh-liu-cixin","question":"《三体》的作者是谁，哪一年获得雨果奖最佳长篇小说奖？","expect":["刘慈欣","2015"]},
+  {"id":"many-editors","question":"In which year was each of these first released: Vim, GNU Emacs, Sublime Text, Visual Studio Code, and Notepad++?","expect":["1991","1985|1984","2008","2015","2003"]},
+  {"id":"many-redis","question":"What are the default values of these Redis settings in redis.conf: maxclients, hz, maxmemory-samples, tcp-keepalive, and slowlog-log-slower-than?","expect":["10[,.]?000","\\bhz\\b[^0-9]{0,25}10\\b","\\b5\\b","\\b300\\b"]},
+  {"id":"many-painters","question":"Who painted The Starry Night, The Night Watch, Guernica, Girl with a Pearl Earring, and The Persistence of Memory?","expect":["Gogh","Rembrandt","Picasso","Vermeer","Dal[ií]"]},
+  {"id":"many-ports2","question":"Which default ports do PostgreSQL, Kafka, Cassandra (CQL), etcd (client), and Prometheus use?","expect":["\\b5432\\b","\\b9092\\b","\\b9042\\b","\\b2379\\b","\\b9090\\b"]},
+  {"id":"many-currencies","question":"What are the currencies of Switzerland, Poland, South Korea, Brazil, and South Africa?","expect":["franc","z[łl]oty","\\bwon\\b","\\breal\\b","\\brand\\b"]},
+  {"id":"many-rfcs2","question":"Which RFCs currently specify SMTP, DNS over HTTPS, QUIC transport, the generic URI syntax, and HTTP semantics?","expect":["5321","8484","9000","3986","9110"]},
+  {"id":"many-euro","question":"Who won the men's UEFA European Championship in 2008, 2012, 2016, 2020, and 2024, and who hosted in 2024?","expect":["Spain","Portugal","Italy","Germany"]},
+  {"id":"many-elements","question":"What are the atomic numbers of gold, silver, iron, lead, and uranium?","expect":["\\b79\\b","\\b47\\b","\\b26\\b","\\b82\\b","\\b92\\b"]},
+  {"id":"zh-many-dynasty","question":"秦朝、唐朝、北宋、明朝、清朝（入关前改国号）分别在哪一年建立？","expect":["221","618","960","1368","1636"]},
+  {"id":"zh-many-kafka","question":"Kafka 消费者配置 max.poll.records、max.poll.interval.ms、session.timeout.ms、heartbeat.interval.ms 和 auto.offset.reset 的默认值分别是多少？","expect":["\\b500\\b","300[,，]?000|5 ?分钟","45[,，]?000|45 ?秒","3[,，]?000|3 ?秒","latest"]}
+]

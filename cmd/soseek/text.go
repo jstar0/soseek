@@ -3,8 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jstar0/soseek/internal/client"
 	"github.com/jstar0/soseek/internal/core"
@@ -15,6 +18,8 @@ import (
 // program needs stays in --json: a field name repeated for each result costs as
 // much context as the text it labels.
 const (
+	// These count a Chinese or Japanese character twice: it says more than a letter
+	// and takes up several times the context.
 	aboutChars    = 2400 // one page, read for a question
 	pageChars     = 6000 // one page, read without a question
 	researchChars = 600  // each source of a research run
@@ -131,10 +136,10 @@ func (a *app) textResult(result core.Result, o *options) {
 	}
 	if result.Operation == "search" && result.Status == "succeeded" {
 		// A search saves no page to come back to, so its ID is left to --json.
-		fmt.Fprintf(a.err, "%s%s\n", shown, cost(result.Usage))
+		fmt.Fprintf(a.err, "%s%s\n", shown, spent(result))
 		return
 	}
-	fmt.Fprintf(a.err, "%s%s · %s · %s\n", shown, a.clean(result.RunID), result.Status, cost(result.Usage))
+	fmt.Fprintf(a.err, "%s%s · %s · %s\n", shown, a.clean(result.RunID), result.Status, spent(result))
 }
 
 // searchedWith names the services behind an answer when several were asked at
@@ -179,21 +184,6 @@ func answeredBy(result core.Result) []string {
 	return names
 }
 
-func cost(u core.Usage) string {
-	total := u.ReportedMicros + u.EstimatedMicros
-	if total < 50 {
-		total = 0 // free services count one millionth, only so that a limit applies
-	}
-	text := "$" + dollars(total)
-	if total > 0 && u.EstimatedMicros > 0 {
-		text = "about " + text
-	}
-	if u.UnsettledAttempts > 0 {
-		text += fmt.Sprintf(", up to $%s more not confirmed", dollars(u.ReservedMicros))
-	}
-	return text
-}
-
 func (a *app) sourceLine(source core.Source, inline bool) {
 	title := strings.Join(strings.Fields(source.Title), " ")
 	if runes := []rune(title); len(runes) > 120 {
@@ -212,7 +202,7 @@ func (a *app) sourceLine(source core.Source, inline bool) {
 	if title == "" {
 		separator = ""
 	}
-	fmt.Fprintf(a.out, "[%s] %s%s%s\n", a.clean(source.ID), a.clean(title), separator, a.clean(source.URL))
+	fmt.Fprintf(a.out, "[%s] %s%s%s\n", a.clean(source.ID), a.clean(title), separator, a.clean(readableURL(source.URL)))
 }
 
 // page prints what answers the question, or the beginning of the page with the
@@ -223,13 +213,16 @@ func (a *app) page(runID string, source core.Source, about string) {
 		content = source.Snippet
 	}
 	runes := []rune(content)
+	if source.Truncated {
+		defer fmt.Fprintln(a.err, "This page is longer than soseek keeps, so its end was not searched or shown.")
+	}
 	if about != "" {
-		if found := passage.Select(content, about, aboutChars); found != nil {
+		if found := passage.Select(content, about, fit(content, aboutChars)); found != nil {
 			heading := ""
-			for _, p := range found {
+			for i, p := range found {
 				if p.Heading != heading && p.Heading != "" {
 					fmt.Fprintf(a.out, "\n## %s\n", a.clean(p.Heading))
-				} else {
+				} else if i == 0 || !strings.HasSuffix(found[i-1].Text, "|") || !strings.HasPrefix(p.Text, "|") { // rows of a table stay together
 					fmt.Fprintln(a.out)
 				}
 				heading = p.Heading
@@ -242,7 +235,7 @@ func (a *app) page(runID string, source core.Source, about string) {
 		}
 		fmt.Fprintln(a.err, "Nothing on this page matches the question; showing its beginning.")
 	}
-	end := min(len(runes), pageChars)
+	end := min(len(runes), fit(content, pageChars))
 	fmt.Fprintf(a.out, "\n%s\n", a.clean(strings.TrimSpace(string(runes[:end]))))
 	if end < len(runes) {
 		if titles := passage.Outline(content, end, 400); len(titles) > 0 {
@@ -250,9 +243,32 @@ func (a *app) page(runID string, source core.Source, about string) {
 		}
 		fmt.Fprintf(a.err, "%d of %d characters. For the rest: soseek runs source %s %s --about \"QUESTION\"\n", end, len(runes), a.clean(runID), a.clean(source.ID))
 	}
-	if source.Truncated {
-		fmt.Fprintln(a.err, "The page was longer than soseek stores, so its end is missing.")
+}
+
+// fit turns a limit into the number of characters of this text.
+func fit(text string, limit int) int {
+	all, wide := 0, 0
+	for _, r := range text {
+		all++
+		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+			wide++
+		}
 	}
+	return limit * all / max(1, all+wide)
+}
+
+var encoded = regexp.MustCompile(`(?:%[89A-Fa-f][0-9A-Fa-f])+`)
+
+// readableURL writes characters such as 京 as they are. Encoded, each of them takes
+// nine. The address still works everywhere.
+func readableURL(address string) string {
+	return encoded.ReplaceAllStringFunc(address, func(s string) string {
+		text, err := url.PathUnescape(s)
+		if err != nil || !utf8.ValidString(text) || strings.ContainsFunc(text, func(r rune) bool { return !unicode.IsGraphic(r) || unicode.IsSpace(r) }) {
+			return s
+		}
+		return text
+	})
 }
 
 // Services join highlights with dots in several ways.
@@ -260,6 +276,7 @@ var joints = regexp.MustCompile(`(?:\s*(?:\.\.\.|…)\s*)+`)
 
 func excerpt(text, question string, limit int) string {
 	text = strings.Trim(joints.ReplaceAllString(text, "\n\n"), " \n")
+	limit = fit(text, limit)
 	if runes := []rune(text); len(runes) > limit {
 		found := passage.Select(text, question, limit)
 		if found == nil {

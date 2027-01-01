@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -390,6 +391,9 @@ func TestInspectionWorksOnceThePageWasRead(t *testing.T) {
 	if r.Answer == "" || !strings.Contains(last, "limit is 42") {
 		t.Fatalf("%s, inspected: %s", r.StopReason, last)
 	}
+	if r.Status != "succeeded" || strings.Contains(strings.Join(r.Warnings, " "), "evidence_not_read") {
+		t.Errorf("a mistake the model corrected made the answer %s: %v", r.Status, r.Warnings)
+	}
 }
 
 // Models behind one gateway go away together for a few seconds.
@@ -492,5 +496,67 @@ func TestRefusedRequestsLeaveBudgetForTheAnswer(t *testing.T) {
 	}
 	if r = run(t, e, core.Request{Operation: "answer", Query: "q"}, "r2", "p"); r.Usage.ReservedMicros != 40000 {
 		t.Fatalf("a failure that may have been charged was not kept: %+v", r.Usage)
+	}
+}
+
+func TestTooManyCallsInOneRound(t *testing.T) {
+	e, _, up := fixture()
+	searches := atomic.Int32{}
+	up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+		searches.Add(1)
+		return core.Output{Sources: []core.Source{{URL: "https://example.org/" + url.PathEscape(c.Query), Snippet: "s"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	rounds, refused := 0, 0
+	up.complete = func(_ context.Context, _ core.Channel, m []core.Message, _ []core.Tool, _ int) (core.Completion, error) {
+		if rounds++; rounds == 1 {
+			many := core.Completion{Usage: core.Usage{CostKnown: true}}
+			for i := range roundCalls + 3 {
+				many.Message.ToolCalls = append(many.Message.ToolCalls, tool("search", fmt.Sprintf(`{"query":"part %d"}`, i), fmt.Sprint("c", i)).Message.ToolCalls...)
+			}
+			return many, nil
+		}
+		replies := 0
+		for _, message := range m {
+			if message.Role == "tool" && strings.HasPrefix(message.ToolCallID, "c") {
+				replies++
+				if strings.Contains(message.Content.(string), "too_many_calls") {
+					refused++
+				}
+			}
+		}
+		if replies != roundCalls+3 {
+			t.Errorf("%d of %d calls got a reply", replies, roundCalls+3)
+		}
+		return finishWith("Done [S1]."), nil
+	}
+	r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+	if r.Status != "succeeded" || refused != 3 || searches.Load() != roundCalls+1 { // and the search before the first round
+		t.Fatalf("%s %s: %d refused, %d searches, %v", r.Status, r.StopReason, refused, searches.Load(), r.Warnings)
+	}
+}
+
+func TestAnswerIsCompleteWithoutAPageThatFailed(t *testing.T) {
+	for _, gap := range []string{"", "the second part"} {
+		e, _, up := fixture()
+		up.call = func(_ context.Context, _ core.Channel, c core.Call) (core.Output, error) {
+			if c.Operation == "read" {
+				return core.Output{}, core.E("upstream_error", "upstream returned HTTP 500")
+			}
+			return core.Output{Sources: []core.Source{{URL: "https://example.org/page", Snippet: "42"}}, Usage: core.Usage{CostKnown: true}}, nil
+		}
+		rounds := 0
+		up.complete = func(context.Context, core.Channel, []core.Message, []core.Tool, int) (core.Completion, error) {
+			if rounds++; rounds == 1 {
+				return tool("read", `{"url":"https://example.org/page"}`, "r"), nil
+			}
+			if gap != "" {
+				return tool("finish", `{"answer":"42 [S1].","gaps":["`+gap+`"]}`, "f"), nil
+			}
+			return finishWith("42 [S1]."), nil
+		}
+		r := run(t, e, core.Request{Operation: "answer", Query: "q"}, "r", "p")
+		if want := map[bool]string{true: "succeeded", false: "partial"}[gap == ""]; r.Status != want || r.Answer == "" {
+			t.Errorf("gap %q: %s, want %s (%s, %v)", gap, r.Status, want, r.StopReason, r.Warnings)
+		}
 	}
 }

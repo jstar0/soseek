@@ -14,7 +14,7 @@
     "max_calls": 12,
     "max_rounds": 6,
     "max_pages": 5,
-    "max_chars": 12000,
+    "max_chars": 400000,
     "max_deadline_seconds": 300,
     "retention_days": 7,
     "cache_seconds": 900

@@ -82,8 +82,8 @@ func TestAnOpenPageKeepsTheServiceLonger(t *testing.T) {
 		return res
 	}
 	session := send("POST", "/admin/api/session", `{"token":"`+token+`"}`).Cookies()
-	send("GET", "/admin/api/session", "", session...)
 	left := time.Now()
+	send("GET", "/admin/api/session", "", session...)
 	select {
 	case <-done:
 	case <-time.After(10 * time.Second):

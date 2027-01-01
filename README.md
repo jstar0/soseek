@@ -131,30 +131,40 @@ Use `research` to get the evidence the model gathered, or `answer` to get a writ
 
 ## Benchmarks
 
-### How many pages did each search find?
+### When does it help to search several providers?
 
-Across 13 questions about software releases and settings, three providers together found a median of **17 distinct pages** per question. Both searches showed up to five results by default, so the median amount of text sent to the agent was similar. The combined search took longer.
+Searching several providers lets you look across their results without having to guess which one will work best for a particular question. In our test, it helped most when a question asked for several things.
 
-| Search | Pages found | Characters returned to the agent | Time |
-| --- | ---: | ---: | ---: |
-| Provider A | 6 | 1,477 | 0.8 s |
-| Providers A, B, and C | 17 | 1,413 | 6.3 s |
+Across 33 questions that asked for four or more facts each, the combined search returned **148 of 172 facts** we had listed in advance. A returned 144, B returned 137, and C returned 120. On the 75 simpler questions, the combined search returned 112 of 114 facts, one fewer than B alone.
 
-All figures are medians. Page counts come from the provider labels in the combined results. A separate run with A alone measured output length and time. This test didn’t measure answer accuracy. [Method and data](evals/COMBINED.md)
+| Providers | Questions with all facts | Facts found | Pages found | Time |
+| --- | ---: | ---: | ---: | ---: |
+| A | 92/108 | 254/286 | 7 | 0.63 s |
+| B | 87/108 | 250/286 | 8 | 0.46 s |
+| C | 70/108 | 221/286 | 8 | 0.68 s |
+| A, B, and C | 93/108 | 260/286 | 20 | 1.13 s |
 
-### How much context did the agent use?
+Page counts and times are medians per question. All four configurations showed up to five results by default and returned similar amounts of text. A combined search incurs each provider's charges.
 
-In a separate test, Claude Code answered the same 13 questions twice with each of three methods. With `soseek answer`, the median increase in Claude Code’s context was **42% smaller** than with its built-in web tools.
+On the 20 questions we had never used to improve soseek, the combined search and A both returned 58 of 65 facts. A returned every expected fact on 17 questions, compared with 15 for the combined search.
 
-| Method | Median tokens added | Most tokens added in one run | Median time |
-| --- | ---: | ---: | ---: |
-| `soseek answer` | **765** | 1,231 | 28 s |
-| `soseek search` and `read` | 829 | 3,494 | **14 s** |
-| Built-in web tools | 1,320 | 6,464 | 24 s |
+We checked which facts appeared in the text returned to the agent. We didn't grade the agent's final answers. Each configuration ran once per question. [Method and data](evals/COMBINED.md)
 
-All 78 answers passed checks for facts specified in advance. For one or two facts, `search` and `read` were fastest. On questions with several parts, they used more context than the built-in web tools.
+### How much context did Claude Code use?
 
-These figures measure growth in Claude Code’s context only. They exclude tokens used by soseek’s research model. The same questions helped guide improvements to soseek’s output, so the difference may be smaller on other tasks. [Method, limitations, and all answers](evals/COMPARISON.md)
+When we asked five questions in the same session, median context growth in Claude Code was **68% lower with `soseek answer`** and **54% lower with `soseek search` and `read`** than with its built-in web tools. Both figures include loading the soseek skill once per session, about 619 tokens.
+
+| Method | Median tokens added per session | Most in one session | Median time per question | Answers passing checks |
+| --- | ---: | ---: | ---: | ---: |
+| `soseek answer` | 4,655 | 6,756 | 35 s | 80/80 |
+| `soseek search` and `read` | 6,678 | 9,174 | 6 s | 80/80 |
+| Built-in web tools | 14,413 | 21,661 | 11 s | 80/80 |
+
+With one question per session, `search` and `read` used more context at the median (1,724 vs. 1,555 tokens) but less on average (1,911 vs. 2,243). Each new session incurs the cost of loading the skill.
+
+We tested Claude Code with Sonnet over four rounds of 20 questions we had never used to improve soseek. Automated checks covered facts specified in advance. The figures measure Claude Code’s own context and exclude tokens used by the research model behind `soseek answer`.
+
+Our December 24 test used 13 software questions and excluded the cost of loading the skill. [Method and data](evals/COMPARISON.md)
 
 ## Search history and spending
 

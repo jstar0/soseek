@@ -21,6 +21,9 @@ type Engine struct {
 	groups  map[string]*quota
 	rest    map[string]time.Time // research models that failed recently
 	resolve resolver
+	// patience is how long a combined search waits for the other services once
+	// one has answered.
+	patience time.Duration
 }
 
 func New(cfg core.Config, db core.ExecutionStore, up core.ProviderClient) *Engine {
@@ -34,7 +37,7 @@ func New(cfg core.Config, db core.ExecutionStore, up core.ProviderClient) *Engin
 		cfg.Limits.MaxPages = 6
 	}
 	if cfg.Limits.MaxChars <= 0 {
-		cfg.Limits.MaxChars = 60000
+		cfg.Limits.MaxChars = 400_000
 	}
 	if cfg.Limits.MaxDeadline <= 0 {
 		cfg.Limits.MaxDeadline = 180
@@ -45,7 +48,7 @@ func New(cfg core.Config, db core.ExecutionStore, up core.ProviderClient) *Engin
 	if cfg.Limits.MaxRunMicros <= 0 {
 		cfg.Limits.MaxRunMicros = 1000000
 	}
-	e := &Engine{cfg: cfg, db: db, up: up, groups: map[string]*quota{}, rest: map[string]time.Time{}, resolve: defaultResolve}
+	e := &Engine{cfg: cfg, db: db, up: up, groups: map[string]*quota{}, rest: map[string]time.Time{}, resolve: defaultResolve, patience: 8 * time.Second}
 	for _, c := range cfg.Channels {
 		g := c.QuotaGroup
 		if g == "" {
@@ -458,6 +461,9 @@ func (e *Engine) route(req core.Request, p core.Principal, op string, broad bool
 		}
 		if found == nil {
 			if req.Provider != "" || len(req.Providers) > 0 {
+				if len(rejected) == 0 {
+					return nil, core.E("no_available_channel", name+" is not set up for "+op+"; soseek providers lists what is")
+				}
 				return nil, core.E("no_available_channel", name+" cannot "+op+" now; "+inWords(rejected))
 			}
 			continue

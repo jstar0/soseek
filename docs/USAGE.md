@@ -70,12 +70,10 @@ soseek auth login --server https://soseek.example.com
 # Or read an existing private token file:
 soseek auth login --server https://soseek.example.com --token-file /private/token
 
-soseek doctor --json
-soseek capabilities --json
-soseek providers --json
-soseek profiles --json
-soseek operations exa --json
-soseek usage --json
+soseek doctor
+soseek providers
+soseek operations exa
+soseek usage
 ```
 
 Interactive token input is hidden. `--token-stdin` accepts a token from a pipe;
@@ -122,9 +120,12 @@ soseek runs source RUN_ID S1 --about "another question"   # saved page, no charg
 ```
 
 `--about` returns the passages that share words with the question, up to 2,400
-characters, and names related sections it did not show. It compares words and uses
-no model, so write the question in the language of the page. Without it, `read`
-shows the first 6,000 characters and the titles of the sections that follow.
+characters, and names related sections it did not show. From a table it returns the
+matching rows with the names of the columns. It compares words and uses no model, so
+write the question in the language of the page. Without it, `read` shows the first
+6,000 characters and the titles of the sections that follow. A Chinese, Japanese, or
+Korean character counts as two. soseek keeps the first 400,000 bytes of a page and says
+so when a page is longer.
 
 | Command | Result |
 | --- | --- |
@@ -196,10 +197,11 @@ soseek research "A technical question" \
 
 ## Native operations
 
-Use `operations` to inspect a registered schema, then provide one JSON object:
+Use `operations` to see what an operation accepts, or add `--json` for its schema. Then
+provide one JSON object:
 
 ```sh
-soseek operations exa --json
+soseek operations exa.find_similar
 
 cat > request.json <<'JSON'
 {"url":"https://example.org/article"}

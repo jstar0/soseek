@@ -1,4 +1,11 @@
-# Search evaluation
+# soseek evaluations
+
+- [Claude Code and its built-in web tools](COMPARISON.md) — context growth, answer checks, time, and model costs with three ways of searching.
+- [One search provider vs. three](COMBINED.md) — which facts and pages each search returned across 108 questions.
+- [Reading web pages](COMPARISON.md#january-1-2027--reading-passages-from-web-pages) — how often `read --about` returned the facts we looked for on 56 pages. [Evaluation script](pages.mjs)
+- [Original baseline, October 17, 2026](RESULTS.md) — the evaluation described below.
+
+## Original baseline
 
 The completed [2026-10-17 live baseline](RESULTS.md) covers 24 questions with two
 services and their merged result. It reports costs and the remaining evaluation

@@ -1,0 +1,460 @@
+{
+ "date": "2027-01-01",
+ "summary": {
+  "pages": 56,
+  "facts": 144,
+  "on_page": 130,
+  "shown": 123,
+  "characters_per_page": 1313
+ },
+ "rows": [
+  {
+   "id": "planets",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 2475,
+   "characters": 503
+  },
+  {
+   "id": "neptune",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 4706,
+   "characters": 598
+  },
+  {
+   "id": "sqlite",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 9075,
+   "characters": 293
+  },
+  {
+   "id": "pgconf",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 35415,
+   "characters": 2053
+  },
+  {
+   "id": "pgerr",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 15292,
+   "characters": 654
+  },
+  {
+   "id": "redisconf",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 1,
+   "page_characters": 140898,
+   "characters": 1866
+  },
+  {
+   "id": "mdnstatus",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 14074,
+   "characters": 733
+  },
+  {
+   "id": "towers",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 61898,
+   "characters": 1276
+  },
+  {
+   "id": "jinghu",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 17245,
+   "characters": 1238
+  },
+  {
+   "id": "go122",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 28297,
+   "characters": 596
+  },
+  {
+   "id": "pyfuncs",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 82347,
+   "characters": 1287
+  },
+  {
+   "id": "nginx",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 72659,
+   "characters": 1641
+  },
+  {
+   "id": "probes",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 20799,
+   "characters": 2256
+  },
+  {
+   "id": "dockerfile",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 112654,
+   "characters": 797
+  },
+  {
+   "id": "gitgc",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 14057,
+   "characters": 1253
+  },
+  {
+   "id": "cargo",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 21290,
+   "characters": 1483
+  },
+  {
+   "id": "tcp7",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 55757,
+   "characters": 1065
+  },
+  {
+   "id": "nobel",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 2,
+   "page_characters": 46013,
+   "characters": 1829
+  },
+  {
+   "id": "sqsquotas",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 6994,
+   "characters": 1034
+  },
+  {
+   "id": "novels",
+   "facts": 6,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 669,
+   "characters": 729
+  },
+  {
+   "id": "rfc9110",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 398635,
+   "characters": 2067
+  },
+  {
+   "id": "http2",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 175014,
+   "characters": 1334
+  },
+  {
+   "id": "elements",
+   "facts": 3,
+   "on_page": 1,
+   "shown": 0,
+   "page_characters": 9036,
+   "characters": 810
+  },
+  {
+   "id": "curl",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 266054,
+   "characters": 1036
+  },
+  {
+   "id": "pgtypes",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 15795,
+   "characters": 651
+  },
+  {
+   "id": "kafka",
+   "facts": 2,
+   "on_page": 0,
+   "shown": 0,
+   "page_characters": 310,
+   "characters": 395
+  },
+  {
+   "id": "prom",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 226840,
+   "characters": 745
+  },
+  {
+   "id": "sshd",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 65157,
+   "characters": 1417
+  },
+  {
+   "id": "olympics",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 67649,
+   "characters": 1830
+  },
+  {
+   "id": "rustslice",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 233805,
+   "characters": 1036
+  },
+  {
+   "id": "gitlog",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 107756,
+   "characters": 1401
+  },
+  {
+   "id": "beijing",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 59567,
+   "characters": 1223
+  },
+  {
+   "id": "dynasty",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 1,
+   "page_characters": 27772,
+   "characters": 345
+  },
+  {
+   "id": "tsconfig",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 132012,
+   "characters": 1293
+  },
+  {
+   "id": "http",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 4331,
+   "characters": 314
+  },
+  {
+   "id": "sysctl",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 87190,
+   "characters": 872
+  },
+  {
+   "id": "entrypoint",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 14237,
+   "characters": 1527
+  },
+  {
+   "id": "promexample",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 1066,
+   "characters": 1172
+  },
+  {
+   "id": "set-kafka",
+   "facts": 5,
+   "on_page": 5,
+   "shown": 5,
+   "page_characters": 150396,
+   "characters": 2978
+  },
+  {
+   "id": "set-mysql",
+   "facts": 4,
+   "on_page": 4,
+   "shown": 4,
+   "page_characters": 338464,
+   "characters": 1544
+  },
+  {
+   "id": "set-innodb",
+   "facts": 1,
+   "on_page": 1,
+   "shown": 1,
+   "page_characters": 188259,
+   "characters": 1124
+  },
+  {
+   "id": "set-innodb2",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 188259,
+   "characters": 2197
+  },
+  {
+   "id": "set-consumer",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 61396,
+   "characters": 2039
+  },
+  {
+   "id": "set-replication",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 100583,
+   "characters": 1006
+  },
+  {
+   "id": "set-spark",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 239322,
+   "characters": 1598
+  },
+  {
+   "id": "set-django",
+   "facts": 3,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 101831,
+   "characters": 1899
+  },
+  {
+   "id": "set-celery",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 2,
+   "page_characters": 110896,
+   "characters": 1382
+  },
+  {
+   "id": "set-nginxproxy",
+   "facts": 3,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 57095,
+   "characters": 807
+  },
+  {
+   "id": "set-elastic",
+   "facts": 3,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 20624,
+   "characters": 2411
+  },
+  {
+   "id": "set-webpack",
+   "facts": 1,
+   "on_page": 1,
+   "shown": 0,
+   "page_characters": 47466,
+   "characters": 1225
+  },
+  {
+   "id": "set-php",
+   "facts": 3,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 35373,
+   "characters": 1111
+  },
+  {
+   "id": "set-hikari",
+   "facts": 4,
+   "on_page": 4,
+   "shown": 4,
+   "page_characters": 31412,
+   "characters": 2277
+  },
+  {
+   "id": "set-lambda",
+   "facts": 4,
+   "on_page": 3,
+   "shown": 3,
+   "page_characters": 20300,
+   "characters": 2739
+  },
+  {
+   "id": "set-mdnflex",
+   "facts": 2,
+   "on_page": 1,
+   "shown": 1,
+   "page_characters": 9341,
+   "characters": 546
+  },
+  {
+   "id": "set-flink",
+   "facts": 3,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 261184,
+   "characters": 2403
+  },
+  {
+   "id": "set-pgconn",
+   "facts": 2,
+   "on_page": 2,
+   "shown": 2,
+   "page_characters": 35277,
+   "characters": 1566
+  }
+ ]
+}

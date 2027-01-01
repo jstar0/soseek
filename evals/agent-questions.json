@@ -1,0 +1,21 @@
+[
+  {"id": "redis-samples", "question": "What is the default value of maxmemory-samples in Redis?", "expect": ["\\b5\\b|five"]},
+  {"id": "early-hints", "question": "Which HTTP status code does RFC 8297 define, and what is it called?", "expect": ["\\b103\\b", "early hints"]},
+  {"id": "eiffel", "question": "In which year was the Eiffel Tower completed, and how tall is it today including its antennas?", "expect": ["1889", "330"]},
+  {"id": "element-74", "question": "Which element has atomic number 74, and what is its melting point in degrees Celsius?", "expect": ["tungsten|wolfram", "3,?4[012]\\d"]},
+  {"id": "sqs", "question": "What is the default visibility timeout of an Amazon SQS queue?", "expect": ["30[ -]?s"]},
+  {"id": "margarita", "question": "Who wrote The Master and Margarita, and when was it first published?", "expect": ["bulgakov", "196[67]"]},
+  {"id": "dns-length", "question": "What is the maximum length of a DNS label and of a full domain name?", "expect": ["\\b63\\b", "\\b25[345]\\b"]},
+  {"id": "zh-marquez", "question": "《百年孤独》的作者是谁，他哪一年获得诺贝尔文学奖？", "expect": ["马尔克斯|M[áa]rquez", "1982"]},
+  {"id": "zh-keepalive", "question": "Linux 的 tcp_keepalive_time 默认是多少秒？", "expect": ["7,?200"]},
+  {"id": "zh-railway", "question": "青藏铁路全长多少公里，哪一年全线通车？", "expect": ["1,?956", "2006"]},
+  {"id": "many-ports", "question": "Give the default port of each: MySQL, Redis, MongoDB, the Elasticsearch HTTP API, RabbitMQ (AMQP), and Memcached.", "expect": ["3306", "6379", "27017", "9200", "5672", "11211"]},
+  {"id": "many-rfcs", "question": "Which RFC is the current specification of each: JSON, JSON Web Token, the OAuth 2.0 framework, HTTP/3, WebSocket, and TLS 1.3?", "expect": ["8259", "7519", "6749", "9114", "6455", "8446|9846"]},
+  {"id": "many-languages", "question": "In which year was each first released: Python, Java, Go 1.0, Swift, Rust 1.0, and Kotlin 1.0?", "expect": ["1991", "199[56]", "2012", "2014", "2015", "2016"]},
+  {"id": "many-peaks", "question": "How high in metres is each: Mount Everest, K2, Kangchenjunga, Kilimanjaro, and Mont Blanc?", "expect": ["8[,. ]?84[89]", "8[,. ]?611", "8[,. ]?586", "5[,. ]?89\\d", "4[,. ]?80\\d"]},
+  {"id": "many-nobel", "question": "Who won the Nobel Prize in Literature in each of 2019, 2020, 2021, 2022, and 2023?", "expect": ["handke", "gl[üu]ck", "gurnah", "ernaux", "fosse"]},
+  {"id": "many-pgconf", "question": "What are the PostgreSQL defaults of shared_buffers, work_mem, maintenance_work_mem, max_connections, and checkpoint_timeout?", "expect": ["128 ?(MB|megabytes)", "\\b4 ?(MB|megabytes)", "64 ?(MB|megabytes)", "\\b100\\b", "\\b5 ?min|five minutes"]},
+  {"id": "many-orbits", "question": "How long is each: a solar day on Mars, one rotation of Venus, one rotation of Jupiter, a year on Mercury, and a year on Neptune?", "expect": ["24[ :-]?(h|hours?)?,?( and)? ?(3[579]|40)|24\\.[67]", "243", "\\b(9\\.9|9[ :-]?(h|hours?)?,?( and)? ?5[56]|10[ -]hour|about 10 h)", "\\b8[78]\\b", "16[45]|60,?[12]\\d\\d"]},
+  {"id": "zh-many-novels", "question": "中国四大名著分别是谁写的，各成书于哪个朝代？", "expect": ["罗贯中", "施耐庵", "吴承恩", "曹雪芹", "明", "清"]},
+  {"id": "zh-many-countries", "question": "世界上面积最大的五个国家是哪几个？俄罗斯和加拿大的面积各约多少万平方公里？", "expect": ["俄罗斯", "加拿大", "中国", "美国", "巴西", "17[01]\\d|1,?7[01]\\d", "99[78]"]}
+]

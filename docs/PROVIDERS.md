@@ -61,16 +61,20 @@ selects some of them.
 by a model, so it is slower and costs more. In our tests one search took 14 to 30 seconds
 and cost about $0.09. To include it, name it: `--providers exa,tavily,grok`.
 
-soseek merges duplicate pages and ranks results by their positions across services. When
-several services find the same page, the result lists their names. By default, `search`
+soseek merges duplicate pages and ranks results by their positions across services. Most
+pages are found by one service only, so how well a page matches the question decides
+between pages in the same position. When several services find the same page, the result
+lists their names. By default, `search`
 shows up to five results.
 
-In a test with 13 questions, three services together found a median of 17 pages per
-question; each of them alone accounted for 6 to 8. The amount of text returned to the
-agent was similar. [See the comparison](../evals/COMBINED.md).
+In a test with 49 questions, the text returned by three services together contained every
+fact we looked for in 46 cases, and the text of each one alone in 41 to 44. The amount of
+text was similar. The difference was largest for questions that ask for five or six facts
+at once. [See the comparison](../evals/COMBINED.md).
 
-A combined search waits for all of its services and incurs each one's charges. If one
-fails, soseek returns the results of the others and reports the failure.
+A combined search incurs the charges of each of its services. If one fails, soseek returns
+the results of the others and reports the failure. Once one service has answered, the
+others have eight more seconds. Grok is exempt from this limit.
 
 With `answer` and `research`, the selected services are used for the first search. The
 research model decides what to look up next.
@@ -184,7 +188,7 @@ soseek search "query" --provider example --opt example.country=DE
   counts as the cost when the service does not report one. Use `0` for a free service.
 - `about` describes what the service searches, such as an internal wiki or a team
   handbook. Keep it to one line of up to 120 characters. Your agent can read it in
-  `soseek providers --json`. After a search, soseek may also list available services
+  `soseek providers`. After a search, soseek may also list available services
   that were not queried. You can set the description when adding a service:
   `soseek local add searxng --base-url URL --about "our internal wiki"`.
 - A description cannot name a key file or variable. You pass the key yourself, so

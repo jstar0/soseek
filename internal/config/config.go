@@ -101,7 +101,7 @@ func Defaults(c *core.Config) {
 		l.MaxPages = 6
 	}
 	if l.MaxChars == 0 {
-		l.MaxChars = 60000
+		l.MaxChars = 400_000
 	}
 	if l.MaxDeadline == 0 {
 		l.MaxDeadline = 180

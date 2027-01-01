@@ -186,7 +186,7 @@ func (s *Service) lastLog() string {
 // Changed settings are read again at the same address, so that a page the user
 // has open stays valid.
 func (s *Service) Serve(ctx context.Context) error {
-	cfg, err := config.Load(s.ConfigPath())
+	cfg, err := s.load()
 	if errors.Is(err, os.ErrNotExist) {
 		return ErrNotConfigured
 	}
@@ -229,7 +229,7 @@ func (s *Service) Serve(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		next, err := config.Load(s.ConfigPath())
+		next, err := s.load()
 		if err != nil {
 			return err
 		}
@@ -413,4 +413,14 @@ func (s *Service) Stop(ctx context.Context) (bool, error) {
 		}
 	}
 	return true, nil
+}
+
+// load reads the settings for the running service. Files written before 0.6.0
+// hold the page limit of that time, which nobody chose.
+func (s *Service) load() (core.Config, error) {
+	c, err := config.Load(s.ConfigPath())
+	if c.Limits.MaxChars == 60_000 {
+		c.Limits.MaxChars = 400_000
+	}
+	return c, err
 }

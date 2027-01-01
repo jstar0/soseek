@@ -1,0 +1,3394 @@
+{
+ "date": "2027-01-01",
+ "summary": {
+  "services": [
+   "A",
+   "B",
+   "C"
+  ],
+  "questions": 108,
+  "pages": 2068,
+  "only_one_service": 0.9173114119922631,
+  "median_pages": {
+   "all": 20,
+   "A": 7,
+   "B": 8,
+   "C": 8
+  },
+  "answered": {
+   "all": 93,
+   "A": 92,
+   "B": 87,
+   "C": 70
+  },
+  "facts": 286,
+  "facts_shown": {
+   "all": 260,
+   "A": 254,
+   "B": 250,
+   "C": 221
+  },
+  "median_characters": {
+   "all": 1634,
+   "A": 1420.5,
+   "B": 1599.5,
+   "C": 1594.5
+  },
+  "median_seconds": {
+   "all": 1.1349999999999998,
+   "A": 0.63,
+   "B": 0.46,
+   "C": 0.68
+  }
+ },
+ "rows": [
+  {
+   "id": "go-mldsa",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1596,
+    "A": 1610,
+    "B": 2062,
+    "C": 2046
+   },
+   "seconds": {
+    "all": 1.73,
+    "A": 0.61,
+    "B": 0.8,
+    "C": 0.9
+   }
+  },
+  {
+   "id": "pg-threshold",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 2271,
+    "A": 1703,
+    "B": 1841,
+    "C": 1902
+   },
+   "seconds": {
+    "all": 2,
+    "A": 0.95,
+    "B": 0.53,
+    "C": 1.6
+   }
+  },
+  {
+   "id": "py-peps",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1729,
+    "A": 1520,
+    "B": 1442,
+    "C": 1554
+   },
+   "seconds": {
+    "all": 2.11,
+    "A": 0.85,
+    "B": 0.56,
+    "C": 1.69
+   }
+  },
+  {
+   "id": "py-profiling",
+   "status": "succeeded",
+   "pages": 15,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 0
+   },
+   "characters": {
+    "all": 2009,
+    "A": 1689,
+    "B": 2028,
+    "C": 0
+   },
+   "seconds": {
+    "all": 5.36,
+    "A": 4.68,
+    "B": 0.85,
+    "C": 20.04
+   }
+  },
+  {
+   "id": "node-lts",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 3,
+    "B": 6,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1753,
+    "A": 1320,
+    "B": 1688,
+    "C": 1477
+   },
+   "seconds": {
+    "all": 3.49,
+    "A": 0.72,
+    "B": 0.47,
+    "C": 0.87
+   }
+  },
+  {
+   "id": "k8s-dates",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1502,
+    "A": 1340,
+    "B": 1581,
+    "C": 1564
+   },
+   "seconds": {
+    "all": 0.92,
+    "A": 0.55,
+    "B": 0.43,
+    "C": 0.67
+   }
+  },
+  {
+   "id": "rust-dates",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1341,
+    "A": 1125,
+    "B": 1608,
+    "C": 945
+   },
+   "seconds": {
+    "all": 1.02,
+    "A": 0.63,
+    "B": 0.46,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "sqlite-limit",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 4,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1953,
+    "A": 1588,
+    "B": 1568,
+    "C": 1771
+   },
+   "seconds": {
+    "all": 1.69,
+    "A": 0.86,
+    "B": 0.43,
+    "C": 0.85
+   }
+  },
+  {
+   "id": "sqlite-overflow",
+   "status": "partial",
+   "pages": 9,
+   "by": {
+    "A": 8,
+    "B": 6,
+    "C": 0
+   },
+   "shared": 5,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1878,
+    "A": 1551,
+    "B": 1552,
+    "C": 1889
+   },
+   "seconds": {
+    "all": 1.59,
+    "A": 0.83,
+    "B": 0.45,
+    "C": 7.93
+   }
+  },
+  {
+   "id": "wide-python",
+   "status": "partial",
+   "pages": 12,
+   "by": {
+    "A": 4,
+    "B": 8,
+    "C": 0
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 5
+   },
+   "characters": {
+    "all": 2094,
+    "A": 1139,
+    "B": 1937,
+    "C": 2054
+   },
+   "seconds": {
+    "all": 1.85,
+    "A": 0.65,
+    "B": 0.44,
+    "C": 1.61
+   }
+  },
+  {
+   "id": "wide-postgres",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 6,
+    "A": 2,
+    "B": 4,
+    "C": 3
+   },
+   "characters": {
+    "all": 2098,
+    "A": 1750,
+    "B": 2086,
+    "C": 1855
+   },
+   "seconds": {
+    "all": 1.7,
+    "A": 0.99,
+    "B": 0.45,
+    "C": 0.64
+   }
+  },
+  {
+   "id": "wide-releases",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 3,
+    "A": 3,
+    "B": 2,
+    "C": 3
+   },
+   "characters": {
+    "all": 1514,
+    "A": 1163,
+    "B": 1769,
+    "C": 1832
+   },
+   "seconds": {
+    "all": 1.89,
+    "A": 0.93,
+    "B": 0.44,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "wide-go",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 6,
+    "A": 6,
+    "B": 4,
+    "C": 5
+   },
+   "characters": {
+    "all": 1824,
+    "A": 1545,
+    "B": 1931,
+    "C": 1763
+   },
+   "seconds": {
+    "all": 1.83,
+    "A": 0.87,
+    "B": 0.43,
+    "C": 0.64
+   }
+  },
+  {
+   "id": "n2",
+   "status": "partial",
+   "pages": 16,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 0
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1386,
+    "A": 1382,
+    "B": 1347,
+    "C": 1160
+   },
+   "seconds": {
+    "all": 0.89,
+    "A": 0.64,
+    "B": 0.43,
+    "C": 6.12
+   }
+  },
+  {
+   "id": "burj",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1220,
+    "A": 1618,
+    "B": 1480,
+    "C": 1000
+   },
+   "seconds": {
+    "all": 0.95,
+    "A": 0.7,
+    "B": 0.5,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "night-watch",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 2021,
+    "A": 1384,
+    "B": 1525,
+    "C": 1820
+   },
+   "seconds": {
+    "all": 1,
+    "A": 0.63,
+    "B": 0.42,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "pg-port",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1549,
+    "A": 1605,
+    "B": 1777,
+    "C": 1432
+   },
+   "seconds": {
+    "all": 1.13,
+    "A": 0.58,
+    "B": 0.4,
+    "C": 0.82
+   }
+  },
+  {
+   "id": "c14",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1133,
+    "A": 1418,
+    "B": 1788,
+    "C": 937
+   },
+   "seconds": {
+    "all": 1.26,
+    "A": 0.75,
+    "B": 0.42,
+    "C": 0.42
+   }
+  },
+  {
+   "id": "http-429",
+   "status": "partial",
+   "pages": 16,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 0
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1761,
+    "A": 1572,
+    "B": 1658,
+    "C": 1638
+   },
+   "seconds": {
+    "all": 0.96,
+    "A": 0.58,
+    "B": 0.43,
+    "C": 3.59
+   }
+  },
+  {
+   "id": "uuid7",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1339,
+    "A": 1249,
+    "B": 1441,
+    "C": 1192
+   },
+   "seconds": {
+    "all": 1.04,
+    "A": 0.8,
+    "B": 0.42,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "go-timeout",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 4,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1976,
+    "A": 1501,
+    "B": 1366,
+    "C": 1560
+   },
+   "seconds": {
+    "all": 1.05,
+    "A": 0.71,
+    "B": 0.55,
+    "C": 0.61
+   }
+  },
+  {
+   "id": "git-soft",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1670,
+    "A": 1266,
+    "B": 1642,
+    "C": 1785
+   },
+   "seconds": {
+    "all": 1.32,
+    "A": 0.58,
+    "B": 0.43,
+    "C": 0.83
+   }
+  },
+  {
+   "id": "saturn",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1735,
+    "A": 1539,
+    "B": 1807,
+    "C": 1624
+   },
+   "seconds": {
+    "all": 0.99,
+    "A": 0.61,
+    "B": 0.43,
+    "C": 1.02
+   }
+  },
+  {
+   "id": "nobel-phys",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1563,
+    "A": 1379,
+    "B": 1729,
+    "C": 1272
+   },
+   "seconds": {
+    "all": 1.2,
+    "A": 0.64,
+    "B": 0.44,
+    "C": 0.71
+   }
+  },
+  {
+   "id": "nobel-lit",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 5,
+    "B": 6,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1769,
+    "A": 1444,
+    "B": 1292,
+    "C": 1809
+   },
+   "seconds": {
+    "all": 1.26,
+    "A": 0.57,
+    "B": 0.45,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "wc22",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 2043,
+    "A": 1842,
+    "B": 1690,
+    "C": 1809
+   },
+   "seconds": {
+    "all": 0.9,
+    "A": 0.63,
+    "B": 0.45,
+    "C": 0.64
+   }
+  },
+  {
+   "id": "japan-visa",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1494,
+    "A": 1887,
+    "B": 1998,
+    "C": 1461
+   },
+   "seconds": {
+    "all": 1.1,
+    "A": 0.56,
+    "B": 0.46,
+    "C": 0.64
+   }
+  },
+  {
+   "id": "banana",
+   "status": "succeeded",
+   "pages": 24,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1475,
+    "A": 1338,
+    "B": 1521,
+    "C": 1211
+   },
+   "seconds": {
+    "all": 1.12,
+    "A": 0.56,
+    "B": 0.44,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "chicken",
+   "status": "succeeded",
+   "pages": 13,
+   "by": {
+    "A": 4,
+    "B": 8,
+    "C": 3
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1868,
+    "A": 1898,
+    "B": 1765,
+    "C": 1441
+   },
+   "seconds": {
+    "all": 1.05,
+    "A": 0.57,
+    "B": 0.43,
+    "C": 0.93
+   }
+  },
+  {
+   "id": "k8s-grace",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1731,
+    "A": 1622,
+    "B": 1804,
+    "C": 1608
+   },
+   "seconds": {
+    "all": 1.06,
+    "A": 0.6,
+    "B": 0.43,
+    "C": 0.87
+   }
+  },
+  {
+   "id": "py-match",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1936,
+    "A": 1651,
+    "B": 1722,
+    "C": 1487
+   },
+   "seconds": {
+    "all": 1.11,
+    "A": 0.58,
+    "B": 0.41,
+    "C": 0.99
+   }
+  },
+  {
+   "id": "redis-evict",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 6,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1337,
+    "A": 1276,
+    "B": 1798,
+    "C": 1632
+   },
+   "seconds": {
+    "all": 1.08,
+    "A": 0.53,
+    "B": 0.41,
+    "C": 0.87
+   }
+  },
+  {
+   "id": "nginx-body",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1537,
+    "A": 1789,
+    "B": 1517,
+    "C": 1608
+   },
+   "seconds": {
+    "all": 1.2,
+    "A": 0.55,
+    "B": 0.46,
+    "C": 0.74
+   }
+  },
+  {
+   "id": "victoria",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1879,
+    "A": 1241,
+    "B": 1703,
+    "C": 1915
+   },
+   "seconds": {
+    "all": 0.95,
+    "A": 0.57,
+    "B": 0.43,
+    "C": 0.68
+   }
+  },
+  {
+   "id": "docker-net",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 6,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1525,
+    "A": 1623,
+    "B": 1591,
+    "C": 2110
+   },
+   "seconds": {
+    "all": 1.18,
+    "A": 0.7,
+    "B": 0.56,
+    "C": 0.91
+   }
+  },
+  {
+   "id": "laptop-plane",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1842,
+    "A": 1794,
+    "B": 1489,
+    "C": 2108
+   },
+   "seconds": {
+    "all": 2.21,
+    "A": 0.62,
+    "B": 0.57,
+    "C": 0.93
+   }
+  },
+  {
+   "id": "adult-sleep",
+   "status": "succeeded",
+   "pages": 9,
+   "by": {
+    "A": 2,
+    "B": 7,
+    "C": 2
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1735,
+    "A": 961,
+    "B": 1514,
+    "C": 820
+   },
+   "seconds": {
+    "all": 1.01,
+    "A": 0.56,
+    "B": 0.45,
+    "C": 1.35
+   }
+  },
+  {
+   "id": "zh-hlm",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 0
+   },
+   "characters": {
+    "all": 801,
+    "A": 1171,
+    "B": 1079,
+    "C": 672
+   },
+   "seconds": {
+    "all": 1,
+    "A": 0.67,
+    "B": 0.57,
+    "C": 0.46
+   }
+  },
+  {
+   "id": "zh-light",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1019,
+    "A": 1633,
+    "B": 1043,
+    "C": 797
+   },
+   "seconds": {
+    "all": 1.18,
+    "A": 0.66,
+    "B": 0.48,
+    "C": 0.41
+   }
+  },
+  {
+   "id": "zh-gb2760",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1253,
+    "A": 1328,
+    "B": 1021,
+    "C": 1085
+   },
+   "seconds": {
+    "all": 1.08,
+    "A": 0.74,
+    "B": 0.45,
+    "C": 0.67
+   }
+  },
+  {
+   "id": "zh-idx",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1130,
+    "A": 1214,
+    "B": 1116,
+    "C": 1059
+   },
+   "seconds": {
+    "all": 0.97,
+    "A": 0.64,
+    "B": 0.55,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "zh-innodb",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1118,
+    "A": 1664,
+    "B": 1157,
+    "C": 1341
+   },
+   "seconds": {
+    "all": 1.19,
+    "A": 0.59,
+    "B": 0.5,
+    "C": 0.69
+   }
+  },
+  {
+   "id": "zh-tax",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1015,
+    "A": 1217,
+    "B": 972,
+    "C": 748
+   },
+   "seconds": {
+    "all": 1.08,
+    "A": 0.61,
+    "B": 0.5,
+    "C": 0.55
+   }
+  },
+  {
+   "id": "zh-gugong",
+   "status": "succeeded",
+   "pages": 14,
+   "by": {
+    "A": 4,
+    "B": 7,
+    "C": 4
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 977,
+    "A": 1108,
+    "B": 1329,
+    "C": 941
+   },
+   "seconds": {
+    "all": 1.65,
+    "A": 0.58,
+    "B": 0.48,
+    "C": 0.43
+   }
+  },
+  {
+   "id": "zh-vue",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 6,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1112,
+    "A": 1325,
+    "B": 918,
+    "C": 987
+   },
+   "seconds": {
+    "all": 1.13,
+    "A": 0.66,
+    "B": 0.49,
+    "C": 0.87
+   }
+  },
+  {
+   "id": "zh-timewait",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1161,
+    "A": 1318,
+    "B": 1208,
+    "C": 982
+   },
+   "seconds": {
+    "all": 1.18,
+    "A": 0.69,
+    "B": 0.47,
+    "C": 0.82
+   }
+  },
+  {
+   "id": "zh-nobelchem",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 941,
+    "A": 1607,
+    "B": 899,
+    "C": 939
+   },
+   "seconds": {
+    "all": 1.22,
+    "A": 0.93,
+    "B": 0.83,
+    "C": 0.68
+   }
+  },
+  {
+   "id": "zh-wifi7",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 8,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1285,
+    "A": 1445,
+    "B": 1072,
+    "C": 1122
+   },
+   "seconds": {
+    "all": 1.7,
+    "A": 0.74,
+    "B": 0.53,
+    "C": 1.08
+   }
+  },
+  {
+   "id": "zh-egg",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 6,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 0,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1075,
+    "A": 1931,
+    "B": 1130,
+    "C": 921
+   },
+   "seconds": {
+    "all": 0.87,
+    "A": 0.57,
+    "B": 0.63,
+    "C": 0.52
+   }
+  },
+  {
+   "id": "redis-samples",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1801,
+    "A": 1369,
+    "B": 1460,
+    "C": 1791
+   },
+   "seconds": {
+    "all": 1.09,
+    "A": 0.59,
+    "B": 0.45,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "early-hints",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1499,
+    "A": 1384,
+    "B": 1424,
+    "C": 1646
+   },
+   "seconds": {
+    "all": 0.96,
+    "A": 0.77,
+    "B": 0.43,
+    "C": 0.65
+   }
+  },
+  {
+   "id": "eiffel",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1922,
+    "A": 1151,
+    "B": 1751,
+    "C": 1888
+   },
+   "seconds": {
+    "all": 0.93,
+    "A": 0.62,
+    "B": 0.44,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "element-74",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1773,
+    "A": 1376,
+    "B": 1769,
+    "C": 1617
+   },
+   "seconds": {
+    "all": 0.9,
+    "A": 0.53,
+    "B": 0.41,
+    "C": 0.6
+   }
+  },
+  {
+   "id": "sqs",
+   "status": "succeeded",
+   "pages": 8,
+   "by": {
+    "A": 2,
+    "B": 5,
+    "C": 4
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 0
+   },
+   "characters": {
+    "all": 1356,
+    "A": 843,
+    "B": 1257,
+    "C": 1472
+   },
+   "seconds": {
+    "all": 0.99,
+    "A": 0.52,
+    "B": 0.41,
+    "C": 0.61
+   }
+  },
+  {
+   "id": "margarita",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 7,
+    "B": 5,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1766,
+    "A": 1500,
+    "B": 1792,
+    "C": 1595
+   },
+   "seconds": {
+    "all": 0.92,
+    "A": 0.55,
+    "B": 0.41,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "dns-length",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1618,
+    "A": 1398,
+    "B": 1545,
+    "C": 1689
+   },
+   "seconds": {
+    "all": 1.02,
+    "A": 0.55,
+    "B": 0.41,
+    "C": 0.6
+   }
+  },
+  {
+   "id": "zh-marquez",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 5
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1002,
+    "A": 1597,
+    "B": 968,
+    "C": 805
+   },
+   "seconds": {
+    "all": 1.06,
+    "A": 0.61,
+    "B": 0.44,
+    "C": 0.42
+   }
+  },
+  {
+   "id": "zh-keepalive",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1336,
+    "A": 1392,
+    "B": 1046,
+    "C": 1429
+   },
+   "seconds": {
+    "all": 1.24,
+    "A": 0.62,
+    "B": 0.44,
+    "C": 0.89
+   }
+  },
+  {
+   "id": "zh-railway",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1113,
+    "A": 1281,
+    "B": 670,
+    "C": 626
+   },
+   "seconds": {
+    "all": 1.05,
+    "A": 0.59,
+    "B": 0.64,
+    "C": 0.4
+   }
+  },
+  {
+   "id": "many-ports",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 6,
+    "A": 6,
+    "B": 5,
+    "C": 4
+   },
+   "characters": {
+    "all": 1888,
+    "A": 1665,
+    "B": 1803,
+    "C": 1793
+   },
+   "seconds": {
+    "all": 2.04,
+    "A": 0.74,
+    "B": 0.68,
+    "C": 0.66
+   }
+  },
+  {
+   "id": "many-rfcs",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 3,
+    "A": 6,
+    "B": 2,
+    "C": 3
+   },
+   "characters": {
+    "all": 2071,
+    "A": 1184,
+    "B": 1822,
+    "C": 2223
+   },
+   "seconds": {
+    "all": 1.92,
+    "A": 0.84,
+    "B": 0.56,
+    "C": 0.82
+   }
+  },
+  {
+   "id": "many-languages",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 4,
+    "A": 4,
+    "B": 5,
+    "C": 6
+   },
+   "characters": {
+    "all": 1697,
+    "A": 1171,
+    "B": 1706,
+    "C": 1729
+   },
+   "seconds": {
+    "all": 1.14,
+    "A": 0.76,
+    "B": 0.54,
+    "C": 0.82
+   }
+  },
+  {
+   "id": "many-peaks",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 5
+   },
+   "characters": {
+    "all": 1975,
+    "A": 1542,
+    "B": 2294,
+    "C": 1751
+   },
+   "seconds": {
+    "all": 1.05,
+    "A": 0.68,
+    "B": 0.44,
+    "C": 0.61
+   }
+  },
+  {
+   "id": "many-nobel",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 4,
+    "B": 5,
+    "C": 5
+   },
+   "characters": {
+    "all": 1846,
+    "A": 1502,
+    "B": 1418,
+    "C": 1651
+   },
+   "seconds": {
+    "all": 1.24,
+    "A": 0.65,
+    "B": 0.42,
+    "C": 0.49
+   }
+  },
+  {
+   "id": "many-pgconf",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 3,
+    "B": 5,
+    "C": 4
+   },
+   "characters": {
+    "all": 2202,
+    "A": 1590,
+    "B": 2190,
+    "C": 1752
+   },
+   "seconds": {
+    "all": 1.56,
+    "A": 0.68,
+    "B": 0.55,
+    "C": 1.02
+   }
+  },
+  {
+   "id": "many-orbits",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 4,
+    "B": 4,
+    "C": 3
+   },
+   "characters": {
+    "all": 1650,
+    "A": 1403,
+    "B": 1753,
+    "C": 1757
+   },
+   "seconds": {
+    "all": 1.53,
+    "A": 0.72,
+    "B": 0.45,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "zh-many-novels",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 4
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 6,
+   "facts_shown": {
+    "all": 6,
+    "A": 6,
+    "B": 6,
+    "C": 3
+   },
+   "characters": {
+    "all": 961,
+    "A": 1023,
+    "B": 889,
+    "C": 691
+   },
+   "seconds": {
+    "all": 0.89,
+    "A": 0.69,
+    "B": 0.5,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "zh-many-countries",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 7,
+   "facts_shown": {
+    "all": 5,
+    "A": 2,
+    "B": 4,
+    "C": 7
+   },
+   "characters": {
+    "all": 1034,
+    "A": 1388,
+    "B": 1956,
+    "C": 905
+   },
+   "seconds": {
+    "all": 1.56,
+    "A": 0.7,
+    "B": 0.48,
+    "C": 0.56
+   }
+  },
+  {
+   "id": "worker-connections",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1453,
+    "A": 1388,
+    "B": 1562,
+    "C": 1578
+   },
+   "seconds": {
+    "all": 1.46,
+    "A": 0.62,
+    "B": 0.44,
+    "C": 0.92
+   }
+  },
+  {
+   "id": "status-451",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1557,
+    "A": 1246,
+    "B": 1285,
+    "C": 1756
+   },
+   "seconds": {
+    "all": 0.99,
+    "A": 0.74,
+    "B": 0.43,
+    "C": 0.7
+   }
+  },
+  {
+   "id": "challenger-deep",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 3,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1408,
+    "A": 1747,
+    "B": 1539,
+    "C": 1360
+   },
+   "seconds": {
+    "all": 1.19,
+    "A": 0.59,
+    "B": 0.42,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "beloved",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1382,
+    "A": 1245,
+    "B": 1535,
+    "C": 1470
+   },
+   "seconds": {
+    "all": 1.3,
+    "A": 0.58,
+    "B": 0.48,
+    "C": 0.6
+   }
+  },
+  {
+   "id": "ethanol",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 8,
+    "B": 5,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1423,
+    "A": 1286,
+    "B": 1422,
+    "C": 1360
+   },
+   "seconds": {
+    "all": 1.04,
+    "A": 0.66,
+    "B": 0.49,
+    "C": 0.61
+   }
+  },
+  {
+   "id": "buffer-pool",
+   "status": "succeeded",
+   "pages": 14,
+   "by": {
+    "A": 5,
+    "B": 5,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1741,
+    "A": 1729,
+    "B": 1824,
+    "C": 2038
+   },
+   "seconds": {
+    "all": 0.96,
+    "A": 0.52,
+    "B": 0.4,
+    "C": 0.84
+   }
+  },
+  {
+   "id": "dynamodb-item",
+   "status": "succeeded",
+   "pages": 10,
+   "by": {
+    "A": 2,
+    "B": 5,
+    "C": 5
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1575,
+    "A": 760,
+    "B": 1655,
+    "C": 1990
+   },
+   "seconds": {
+    "all": 1.01,
+    "A": 0.53,
+    "B": 0.41,
+    "C": 0.6
+   }
+  },
+  {
+   "id": "zh-yangtze",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1024,
+    "A": 1220,
+    "B": 926,
+    "C": 936
+   },
+   "seconds": {
+    "all": 0.83,
+    "A": 0.55,
+    "B": 0.41,
+    "C": 0.41
+   }
+  },
+  {
+   "id": "zh-reflog",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 6
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1347,
+    "A": 1185,
+    "B": 1983,
+    "C": 1588
+   },
+   "seconds": {
+    "all": 1.25,
+    "A": 0.92,
+    "B": 0.74,
+    "C": 0.9
+   }
+  },
+  {
+   "id": "zh-ordinary-world",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 5,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 953,
+    "A": 1190,
+    "B": 928,
+    "C": 828
+   },
+   "seconds": {
+    "all": 1.11,
+    "A": 0.65,
+    "B": 1,
+    "C": 0.61
+   }
+  },
+  {
+   "id": "many-tools",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 6,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 2,
+    "A": 3,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1951,
+    "A": 1355,
+    "B": 1891,
+    "C": 1780
+   },
+   "seconds": {
+    "all": 1.05,
+    "A": 0.56,
+    "B": 0.55,
+    "C": 0.84
+   }
+  },
+  {
+   "id": "many-deployment",
+   "status": "succeeded",
+   "pages": 18,
+   "by": {
+    "A": 4,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 4,
+   "facts_shown": {
+    "all": 3,
+    "A": 3,
+    "B": 3,
+    "C": 3
+   },
+   "characters": {
+    "all": 1991,
+    "A": 1770,
+    "B": 1884,
+    "C": 1942
+   },
+   "seconds": {
+    "all": 2.08,
+    "A": 0.55,
+    "B": 0.83,
+    "C": 0.75
+   }
+  },
+  {
+   "id": "many-architects",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 5
+   },
+   "characters": {
+    "all": 2017,
+    "A": 1685,
+    "B": 2050,
+    "C": 2080
+   },
+   "seconds": {
+    "all": 1.61,
+    "A": 0.54,
+    "B": 0.46,
+    "C": 0.73
+   }
+  },
+  {
+   "id": "many-kafka",
+   "status": "succeeded",
+   "pages": 17,
+   "by": {
+    "A": 5,
+    "B": 6,
+    "C": 6
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 4,
+    "C": 2
+   },
+   "characters": {
+    "all": 1948,
+    "A": 1722,
+    "B": 2025,
+    "C": 2053
+   },
+   "seconds": {
+    "all": 1.56,
+    "A": 0.58,
+    "B": 0.41,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "many-capitals",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 4
+   },
+   "characters": {
+    "all": 1588,
+    "A": 1822,
+    "B": 1988,
+    "C": 1031
+   },
+   "seconds": {
+    "all": 0.97,
+    "A": 0.52,
+    "B": 0.41,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "many-status",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 4
+   },
+   "characters": {
+    "all": 1798,
+    "A": 1587,
+    "B": 1899,
+    "C": 1857
+   },
+   "seconds": {
+    "all": 1.73,
+    "A": 0.61,
+    "B": 0.42,
+    "C": 0.69
+   }
+  },
+  {
+   "id": "many-worldcup",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 8,
+   "facts_shown": {
+    "all": 7,
+    "A": 8,
+    "B": 8,
+    "C": 3
+   },
+   "characters": {
+    "all": 1995,
+    "A": 1780,
+    "B": 1781,
+    "C": 1273
+   },
+   "seconds": {
+    "all": 1.07,
+    "A": 0.74,
+    "B": 0.39,
+    "C": 0.62
+   }
+  },
+  {
+   "id": "many-instruments",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 4,
+   "facts_shown": {
+    "all": 4,
+    "A": 4,
+    "B": 3,
+    "C": 2
+   },
+   "characters": {
+    "all": 1995,
+    "A": 1895,
+    "B": 1915,
+    "C": 1982
+   },
+   "seconds": {
+    "all": 1.63,
+    "A": 0.6,
+    "B": 0.42,
+    "C": 0.63
+   }
+  },
+  {
+   "id": "zh-many-heritage",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 4,
+   "facts_shown": {
+    "all": 4,
+    "A": 4,
+    "B": 4,
+    "C": 3
+   },
+   "characters": {
+    "all": 1013,
+    "A": 1111,
+    "B": 1050,
+    "C": 753
+   },
+   "seconds": {
+    "all": 1.15,
+    "A": 0.76,
+    "B": 0.96,
+    "C": 0.46
+   }
+  },
+  {
+   "id": "zh-many-mysql",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 5,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 2,
+    "A": 3,
+    "B": 3,
+    "C": 3
+   },
+   "characters": {
+    "all": 2118,
+    "A": 1716,
+    "B": 2064,
+    "C": 1794
+   },
+   "seconds": {
+    "all": 2.25,
+    "A": 1.07,
+    "B": 0.43,
+    "C": 0.64
+   }
+  },
+  {
+   "id": "pg-deadlock",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1727,
+    "A": 1420,
+    "B": 1137,
+    "C": 1598
+   },
+   "seconds": {
+    "all": 2.56,
+    "A": 0.61,
+    "B": 0.42,
+    "C": 0.67
+   }
+  },
+  {
+   "id": "rfc-uuid7",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1680,
+    "A": 1421,
+    "B": 1227,
+    "C": 1486
+   },
+   "seconds": {
+    "all": 0.97,
+    "A": 0.79,
+    "B": 0.41,
+    "C": 0.68
+   }
+  },
+  {
+   "id": "lake-baikal",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1417,
+    "A": 1542,
+    "B": 1801,
+    "C": 1303
+   },
+   "seconds": {
+    "all": 1.03,
+    "A": 1.2,
+    "B": 0.41,
+    "C": 0.65
+   }
+  },
+  {
+   "id": "tin-drum",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1701,
+    "A": 1501,
+    "B": 1492,
+    "C": 1753
+   },
+   "seconds": {
+    "all": 0.98,
+    "A": 0.58,
+    "B": 0.53,
+    "C": 0.71
+   }
+  },
+  {
+   "id": "gallium",
+   "status": "succeeded",
+   "pages": 20,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1267,
+    "A": 1200,
+    "B": 1322,
+    "C": 1107
+   },
+   "seconds": {
+    "all": 1.15,
+    "A": 0.63,
+    "B": 0.52,
+    "C": 0.75
+   }
+  },
+  {
+   "id": "nginx-body",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 4,
+   "failed": [],
+   "facts": 1,
+   "facts_shown": {
+    "all": 1,
+    "A": 1,
+    "B": 1,
+    "C": 1
+   },
+   "characters": {
+    "all": 1751,
+    "A": 1397,
+    "B": 1394,
+    "C": 1727
+   },
+   "seconds": {
+    "all": 1.58,
+    "A": 0.65,
+    "B": 0.53,
+    "C": 0.75
+   }
+  },
+  {
+   "id": "s3-part",
+   "status": "succeeded",
+   "pages": 14,
+   "by": {
+    "A": 4,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1823,
+    "A": 1662,
+    "B": 1874,
+    "C": 1980
+   },
+   "seconds": {
+    "all": 1.19,
+    "A": 0.58,
+    "B": 0.51,
+    "C": 1
+   }
+  },
+  {
+   "id": "zh-daxing",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 3,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1441,
+    "A": 1350,
+    "B": 1081,
+    "C": 916
+   },
+   "seconds": {
+    "all": 1.03,
+    "A": 0.6,
+    "B": 0.55,
+    "C": 0.51
+   }
+  },
+  {
+   "id": "zh-curl-retry",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 7,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 1,
+    "A": 0,
+    "B": 2,
+    "C": 1
+   },
+   "characters": {
+    "all": 1509,
+    "A": 1346,
+    "B": 1826,
+    "C": 1669
+   },
+   "seconds": {
+    "all": 1.03,
+    "A": 0.59,
+    "B": 0.54,
+    "C": 0.72
+   }
+  },
+  {
+   "id": "zh-liu-cixin",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 2,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 2,
+    "C": 2
+   },
+   "characters": {
+    "all": 1192,
+    "A": 1190,
+    "B": 884,
+    "C": 994
+   },
+   "seconds": {
+    "all": 0.96,
+    "A": 0.6,
+    "B": 0.54,
+    "C": 0.55
+   }
+  },
+  {
+   "id": "many-editors",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 4,
+    "A": 5,
+    "B": 5,
+    "C": 3
+   },
+   "characters": {
+    "all": 1818,
+    "A": 1603,
+    "B": 1765,
+    "C": 1753
+   },
+   "seconds": {
+    "all": 1.82,
+    "A": 0.57,
+    "B": 0.55,
+    "C": 0.72
+   }
+  },
+  {
+   "id": "many-redis",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 4,
+   "facts_shown": {
+    "all": 4,
+    "A": 4,
+    "B": 3,
+    "C": 2
+   },
+   "characters": {
+    "all": 1806,
+    "A": 1461,
+    "B": 1676,
+    "C": 1849
+   },
+   "seconds": {
+    "all": 2.21,
+    "A": 0.85,
+    "B": 0.56,
+    "C": 0.73
+   }
+  },
+  {
+   "id": "many-painters",
+   "status": "succeeded",
+   "pages": 23,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 1,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 4
+   },
+   "characters": {
+    "all": 1786,
+    "A": 1620,
+    "B": 1460,
+    "C": 1627
+   },
+   "seconds": {
+    "all": 0.74,
+    "A": 0.72,
+    "B": 0.53,
+    "C": 0.76
+   }
+  },
+  {
+   "id": "many-ports2",
+   "status": "succeeded",
+   "pages": 22,
+   "by": {
+    "A": 8,
+    "B": 8,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 2,
+    "C": 5
+   },
+   "characters": {
+    "all": 1682,
+    "A": 1732,
+    "B": 1759,
+    "C": 1575
+   },
+   "seconds": {
+    "all": 1.11,
+    "A": 0.59,
+    "B": 0.54,
+    "C": 1.26
+   }
+  },
+  {
+   "id": "many-currencies",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 8,
+    "B": 7,
+    "C": 8
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 4,
+    "C": 4
+   },
+   "characters": {
+    "all": 1376,
+    "A": 1418,
+    "B": 1743,
+    "C": 2002
+   },
+   "seconds": {
+    "all": 1.84,
+    "A": 2.04,
+    "B": 0.52,
+    "C": 0.7
+   }
+  },
+  {
+   "id": "many-rfcs2",
+   "status": "succeeded",
+   "pages": 12,
+   "by": {
+    "A": 4,
+    "B": 5,
+    "C": 3
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 2,
+    "A": 2,
+    "B": 4,
+    "C": 2
+   },
+   "characters": {
+    "all": 1731,
+    "A": 1295,
+    "B": 1873,
+    "C": 1741
+   },
+   "seconds": {
+    "all": 1.91,
+    "A": 0.89,
+    "B": 0.53,
+    "C": 1.47
+   }
+  },
+  {
+   "id": "many-euro",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 4
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 4,
+   "facts_shown": {
+    "all": 4,
+    "A": 4,
+    "B": 4,
+    "C": 4
+   },
+   "characters": {
+    "all": 2015,
+    "A": 1525,
+    "B": 2011,
+    "C": 2029
+   },
+   "seconds": {
+    "all": 1.99,
+    "A": 0.8,
+    "B": 0.54,
+    "C": 0.96
+   }
+  },
+  {
+   "id": "many-elements",
+   "status": "succeeded",
+   "pages": 19,
+   "by": {
+    "A": 8,
+    "B": 7,
+    "C": 6
+   },
+   "shared": 2,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 5,
+    "A": 5,
+    "B": 5,
+    "C": 3
+   },
+   "characters": {
+    "all": 1992,
+    "A": 1885,
+    "B": 1907,
+    "C": 1493
+   },
+   "seconds": {
+    "all": 1.11,
+    "A": 0.61,
+    "B": 0.52,
+    "C": 0.71
+   }
+  },
+  {
+   "id": "zh-many-dynasty",
+   "status": "succeeded",
+   "pages": 16,
+   "by": {
+    "A": 7,
+    "B": 7,
+    "C": 2
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 4,
+    "A": 5,
+    "B": 3,
+    "C": 2
+   },
+   "characters": {
+    "all": 1135,
+    "A": 1018,
+    "B": 1252,
+    "C": 913
+   },
+   "seconds": {
+    "all": 1.19,
+    "A": 0.67,
+    "B": 0.61,
+    "C": 0.6
+   }
+  },
+  {
+   "id": "zh-many-kafka",
+   "status": "succeeded",
+   "pages": 21,
+   "by": {
+    "A": 6,
+    "B": 8,
+    "C": 7
+   },
+   "shared": 0,
+   "failed": [],
+   "facts": 5,
+   "facts_shown": {
+    "all": 4,
+    "A": 3,
+    "B": 4,
+    "C": 4
+   },
+   "characters": {
+    "all": 1597,
+    "A": 1628,
+    "B": 1551,
+    "C": 1594
+   },
+   "seconds": {
+    "all": 2.19,
+    "A": 0.8,
+    "B": 0.56,
+    "C": 0.93
+   }
+  }
+ ]
+}

@@ -78,7 +78,7 @@ func TestTextShowsWhatWentWrong(t *testing.T) {
 	if out != "Yes [S2].\n\n[S2] Used https://example.org/2\n" {
 		t.Fatalf("%q", out)
 	}
-	if free := cost(core.Usage{EstimatedMicros: 1}); free != "$0.00" {
+	if free := spent(core.Result{Usage: core.Usage{EstimatedMicros: 1}}); free != "$0.00" {
 		t.Fatal(free)
 	}
 	for _, want := range []string{"Not covered: no date found", "exa read failed: upstream_timeout", "partial · about $0.02, up to $0.01 more"} {
@@ -120,5 +120,23 @@ func TestAnswerNamesTheServicesItSearched(t *testing.T) {
 	result.Queries[0].Providers = []string{"exa"}
 	if got := searchedWith(result); got != "" {
 		t.Error("one service is not worth a line: " + got)
+	}
+}
+
+func TestChineseTextAndAddressesStayShort(t *testing.T) {
+	if got := fit(strings.Repeat("京", 50), 500); got != 250 {
+		t.Fatal(got)
+	}
+	if got := fit("plain text", 500); got != 500 {
+		t.Fatal(got)
+	}
+	for in, want := range map[string]string{
+		"https://zh.wikipedia.org/wiki/%E4%BA%AC%E6%B2%AA?a=%20b": "https://zh.wikipedia.org/wiki/京沪?a=%20b",
+		"https://example.org/%E2%80%AE%2F%FF":                     "https://example.org/%E2%80%AE%2F%FF", // no direction marks, no broken text
+		"https://example.org/%E3%80%80":                           "https://example.org/%E3%80%80",
+	} {
+		if got := readableURL(in); got != want {
+			t.Fatalf("%s: %s", in, got)
+		}
 	}
 }

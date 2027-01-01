@@ -97,3 +97,9 @@ func TestSkillPrintsItself(t *testing.T) {
 		t.Fatalf("%d %.80s", code, out)
 	}
 }
+
+func TestSkillMore(t *testing.T) {
+	if code, out, _ := invoke(t, "skill", "more"); code != 0 || out != string(skills.More) || !strings.Contains(string(skills.Soseek), "soseek skill more") {
+		t.Fatal(code, out)
+	}
+}

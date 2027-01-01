@@ -5,6 +5,10 @@ amounts separate. One USD is 1,000,000 micro-USD. Provider credits are a separat
 unit. `unsettled_attempts` means the final charge for those requests is unknown;
 an empty or zero reported amount is not proof that no charge occurred.
 
+The last line of a result says "about" when the amount comes from reported credits or
+tokens and the price in the settings. It says "at most" when a service reported neither a
+cost nor anything that has a price: the call then counts as the most it can cost.
+
 Server budgets depend on administrator-declared operation ceilings. Review them
 against the actual provider and proxy contract. They are not a replacement for
 the provider's billing records, and the server cannot account for unrelated

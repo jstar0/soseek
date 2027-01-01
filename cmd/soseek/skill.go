@@ -11,9 +11,10 @@ import (
 	"github.com/jstar0/soseek/skills"
 )
 
-const skillUsage = `Usage: soseek skill [install [--dir DIRECTORY]] [--json]
+const skillUsage = `Usage: soseek skill [more | install [--dir DIRECTORY]] [--json]
 
-Without install, prints the instructions that tell an agent how to use soseek.
+Alone, prints the instructions that tell an agent how to use soseek. more prints
+what they leave out: set-up, services and their options, long tasks, and costs.
 
 install saves them where Claude Code (~/.claude/skills) and Codex and other
 agents (~/.agents/skills) look for skills, for each of these that is used here.
@@ -41,6 +42,10 @@ func (a *app) skill(args []string) (int, error) {
 	}
 	if len(args) == 0 {
 		_, err := a.out.Write(skills.Soseek)
+		return 0, err
+	}
+	if len(args) == 1 && args[0] == "more" {
+		_, err := a.out.Write(skills.More)
 		return 0, err
 	}
 	if args[0] != "install" {

@@ -65,3 +65,32 @@ func TestDomainDiversityUsesPublicSuffixList(t *testing.T) {
 		t.Fatal("incorrect public suffix handling")
 	}
 }
+
+func TestTheQuestionDecidesBetweenLevelPages(t *testing.T) {
+	page := func(service, url, text string, rank int) core.Source {
+		return core.Source{URL: url, Title: text, Occurrences: []core.Occurrence{{Provider: service, Rank: rank}}}
+	}
+	found := []core.Source{
+		page("a", "https://a.example/", "Kubernetes tutorial for beginners", 1),
+		page("b", "https://b.example/", "Kubernetes 1.38 release date", 1),
+		page("a", "https://c.example/", "Kubernetes 1.38 release date, all versions", 2),
+		page("a", "https://d.example/", "Something else", 3), page("b", "https://d.example/", "Something else", 3),
+	}
+	order := func(in []core.Source, question string) string {
+		out := ""
+		for _, s := range Rank(question, in, 0, 0) {
+			out += s.URL[len("https://") : len("https://")+1]
+		}
+		return out
+	}
+	if got := order(found, "Kubernetes 1.38 release date"); got != "dbca" {
+		t.Fatal(got)
+	}
+	if got := order(found[:1], "Kubernetes 1.38 release date"); got != "a" {
+		t.Fatal(got)
+	}
+	// One service alone keeps its own order.
+	if got := order([]core.Source{found[0], found[2]}, "Kubernetes 1.38 release date"); got != "ac" {
+		t.Fatal(got)
+	}
+}

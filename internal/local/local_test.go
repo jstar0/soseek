@@ -260,3 +260,21 @@ func TestNewKeyBeatsAdminPageOverride(t *testing.T) {
 		t.Fatalf("the new key is ignored in favour of %q", got)
 	}
 }
+
+func TestOldPageLimitIsRaised(t *testing.T) {
+	s := service(t)
+	add(t, s, "exa", AddOptions{Key: "k"})
+	for stored, want := range map[int]int{60_000: 400_000, 90_000: 90_000} {
+		c, err := s.read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Limits.MaxChars = stored
+		if err = s.write(c); err != nil {
+			t.Fatal(err)
+		}
+		if c, err = s.load(); err != nil || c.Limits.MaxChars != want {
+			t.Errorf("stored %d: got %d, want %d (%v)", stored, c.Limits.MaxChars, want, err)
+		}
+	}
+}

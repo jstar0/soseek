@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -162,7 +163,7 @@ func (a *app) auth(ctx context.Context, args []string) (int, error) {
 		return 2, inputError("usage: soseek auth login --server URL [--token-file FILE | --token-stdin] [--connection environment|direct] | logout")
 	}
 	fs := a.flagset("auth " + args[0])
-	server := fs.String("server", "", "HTTPS cloud URL (HTTP allowed for loopback)")
+	server := fs.String("server", "", "HTTPS URL of the server (HTTP allowed for loopback)")
 	tokenFile := fs.String("token-file", "", "read access token from a private file")
 	stdin := fs.Bool("token-stdin", false, "read access token from stdin")
 	connection := fs.String("connection", "environment", "connection path: environment (proxy variables) or direct")
@@ -246,14 +247,16 @@ func (a *app) discovery(ctx context.Context, command string, args []string) (int
 		return 2, err
 	}
 	path := "/v1/" + command
+	service, operation := "", ""
 	if command == "doctor" {
 		path = "/v1/capabilities"
 	}
 	if command == "operations" {
 		if fs.NArg() != 1 {
-			return 2, inputError("usage: soseek operations PROVIDER --json")
+			return 2, inputError("usage: soseek operations PROVIDER[.OPERATION] [--json]")
 		}
-		path += "/" + url.PathEscape(fs.Arg(0))
+		service, operation, _ = strings.Cut(fs.Arg(0), ".")
+		path += "/" + url.PathEscape(service)
 	} else if fs.NArg() != 0 {
 		return 2, inputError("unexpected positional argument")
 	}
@@ -284,6 +287,31 @@ func (a *app) discovery(ctx context.Context, command string, args []string) (int
 	}
 	if _, isObject := out.(map[string]any); !isObject {
 		out = map[string]any{command: out}
+	}
+	if operation != "" {
+		view := out.(map[string]any)
+		list, _ := view["operations"].([]any)
+		list = slices.DeleteFunc(slices.Clone(list), func(item any) bool {
+			entry, _ := item.(map[string]any)
+			return entry["id"] != operation
+		})
+		if len(list) == 0 {
+			return 2, inputError(service + " has no operation " + operation + "; see soseek operations " + service)
+		}
+		view["operations"] = list
+	}
+	if !a.json && !*verbose {
+		switch command {
+		case "providers":
+			a.providersText(out)
+			return 0, nil
+		case "operations":
+			a.operationsText(service, out)
+			return 0, nil
+		case "usage":
+			a.usageText(out)
+			return 0, nil
+		}
 	}
 	return 0, a.emit(out)
 }
@@ -544,9 +572,9 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 		}
 		select {
 		case <-ctx.Done():
-			message := "local wait timed out; cloud run continues; resume with: soseek runs wait " + run.ID
+			message := "stopped waiting; the task goes on. To wait again: soseek runs wait " + run.ID
 			if errors.Is(ctx.Err(), context.Canceled) {
-				message = "local wait interrupted; cloud run was not cancelled; resume with: soseek runs wait " + run.ID
+				message = "stopped waiting; the task was not cancelled. To wait again: soseek runs wait " + run.ID
 			}
 			return 5, &commandError{code: 5, message: message, runID: run.ID}
 		case <-time.After(pause):
@@ -558,7 +586,7 @@ func (a *app) wait(ctx context.Context, c *client.Client, run core.Run, o *optio
 		next, err = c.WaitRun(ctx, id, 20*time.Second)
 		if err != nil {
 			if ctx.Err() != nil {
-				return 5, &commandError{code: 5, message: "local wait ended; cloud run was not cancelled", runID: id}
+				return 5, &commandError{code: 5, message: "stopped waiting; the task was not cancelled", runID: id}
 			}
 			return errorCode(err), &commandError{code: errorCode(err), message: err.Error() + "; resume with: soseek runs wait " + id, runID: id}
 		}
@@ -655,7 +683,7 @@ Start on this computer; no key is needed at first:
 
 Usage:
   soseek setup [--no-browser] [--no-keyless]              Get ready, and add keys in your browser
-  soseek skill [install [--dir DIRECTORY]]                Tell your agent how to use soseek
+  soseek skill [more | install [--dir DIRECTORY]]         Tell your agent how to use soseek
   soseek local add NAME [--key-file FILE | --key-stdin | --key-env NAME]
   soseek local add openai --model NAME [--base-url URL]   Research model
   soseek local [status] | remove NAME | limit USD | on | off | stop
@@ -668,7 +696,7 @@ Usage:
   soseek answer "QUERY" [--providers A,B | --providers all] [--json]
   soseek call PROVIDER.OPERATION --input FILE [--json]
   soseek capabilities|providers|profiles|usage|doctor [--json]
-  soseek operations PROVIDER [--json]
+  soseek operations PROVIDER[.OPERATION] [--json]
   soseek runs get|wait|cancel RUN_ID [--json]
   soseek runs source RUN_ID SOURCE_ID [--offset N] [--max-chars 4000] [--json]
   soseek pending list [--json]
@@ -677,9 +705,9 @@ Usage:
 Execution options:
   --plan                 Validate and show a plan; no upstream calls
   --budget-usd AMOUNT     Per-run upper budget in USD
-  --deadline 180s         Cloud execution deadline (seconds or Go duration)
-  --wait-timeout 5m       Local wait only; does not cancel the cloud run
-  --detach               Return the run ID after cloud acceptance
+  --deadline 180s         Time limit for the task (seconds or Go duration)
+  --wait-timeout 5m       Stop waiting after this time; the task goes on
+  --detach               Return the run ID at once and do not wait
   --opt provider.key=VAL  Provider option; VAL may be JSON or a plain string
   --fresh                Bypass cached upstream results
   --json                 Exactly one final JSON object on stdout
@@ -691,9 +719,10 @@ Execution options:
   --max-chars N          Further clip text; use --full to remove compact defaults
   --require-all          Exit 4 for partial results
 
-Ctrl-C stops local waiting. Use runs cancel to stop the cloud task explicitly.
-doctor is concise; --verbose includes capabilities. providers lists operations;
-operations PROVIDER returns their schemas. capabilities retains the full contract.
+Ctrl-C stops waiting, not the task. Use runs cancel to stop the task.
+doctor is concise; --verbose includes capabilities. providers lists services and
+their operations; operations PROVIDER lists the options of each one. With --json
+it returns their schemas. capabilities retains the full contract.
 Compact search snippets use at most 500 Unicode characters per source; research
 evidence uses 1200 and read uses 12000. A finished answer lists the sources it
 cites without their text. Answers and source IDs remain intact.

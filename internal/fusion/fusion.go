@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/jstar0/soseek/internal/core"
+	"github.com/jstar0/soseek/internal/passage"
 	"golang.org/x/net/publicsuffix"
 )
 
@@ -41,7 +42,7 @@ func CanonicalURL(raw string) string {
 }
 
 // Key identifies a page across services. They return one page with and without
-// www, a final slash, https, or the marker of a highlighted passage. CanonicalURL
+// www, a final slash, .html, https, or the marker of a highlighted passage. CanonicalURL
 // keeps those differences, so that a result still shows the address it came with.
 func Key(raw string) string {
 	u, err := url.Parse(CanonicalURL(raw))
@@ -50,10 +51,15 @@ func Key(raw string) string {
 	}
 	u.Scheme = "https"
 	u.Host = strings.TrimPrefix(u.Host, "www.")
-	u.Path, u.RawPath = strings.TrimRight(u.Path, "/"), strings.TrimRight(u.RawPath, "/")
+	u.Path, u.RawPath = pagePath(u.Path), pagePath(u.RawPath)
 	u.Fragment, _, _ = strings.Cut(u.Fragment, ":~:")
 	u.RawFragment = ""
 	return u.String()
+}
+
+func pagePath(path string) string {
+	path = strings.TrimRight(path, "/")
+	return strings.TrimSuffix(strings.TrimSuffix(path, ".html"), ".htm")
 }
 
 func Domain(raw string) string {
@@ -72,6 +78,14 @@ func Domain(raw string) string {
 // Merge assigns no invented rank. Sources with no provider-supplied rank follow
 // ranked evidence as supplements. Existing source IDs survive later merges.
 func Merge(input []core.Source, limit, perDomain int) []core.Source {
+	return Rank("", input, limit, perDomain)
+}
+
+// Rank merges like Merge. When several services found the sources, it also looks
+// at the question: most pages are found by one service only, so the services'
+// own ranks leave many pages level. What a page says about the question decides
+// between those and moves others by a few places at most.
+func Rank(question string, input []core.Source, limit, perDomain int) []core.Source {
 	byURL := map[string]*core.Source{}
 	order := []string{}
 	for _, in := range input {
@@ -140,6 +154,21 @@ func Merge(input []core.Source, limit, perDomain int) []core.Source {
 		}
 		sort.Strings(s.FoundBy)
 		out = append(out, *s)
+	}
+	services := map[string]bool{}
+	for _, s := range out {
+		for _, name := range s.FoundBy {
+			services[name] = true
+		}
+	}
+	if question != "" && len(services) > 1 {
+		texts := make([]string, len(out))
+		for i, s := range out {
+			texts[i] = s.Title + "\n" + s.Snippet + "\n" + s.Content
+		}
+		for i, relevance := range passage.Relevance(texts, question) {
+			out[i].Score *= 1 + relevance/10
+		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]

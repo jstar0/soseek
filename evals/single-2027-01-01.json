@@ -1,0 +1,1809 @@
+{
+ "date": "2027-01-01",
+ "model": "sonnet",
+ "questions": "final-questions.json",
+ "questions_per_session": 1,
+ "summary": {
+  "builtin": {
+   "sessions": 40,
+   "questions": 40,
+   "correct": 40,
+   "median_context": 1555,
+   "largest_context": 8229,
+   "median_skill": 0,
+   "median_seconds": 12.5,
+   "calls": 73,
+   "agent_model_cost_usd": 1.424
+  },
+  "soseek": {
+   "sessions": 40,
+   "questions": 40,
+   "correct": 40,
+   "median_context": 1723.5,
+   "largest_context": 3990,
+   "median_skill": 641.5,
+   "median_seconds": 10.5,
+   "calls": 104,
+   "agent_model_cost_usd": 1.294
+  }
+ },
+ "sessions": [
+  {
+   "arm": "builtin",
+   "group": 0,
+   "pass": 0,
+   "context": 1839,
+   "skill": 0,
+   "cost_usd": 0.037395,
+   "steps": [
+    {
+     "id": "pg-deadlock",
+     "facts": 1,
+     "right": 1,
+     "context": 1839,
+     "seconds": 11,
+     "calls": [
+      "WebSearch PostgreSQL deadlock_timeout default value documentation"
+     ],
+     "answer": "PostgreSQL's `deadlock_timeout` defaults to **1 second** (`1s`, or 1000 ms). It is how long a session waits on a lock before checking for a deadlock.\n\nSource: [PostgreSQL lock management docs (9.0)](https://www.postgresql.org/docs/9.0/runtime-config-locks.html); [postgresqlco.nf](https://postgresqlco.nf/doc/en/param/deadlock_timeout/) also lists 1s."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 1,
+   "pass": 0,
+   "context": 1352,
+   "skill": 0,
+   "cost_usd": 0.024492600000000003,
+   "steps": [
+    {
+     "id": "rfc-uuid7",
+     "facts": 2,
+     "right": 2,
+     "context": 1352,
+     "seconds": 10,
+     "calls": [
+      "WebSearch RFC UUID version 7 definition publication year"
+     ],
+     "answer": "UUID version 7 is defined in **RFC 9562**, \"Universally Unique IDentifiers (UUIDs)\" (Section 5.7), which was published in **2024** (May) and obsoletes RFC 4122.\n\nSource: [https://www.rfc-editor.org/rfc/rfc9562](https://www.rfc-editor.org/rfc/rfc9562)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 2,
+   "pass": 0,
+   "context": 1244,
+   "skill": 0,
+   "cost_usd": 0.023354700000000003,
+   "steps": [
+    {
+     "id": "lake-baikal",
+     "facts": 2,
+     "right": 2,
+     "context": 1244,
+     "seconds": 10,
+     "calls": [
+      "WebSearch Lake Baikal maximum depth metres country"
+     ],
+     "answer": "Lake Baikal, the world's deepest lake, has a maximum depth of 1,642 metres. It is in Russia (southern Siberia), although its drainage basin extends into Mongolia.\n\nSource: [Limnological Institute of the Russian Academy of Sciences](https://lin.irk.ru/en/news/2289-more-on-the-maximum-depth-of-lake-baikal)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 3,
+   "pass": 0,
+   "context": 1328,
+   "skill": 0,
+   "cost_usd": 0.023571,
+   "steps": [
+    {
+     "id": "tin-drum",
+     "facts": 2,
+     "right": 2,
+     "context": 1328,
+     "seconds": 9,
+     "calls": [
+      "WebSearch The Tin Drum novel author first published year"
+     ],
+     "answer": "Günter Grass wrote *The Tin Drum* (*Die Blechtrommel*), which was first published in German in 1959; Ralph Manheim's English translation followed in 1961.\n\nSource: [Wikipedia, \"The Tin Drum\"](https://wikipedia.com/wiki/The_Tin_Drum)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 4,
+   "pass": 0,
+   "context": 811,
+   "skill": 0,
+   "cost_usd": 0.0210034,
+   "steps": [
+    {
+     "id": "gallium",
+     "facts": 1,
+     "right": 1,
+     "context": 811,
+     "seconds": 10,
+     "calls": [
+      "WebSearch gallium melting point degrees Celsius"
+     ],
+     "answer": "Gallium melts at about **29.76 °C** (302.91 K), low enough that it will melt in your hand.\n\nSource: [Wikipedia, Gallium](https://en.wikipedia.org/wiki/Gallium)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 5,
+   "pass": 0,
+   "context": 2102,
+   "skill": 0,
+   "cost_usd": 0.0323492,
+   "steps": [
+    {
+     "id": "nginx-body",
+     "facts": 1,
+     "right": 1,
+     "context": 2102,
+     "seconds": 17,
+     "calls": [
+      "WebSearch nginx client_max_body_size default",
+      "WebFetch https://nginx.org/en/docs/http/ngx_http_core_module.html"
+     ],
+     "answer": "The default is `client_max_body_size 1m;` (1 MiB), and it can be set in the `http`, `server` or `location` context. A request body over the limit gets a 413 (Request Entity Too Large) error, and setting the value to `0` disables the check.\n\nSource: [nginx ngx_http_core_module documentation](https://nginx.org/en/docs/http/ngx_http_core_module.html)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 6,
+   "pass": 0,
+   "context": 1528,
+   "skill": 0,
+   "cost_usd": 0.0244091,
+   "steps": [
+    {
+     "id": "s3-part",
+     "facts": 2,
+     "right": 2,
+     "context": 1528,
+     "seconds": 10,
+     "calls": [
+      "WebSearch Amazon S3 multipart upload limits minimum part size maximum number of parts"
+     ],
+     "answer": "The minimum part size for an Amazon S3 multipart upload is 5 MiB (the last part can be smaller), and an upload can have at most 10,000 parts.\n\nSource: [Amazon S3 multipart upload limits](https://docs.aws.amazon.com/us_en/AmazonS3/latest/userguide/qfacts.html)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 7,
+   "pass": 0,
+   "context": 1251,
+   "skill": 0,
+   "cost_usd": 0.0242342,
+   "steps": [
+    {
+     "id": "zh-daxing",
+     "facts": 2,
+     "right": 2,
+     "context": 1251,
+     "seconds": 12,
+     "calls": [
+      "WebSearch 北京大兴国际机场 投入运营 年份 外国建筑师事务所 扎哈·哈迪德"
+     ],
+     "answer": "北京大兴国际机场于2019年9月25日正式投入运营。参与设计的外国建筑师事务所是英国的扎哈·哈迪德建筑事务所（Zaha Hadid Architects，创始人扎哈·哈迪德已于2016年去世），航站楼方案是与法国巴黎机场集团建筑设计公司（ADPI）联合设计的。\n\n来源：[中国日报中文网](https://cn.chinadaily.com.cn/a/201909/25/WS5d8afdc9a31099ab995e235b.html)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 8,
+   "pass": 0,
+   "context": 2697,
+   "skill": 0,
+   "cost_usd": 0.0432863,
+   "steps": [
+    {
+     "id": "zh-curl-retry",
+     "facts": 2,
+     "right": 2,
+     "context": 2697,
+     "seconds": 21,
+     "calls": [
+      "WebFetch https://curl.se/docs/manpage.html",
+      "WebSearch curl --connect-timeout default 300 seconds CURLOPT_CONNECTTIMEOUT",
+      "WebFetch https://curl.se/docs/manpage.html"
+     ],
+     "answer": "- `--max-time`（`-m`）限制**每个传输**的总耗时（秒），从连接到数据传完都算在内；`--connect-timeout` 只限制连接阶段（包括域名解析以及 TCP、TLS 或 QUIC 握手），连上之后不再起作用。\n- `--connect-timeout` 不设置（或 libcurl 中设为 0）时，默认是 **300 秒**。\n\n来源：[curl 手册](https://curl.se/docs/manpage.html)、[CURLOPT_CONNECTTIMEOUT](https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html)（默认值出自后者的搜索结果摘要）。"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 9,
+   "pass": 0,
+   "context": 1254,
+   "skill": 0,
+   "cost_usd": 0.0237874,
+   "steps": [
+    {
+     "id": "zh-liu-cixin",
+     "facts": 2,
+     "right": 2,
+     "context": 1254,
+     "seconds": 15,
+     "calls": [
+      "WebSearch 《三体》 刘慈欣 雨果奖最佳长篇小说奖 2015"
+     ],
+     "answer": "《三体》的作者是中国科幻作家刘慈欣。其英文版第一部（刘宇昆翻译）于**2015年**获得第73届雨果奖最佳长篇小说奖，这是亚洲作家首次获此奖项。\n\n来源：[澎湃新闻](https://www.thepaper.cn/newsDetail_forward_1367440)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 10,
+   "pass": 0,
+   "context": 2732,
+   "skill": 0,
+   "cost_usd": 0.044123499999999996,
+   "steps": [
+    {
+     "id": "many-editors",
+     "facts": 5,
+     "right": 5,
+     "context": 2732,
+     "seconds": 13,
+     "calls": [
+      "WebSearch Vim text editor initial release year 1991 GNU Emacs first release 1985",
+      "WebSearch Sublime Text initial release 2008, Visual Studio Code first released 2015, Notepad++ initial release 2003"
+     ],
+     "answer": "Vim was first publicly released in **1991** ([Wikipedia: Vim](https://en.wikipedia.org/wiki/Vim_(text_editor))) and GNU Emacs in **1985** ([Wikipedia: Emacs](https://en.wikipedia.com/wiki/EMACS)). Sublime Text dates to **2008** ([Wikipedia: Sublime Text](https://en.wikipedia.org/wiki/Sublime_Text)), while Visual Studio Code (**2015**, as a preview, with 1.0 following in 2016) and Notepad++ (**2003**) are listed in [Wikipedia's comparison of text editors](https://Www.Wikipedia.org/wiki/Comparison_of_text_editors)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 11,
+   "pass": 0,
+   "context": 805,
+   "skill": 0,
+   "cost_usd": 0.0189251,
+   "steps": [
+    {
+     "id": "many-redis",
+     "facts": 4,
+     "right": 4,
+     "context": 805,
+     "seconds": 18,
+     "calls": [
+      "WebFetch https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+      "WebFetch https://raw.githubusercontent.com/redis/redis/unstable/redis.conf"
+     ],
+     "answer": "Defaults are `maxclients` **10000**, `hz` **10**, `maxmemory-samples` **5**, `tcp-keepalive` **300** seconds, and `slowlog-log-slower-than` **10000** microseconds (10 ms). `maxclients` and `maxmemory-samples` appear commented out in the file, and these values come from the `unstable` branch, so an older release could differ.\n\nSource: https://raw.githubusercontent.com/redis/redis/unstable/redis.conf"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 12,
+   "pass": 0,
+   "context": 1418,
+   "skill": 0,
+   "cost_usd": 0.0250037,
+   "steps": [
+    {
+     "id": "many-painters",
+     "facts": 5,
+     "right": 5,
+     "context": 1418,
+     "seconds": 10,
+     "calls": [
+      "WebSearch painters of The Starry Night, The Night Watch, Guernica, Girl with a Pearl Earring, The Persistence of Memory"
+     ],
+     "answer": "Van Gogh painted *The Starry Night*, Rembrandt *The Night Watch*, Picasso *Guernica*, Vermeer *Girl with a Pearl Earring*, and Salvador Dalí *The Persistence of Memory*.\n\nSource: [WorldAtlas](https://worldatlas.com/articles/where-to-see-the-10-most-famous-painting-of-the-world.html), one of the results from my search (I relied on the search summary and didn't open the page)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 13,
+   "pass": 0,
+   "context": 7487,
+   "skill": 0,
+   "cost_usd": 0.10059389999999999,
+   "steps": [
+    {
+     "id": "many-ports2",
+     "facts": 5,
+     "right": 5,
+     "context": 7487,
+     "seconds": 14,
+     "calls": [
+      "WebSearch PostgreSQL default port 5432 documentation",
+      "WebSearch Apache Kafka default listener port 9092 documentation",
+      "WebSearch Cassandra native_transport_port default 9042 documentation",
+      "WebSearch etcd default client port 2379 documentation",
+      "WebSearch Prometheus default port 9090 documentation"
+     ],
+     "answer": "The defaults are **PostgreSQL 5432** ([postgresqlco.nf](https://postgresqlco.nf/doc/en/param/port), a third-party mirror of the docs), **Kafka 9092** for plaintext broker traffic ([sample `server.properties`](https://raw.githubusercontent.com/apache/kafka/trunk/config/server.properties)), and **Cassandra CQL 9042** ([Apache FAQ](https://cassandra.apache.org/doc/4.1/cassandra/faq/index.html)).\n\n**etcd clients use 2379** ([etcd docs](https://etcd.io/docs/v3.4/op-guide/configuration)), and **Prometheus uses 9090** ([Prometheus wiki](https://github.com/prometheus/prometheus/wiki/Default-port-allocations))."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 14,
+   "pass": 0,
+   "context": 1582,
+   "skill": 0,
+   "cost_usd": 0.0261938,
+   "steps": [
+    {
+     "id": "many-currencies",
+     "facts": 5,
+     "right": 5,
+     "context": 1582,
+     "seconds": 13,
+     "calls": [
+      "WebSearch official currencies of Switzerland, Poland, South Korea, Brazil, South Africa ISO 4217 list"
+     ],
+     "answer": "Switzerland uses the Swiss franc (CHF), Poland the złoty (PLN), South Korea the won (KRW), Brazil the real (BRL), and South Africa the rand (ZAR). My search results confirmed only the codes for South Korea and South Africa, so the other three come from my own knowledge.\n\nSources: [Wikipedia, ISO 4217](https://en.wikipedia.org/wiki/ISO_4217), [Thomson Reuters currency code list](https://www.thomsonreuters.com/en-us/help/legal-tracker/law-firm/international-currencies/list-of-currency-codes)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 15,
+   "pass": 0,
+   "context": 8152,
+   "skill": 0,
+   "cost_usd": 0.11362599999999999,
+   "steps": [
+    {
+     "id": "many-rfcs2",
+     "facts": 5,
+     "right": 5,
+     "context": 8152,
+     "seconds": 25,
+     "calls": [
+      "WebSearch current RFC Simple Mail Transfer Protocol SMTP obsoletes 5321 rfc5321bis published",
+      "WebSearch RFC 8484 DNS over HTTPS status obsoleted by",
+      "WebSearch RFC 9000 QUIC transport protocol status obsoleted by",
+      "WebSearch RFC 3986 URI generic syntax status obsoleted by updated by",
+      "WebSearch RFC 9110 HTTP Semantics status obsoleted by",
+      "WebFetch https://datatracker.ietf.org/doc/draft-ietf-emailcore-rfc5321bis/"
+     ],
+     "answer": "SMTP is still specified by RFC 5321, because its replacement (`draft-ietf-emailcore-rfc5321bis`) is approved but was still in the RFC Editor queue with no RFC number (https://datatracker.ietf.org/doc/draft-ietf-emailcore-rfc5321bis/). DNS over HTTPS is RFC 8484 (https://www.rfc-editor.org/rfc/rfc8484.html), QUIC transport is RFC 9000 (https://rfc-editor.org/info/rfc9000), and generic URI syntax is RFC 3986 (STD 66, with later updates; https://www.rfc-editor.org/info/rfc3986). HTTP semantics is RFC 9110 (STD 97; https://datatracker.ietf.org/doc/rfc9110/), and my searches found nothing that obsoletes any of these last four."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 16,
+   "pass": 0,
+   "context": 1808,
+   "skill": 0,
+   "cost_usd": 0.026222300000000004,
+   "steps": [
+    {
+     "id": "many-euro",
+     "facts": 4,
+     "right": 4,
+     "context": 1808,
+     "seconds": 13,
+     "calls": [
+      "WebSearch UEFA European Championship winners list 2008 2012 2016 2020 2024 host Germany"
+     ],
+     "answer": "Spain won in 2008, 2012 and 2024, Portugal won in 2016, and Italy won Euro 2020, which was played in 2021. Germany hosted Euro 2024; the search summary confirmed the winners but not the host, so that part comes from my own knowledge.\n\nSource: [Olympics.com Euro winners list](https://olympics.com/en/news/uefa-european-championships-euro-winners-list-champions)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 17,
+   "pass": 0,
+   "context": 1820,
+   "skill": 0,
+   "cost_usd": 0.0257617,
+   "steps": [
+    {
+     "id": "many-elements",
+     "facts": 5,
+     "right": 5,
+     "context": 1820,
+     "seconds": 9,
+     "calls": [
+      "WebSearch atomic numbers of gold, silver, iron, lead, uranium periodic table"
+     ],
+     "answer": "Gold is 79, silver 47, iron 26, lead 82, and uranium 92.\n\nSource: [OpenStax Astronomy 2e, Appendix K: The Chemical Elements](https://openstax.org/books/astronomy-2e/pages/k-the-chemical-elements)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 18,
+   "pass": 0,
+   "context": 2143,
+   "skill": 0,
+   "cost_usd": 0.0401455,
+   "steps": [
+    {
+     "id": "zh-many-dynasty",
+     "facts": 5,
+     "right": 5,
+     "context": 2143,
+     "seconds": 13,
+     "calls": [
+      "WebSearch 秦朝 唐朝 北宋 明朝 建立年份 公元前221年 618年 960年 1368年",
+      "WebSearch 1636年 皇太极改国号大清 清朝建立"
+     ],
+     "answer": "秦朝建于公元前221年，唐朝建于618年，北宋建于960年，明朝建于1368年，清朝以1636年皇太极改国号“大清”起算（前身“后金”建于1616年，1644年入关）。\n\n来源：https://www.toutiao.com/zixun/7531225806211909647 （秦、唐、宋、明年份所据搜索结果，属非权威平台）、https://www.thepaper.cn/newsDetail_forward_1390127 （清改国号）"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 19,
+   "pass": 0,
+   "context": 2398,
+   "skill": 0,
+   "cost_usd": 0.0368242,
+   "steps": [
+    {
+     "id": "zh-many-kafka",
+     "facts": 5,
+     "right": 5,
+     "context": 2398,
+     "seconds": 23,
+     "calls": [
+      "WebSearch Apache Kafka consumer configs default max.poll.records max.poll.interval.ms session.timeout.ms heartbeat.interval.ms auto.offset.reset",
+      "WebFetch https://kafka.apache.org/41/configuration/consumer-configs/"
+     ],
+     "answer": "| 配置 | 默认值 |\n|---|---|\n| `max.poll.records` | 500 |\n| `max.poll.interval.ms` | 300000（5 分钟） |\n| `session.timeout.ms` | 45000（45 秒；3.0 之前为 10000） |\n| `heartbeat.interval.ms` | 3000（3 秒） |\n| `auto.offset.reset` | `latest` |\n\n以上按 Kafka 4.1 官方文档核对（3.0 之前的旧默认值来自我已有的知识）；若设置 `group.protocol=consumer`（默认是 `classic`），客户端的 `session.timeout.ms` 和 `heartbeat.interval.ms` 不再适用，改由 broker 端控制。\n\n来源：[Apache Kafka 4.1 Consumer Configs](https://kafka.apache.org/41/configuration/consumer-configs/)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 0,
+   "pass": 1,
+   "context": 2113,
+   "skill": 0,
+   "cost_usd": 0.026944,
+   "steps": [
+    {
+     "id": "pg-deadlock",
+     "facts": 1,
+     "right": 1,
+     "context": 2113,
+     "seconds": 12,
+     "calls": [
+      "WebSearch PostgreSQL deadlock_timeout default value documentation"
+     ],
+     "answer": "The default `deadlock_timeout` in PostgreSQL is **1 second** (`1s`, or 1000 ms). The search results didn't show the default line from the current official manual, so this rests on the [PostgreSQL 9.0 docs](https://www.postgresql.org/docs/9.0/runtime-config-locks.html) and the third-party reference [postgresqlco.nf](https://postgresqlco.nf/doc/en/param/deadlock_timeout/)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 1,
+   "pass": 1,
+   "context": 830,
+   "skill": 0,
+   "cost_usd": 0.020910699999999997,
+   "steps": [
+    {
+     "id": "rfc-uuid7",
+     "facts": 2,
+     "right": 2,
+     "context": 830,
+     "seconds": 8,
+     "calls": [
+      "WebSearch RFC UUID version 7 publication year"
+     ],
+     "answer": "UUID version 7 is defined in **RFC 9562**, \"Universally Unique IDentifiers (UUIDs),\" published in **May 2024**; it obsoletes RFC 4122. Source: [RFC 9562 at rfc-editor.org](https://www.rfc-editor.org/rfc/rfc9562)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 2,
+   "pass": 1,
+   "context": 1316,
+   "skill": 0,
+   "cost_usd": 0.022966399999999998,
+   "steps": [
+    {
+     "id": "lake-baikal",
+     "facts": 2,
+     "right": 2,
+     "context": 1316,
+     "seconds": 10,
+     "calls": [
+      "WebSearch Lake Baikal maximum depth in metres, country"
+     ],
+     "answer": "Lake Baikal reaches a maximum depth of about 1,642 metres (5,387 feet), making it the world's deepest lake, although some older sources give slightly lower figures. It is in southern Siberia, Russia, between Irkutsk Oblast and the Buryat Republic.\n\nSource: [Limnological Institute of the Russian Academy of Sciences](https://lin.irk.ru/en/news/2289-more-on-the-maximum-depth-of-lake-baikal)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 3,
+   "pass": 1,
+   "context": 1272,
+   "skill": 0,
+   "cost_usd": 0.0221678,
+   "steps": [
+    {
+     "id": "tin-drum",
+     "facts": 2,
+     "right": 2,
+     "context": 1272,
+     "seconds": 8,
+     "calls": [
+      "WebSearch The Tin Drum novel author first published year"
+     ],
+     "answer": "Günter Grass wrote *The Tin Drum* (*Die Blechtrommel*), which was first published in German in 1959, with the English translation following in 1961. Source: [Wikipedia, \"The Tin Drum\"](https://wikipedia.com/wiki/The_Tin_Drum)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 4,
+   "pass": 1,
+   "context": 855,
+   "skill": 0,
+   "cost_usd": 0.020128,
+   "steps": [
+    {
+     "id": "gallium",
+     "facts": 1,
+     "right": 1,
+     "context": 855,
+     "seconds": 9,
+     "calls": [
+      "WebSearch gallium melting point degrees Celsius"
+     ],
+     "answer": "Gallium melts at about 29.76 °C (302.91 K), low enough to melt in your hand.\n\nSource: [Los Alamos National Laboratory](https://periodic.lanl.gov/31.shtml)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 5,
+   "pass": 1,
+   "context": 2168,
+   "skill": 0,
+   "cost_usd": 0.031571699999999994,
+   "steps": [
+    {
+     "id": "nginx-body",
+     "facts": 1,
+     "right": 1,
+     "context": 2168,
+     "seconds": 19,
+     "calls": [
+      "WebSearch nginx client_max_body_size default",
+      "WebFetch https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size"
+     ],
+     "answer": "The default is `client_max_body_size 1m;` (1 MB), and it can be set in the `http`, `server` or `location` context. Requests with a larger body get a 413 (Request Entity Too Large) error, and setting the value to `0` disables the check.\n\nSource: [nginx `ngx_http_core_module` documentation](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 6,
+   "pass": 1,
+   "context": 1657,
+   "skill": 0,
+   "cost_usd": 0.023912000000000003,
+   "steps": [
+    {
+     "id": "s3-part",
+     "facts": 2,
+     "right": 2,
+     "context": 1657,
+     "seconds": 11,
+     "calls": [
+      "WebSearch Amazon S3 multipart upload limits minimum part size maximum number of parts"
+     ],
+     "answer": "An Amazon S3 multipart upload has a minimum part size of 5 MiB (the last part has no minimum) and a maximum of 10,000 parts per upload.\n\nSource: [Amazon S3 multipart upload limits](https://docs.aws.amazon.com/us_en/AmazonS3/latest/userguide/qfacts.html)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 7,
+   "pass": 1,
+   "context": 1196,
+   "skill": 0,
+   "cost_usd": 0.0232142,
+   "steps": [
+    {
+     "id": "zh-daxing",
+     "facts": 2,
+     "right": 2,
+     "context": 1196,
+     "seconds": 12,
+     "calls": [
+      "WebSearch 北京大兴国际机场 投入运营年份 扎哈·哈迪德建筑事务所 参与设计"
+     ],
+     "answer": "北京大兴国际机场于2019年9月25日正式投入运营。参与设计的外国建筑师是英国籍（伊拉克裔）的扎哈·哈迪德（Zaha Hadid），扎哈·哈迪德建筑事务所与法国巴黎机场集团工程公司（ADP Ingénierie）等团队合作，并与中方设计单位共同完成了项目。\n\n来源：[ArchDaily](https://www.archdaily.com/925536/beijing-daxing-international-airport-zaha-hadid-architects/)、[中国新闻网](https://www.chinanews.com/gn/2019/09-25/8965033.shtml)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 8,
+   "pass": 1,
+   "context": 1983,
+   "skill": 0,
+   "cost_usd": 0.029981100000000004,
+   "steps": [
+    {
+     "id": "zh-curl-retry",
+     "facts": 2,
+     "right": 2,
+     "context": 1983,
+     "seconds": 20,
+     "calls": [
+      "WebSearch curl man page --connect-timeout default 300 seconds --max-time",
+      "WebFetch https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html"
+     ],
+     "answer": "`--max-time`（`-m`）限制整个传输操作的总耗时；`--connect-timeout` 只限制连接阶段（DNS 解析、TCP/TLS 等握手），连接建立后就不再起作用，两者超时都会以退出码 28 结束。\n\n不指定 `--connect-timeout` 时，沿用底层 libcurl 的默认值 **300 秒**（文档写明的是 libcurl 选项的默认值，套用到命令行是我的推断），而 `--max-time` 默认不设上限。\n\n来源：https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html 、https://everything.curl.dev/usingcurl/timeouts"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 9,
+   "pass": 1,
+   "context": 984,
+   "skill": 0,
+   "cost_usd": 0.0211637,
+   "steps": [
+    {
+     "id": "zh-liu-cixin",
+     "facts": 2,
+     "right": 2,
+     "context": 984,
+     "seconds": 12,
+     "calls": [
+      "WebSearch 三体 刘慈欣 雨果奖最佳长篇小说奖 年份"
+     ],
+     "answer": "《三体》的作者是中国科幻作家刘慈欣。该书第一部的英文版（刘宇昆译）于2015年获得第73届雨果奖最佳长篇小说奖。\n\n来源：[新华网专题](https://www.xinhuanet.com/book/zhuanti/ydxzt/lcxst.htm)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 10,
+   "pass": 1,
+   "context": 5049,
+   "skill": 0,
+   "cost_usd": 0.0763576,
+   "steps": [
+    {
+     "id": "many-editors",
+     "facts": 5,
+     "right": 5,
+     "context": 5049,
+     "seconds": 13,
+     "calls": [
+      "WebSearch Vim first released year; GNU Emacs first release year",
+      "WebSearch Sublime Text initial release year",
+      "WebSearch Visual Studio Code first released year",
+      "WebSearch Notepad++ initial release year"
+     ],
+     "answer": "**Vim: 1991** (first public release; [source](https://wikipedia.com/wiki/GVim)), **GNU Emacs: 1985** ([source](https://wikiwand.com/en/GNU_Emacs)), **Sublime Text: 2008** ([source](https://en.wikipedia.org/wiki/Sublime_Text)).\n\n**Visual Studio Code: 2015** as a preview, with version 1.0 following in 2016 ([source](https://code.visualstudio.com/blogs/2016/04/14/vscode-1.0/)), and **Notepad++: 2003** ([source](https://notepad-plus-plus.org/news/v86-20thyearanniversary))."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 11,
+   "pass": 1,
+   "context": 742,
+   "skill": 0,
+   "cost_usd": 0.017489,
+   "steps": [
+    {
+     "id": "many-redis",
+     "facts": 4,
+     "right": 4,
+     "context": 742,
+     "seconds": 19,
+     "calls": [
+      "WebFetch https://raw.githubusercontent.com/redis/redis/unstable/redis.conf",
+      "WebFetch https://raw.githubusercontent.com/redis/redis/unstable/redis.conf"
+     ],
+     "answer": "The defaults in `redis.conf` are `maxclients` 10000, `hz` 10, `maxmemory-samples` 5, `tcp-keepalive` 300 seconds, and `slowlog-log-slower-than` 10000 microseconds (10 ms); `maxclients` and `maxmemory-samples` appear as commented-out lines showing the built-in default. These come from the `unstable` development branch, so check the file for your release if you need version-specific values.\n\nSource: https://raw.githubusercontent.com/redis/redis/unstable/redis.conf"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 12,
+   "pass": 1,
+   "context": 1485,
+   "skill": 0,
+   "cost_usd": 0.023985400000000004,
+   "steps": [
+    {
+     "id": "many-painters",
+     "facts": 5,
+     "right": 5,
+     "context": 1485,
+     "seconds": 15,
+     "calls": [
+      "WebSearch who painted The Starry Night, The Night Watch, Guernica, Girl with a Pearl Earring, The Persistence of Memory"
+     ],
+     "answer": "Van Gogh painted *The Starry Night*, Rembrandt *The Night Watch*, Picasso *Guernica*, Vermeer *Girl with a Pearl Earring*, and Salvador Dalí *The Persistence of Memory*.\n\nSource: [WorldAtlas, \"The 10 Most Famous Paintings in the World\"](https://worldatlas.com/places/the-10-most-famous-paintings-in-the-world.html)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 13,
+   "pass": 1,
+   "context": 7304,
+   "skill": 0,
+   "cost_usd": 0.0978728,
+   "steps": [
+    {
+     "id": "many-ports2",
+     "facts": 5,
+     "right": 5,
+     "context": 7304,
+     "seconds": 14,
+     "calls": [
+      "WebSearch PostgreSQL default port 5432 documentation",
+      "WebSearch Apache Kafka default listener port 9092 documentation",
+      "WebSearch Cassandra native_transport_port default 9042 documentation",
+      "WebSearch etcd default client port 2379 documentation",
+      "WebSearch Prometheus default port 9090 documentation"
+     ],
+     "answer": "PostgreSQL uses **5432** ([source](https://postgresqlco.nf/en/doc/param/port)), Kafka **9092** ([source](https://raw.githubusercontent.com/apache/kafka/trunk/config/server.properties)) and Cassandra CQL **9042** ([source](https://cassandra.apache.org/doc/4.1/cassandra/faq/index.html)).\netcd uses **2379** for clients ([source](https://etcd.io/docs/v3.4/op-guide/configuration)), and Prometheus uses **9090** ([source](https://github.com/prometheus/prometheus/wiki/Default-port-allocations)).\nThe PostgreSQL link is a third-party mirror of the parameter docs, and the others are project-run pages."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 14,
+   "pass": 1,
+   "context": 1706,
+   "skill": 0,
+   "cost_usd": 0.0250319,
+   "steps": [
+    {
+     "id": "many-currencies",
+     "facts": 5,
+     "right": 5,
+     "context": 1706,
+     "seconds": 12,
+     "calls": [
+      "WebSearch ISO 4217 currency list Switzerland franc, Poland złoty, South Korea won, Brazil real, South Africa rand"
+     ],
+     "answer": "Switzerland uses the Swiss franc (CHF), Poland the złoty (PLN), and South Korea the won (KRW). Brazil uses the real (BRL), and South Africa the rand (ZAR).\n\nSource: [Google AdSense currencies](https://developers.google.com/adsense/management/appendix/currencies), with codes cross-checked against [Google's hotel price currency codes](https://developers.google.com/hotels/hotel-prices/dev-guide/currency-codes)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 15,
+   "pass": 1,
+   "context": 8229,
+   "skill": 0,
+   "cost_usd": 0.11820240000000001,
+   "steps": [
+    {
+     "id": "many-rfcs2",
+     "facts": 5,
+     "right": 5,
+     "context": 8229,
+     "seconds": 26,
+     "calls": [
+      "WebSearch current RFC SMTP Simple Mail Transfer Protocol rfc5321bis obsoletes RFC 5321 published 2026",
+      "WebSearch RFC 8484 DNS Queries over HTTPS status rfc-editor obsoleted by",
+      "WebSearch RFC 9000 QUIC transport status rfc-editor obsoleted by",
+      "WebSearch RFC 3986 URI Generic Syntax STD 66 status obsoleted by",
+      "WebSearch RFC 9110 HTTP Semantics STD 97 status obsoleted by",
+      "WebFetch https://datatracker.ietf.org/doc/draft-ietf-emailcore-rfc5321bis/",
+      "WebFetch https://www.rfc-editor.org/info/rfc5321"
+     ],
+     "answer": "SMTP is still [RFC 5321](https://www.rfc-editor.org/info/rfc5321) (updated by RFC 7504); its replacement, rfc5321bis, is [in the RFC Editor queue](https://datatracker.ietf.org/doc/draft-ietf-emailcore-rfc5321bis/) with no RFC number yet. DNS over HTTPS is [RFC 8484](https://www.rfc-editor.org/info/rfc8484) and QUIC transport (version 1) is [RFC 9000](https://www.rfc-editor.org/info/rfc9000), with no replacement for either showing in my searches. Generic URI syntax is [RFC 3986](https://www.rfc-editor.org/info/rfc3986) (STD 66, with later updates), and HTTP semantics is [RFC 9110](https://www.rfc-editor.org/info/rfc9110) (STD 97)."
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 16,
+   "pass": 1,
+   "context": 1836,
+   "skill": 0,
+   "cost_usd": 0.024821100000000002,
+   "steps": [
+    {
+     "id": "many-euro",
+     "facts": 4,
+     "right": 4,
+     "context": 1836,
+     "seconds": 12,
+     "calls": [
+      "WebSearch UEFA European Championship winners list 2008 2012 2016 2020 2024 host Germany"
+     ],
+     "answer": "Spain won in 2008, 2012 and 2024, Portugal won in 2016, and Italy won Euro 2020 (played in 2021). Germany hosted the 2024 tournament.\n\nSource: [Olympics.com winners list](https://olympics.com/en/news/uefa-european-championships-euro-winners-list-champions)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 17,
+   "pass": 1,
+   "context": 1489,
+   "skill": 0,
+   "cost_usd": 0.0232469,
+   "steps": [
+    {
+     "id": "many-elements",
+     "facts": 5,
+     "right": 5,
+     "context": 1489,
+     "seconds": 12,
+     "calls": [
+      "WebSearch atomic numbers of gold, silver, iron, lead, uranium periodic table"
+     ],
+     "answer": "Gold is 79, silver is 47, iron is 26, lead is 82, and uranium is 92.\n\nSource: [Particle Data Group periodic table (LBNL)](https://pdg.lbl.gov/2015/mobile/reviews/pdf/rpp2015-rev-periodic-table.pdf)"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 18,
+   "pass": 1,
+   "context": 1064,
+   "skill": 0,
+   "cost_usd": 0.0225551,
+   "steps": [
+    {
+     "id": "zh-many-dynasty",
+     "facts": 5,
+     "right": 5,
+     "context": 1064,
+     "seconds": 14,
+     "calls": [
+      "WebSearch 秦朝 唐朝 北宋 明朝建立年份 清朝 1636年皇太极改国号大清"
+     ],
+     "answer": "秦朝建立于公元前221年，唐朝618年，北宋960年，明朝1368年；清朝由皇太极于1636年将国号“后金”改为“大清”（若从努尔哈赤建立后金算起则为1616年）。本次搜索结果只佐证了清朝部分（见 [maigoo百科](https://m.maigoo.com/citiao/229094.html)、[维基百科清朝皇帝列表](https://Www.wikipedia.org/wiki/Qing_Emperor)），前四个年份是依据通行的历史常识给出的，未经本次搜索核实。"
+    }
+   ]
+  },
+  {
+   "arm": "builtin",
+   "group": 19,
+   "pass": 1,
+   "context": 685,
+   "skill": 0,
+   "cost_usd": 0.0161506,
+   "steps": [
+    {
+     "id": "zh-many-kafka",
+     "facts": 5,
+     "right": 5,
+     "context": 685,
+     "seconds": 18,
+     "calls": [
+      "WebFetch https://kafka.apache.org/documentation/#consumerconfigs",
+      "WebFetch https://kafka.apache.org/44/configuration/consumer-configs/"
+     ],
+     "answer": "Kafka 4.4 的默认值：`max.poll.records`=500，`max.poll.interval.ms`=300000（5 分钟），`session.timeout.ms`=45000（45 秒，3.0 之前为 10 秒），`heartbeat.interval.ms`=3000（3 秒），`auto.offset.reset`=`latest`。\n如果使用新消费者协议（`group.protocol=consumer`），会话超时和心跳间隔改由 broker 端配置控制，客户端的这两项不生效。\n来源：https://kafka.apache.org/44/configuration/consumer-configs/ （3.0 的旧默认值和新协议说明来自我的已有知识，本次未在该页面核对）。"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 0,
+   "pass": 0,
+   "context": 1313,
+   "skill": 616,
+   "cost_usd": 0.038015,
+   "steps": [
+    {
+     "id": "pg-deadlock",
+     "facts": 1,
+     "right": 1,
+     "context": 1313,
+     "seconds": 10,
+     "calls": [
+      "Skill",
+      "soseek search \"PostgreSQL deadlock_timeout default value official documentation\""
+     ],
+     "answer": "The default value of `deadlock_timeout` in PostgreSQL is one second (`1s`); a value given without units is read as milliseconds. It is the time a session waits on a lock before PostgreSQL checks for a deadlock (version 19 docs, from the search excerpt).\n\nSource: https://www.postgresql.org/docs/current/runtime-config-locks.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 1,
+   "pass": 0,
+   "context": 1749,
+   "skill": 681,
+   "cost_usd": 0.0431295,
+   "steps": [
+    {
+     "id": "rfc-uuid7",
+     "facts": 2,
+     "right": 2,
+     "context": 1749,
+     "seconds": 12,
+     "calls": [
+      "curl -s https://www.rfc-editor.org/rfc/rfc9562.txt | head -60; curl -s https://www.rfc-editor.org/rfc/rfc9562.txt | grep -n \"UUID Version 7\" | head",
+      "Skill",
+      "soseek search \"RFC defining UUID version 7 publication year\""
+     ],
+     "answer": "UUID version 7, a Unix Epoch time-based UUID, is defined by **RFC 9562**, \"Universally Unique IDentifiers (UUIDs)\", which was published in **May 2024**.\n\nSource: https://www.rfc-editor.org/info/rfc9562/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 2,
+   "pass": 0,
+   "context": 1398,
+   "skill": 618,
+   "cost_usd": 0.0281961,
+   "steps": [
+    {
+     "id": "lake-baikal",
+     "facts": 2,
+     "right": 2,
+     "context": 1398,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"Lake Baikal maximum depth metres country\""
+     ],
+     "answer": "Lake Baikal is 1,642 metres (5,387 ft) deep at its deepest point, making it the world's deepest lake. It is in southern Siberia, Russia.\n\nSource: https://en.wikipedia.org/wiki/Lake_Baikal"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 3,
+   "pass": 0,
+   "context": 1497,
+   "skill": 618,
+   "cost_usd": 0.028662100000000003,
+   "steps": [
+    {
+     "id": "tin-drum",
+     "facts": 2,
+     "right": 2,
+     "context": 1497,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"The Tin Drum novel author first published year\""
+     ],
+     "answer": "Günter Grass wrote *The Tin Drum* (German: *Die Blechtrommel*), which was first published in 1959; the English translation followed in 1961.\n\nSource: https://www.ebsco.com/research-starters/literature-and-writing/tin-drum-gunter-grass/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 4,
+   "pass": 0,
+   "context": 1299,
+   "skill": 604,
+   "cost_usd": 0.0272161,
+   "steps": [
+    {
+     "id": "gallium",
+     "facts": 1,
+     "right": 1,
+     "context": 1299,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"melting point of gallium in degrees Celsius\""
+     ],
+     "answer": "Gallium melts at about **29.76 °C** (302.91 K), just above room temperature, so it can melt in your hand.\n\nSource: https://pubchem.ncbi.nlm.nih.gov/element/31"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 5,
+   "pass": 0,
+   "context": 1125,
+   "skill": 608,
+   "cost_usd": 0.0266621,
+   "steps": [
+    {
+     "id": "nginx-body",
+     "facts": 1,
+     "right": 1,
+     "context": 1125,
+     "seconds": 10,
+     "calls": [
+      "Skill",
+      "soseek search \"nginx client_max_body_size default value\""
+     ],
+     "answer": "The default is `client_max_body_size 1m;` (1 MiB), and nginx rejects larger request bodies with a 413 error; setting it to `0` disables the check.\n\nSource: http://nginx.org/en/docs/http/ngx_http_core_module.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 6,
+   "pass": 0,
+   "context": 1225,
+   "skill": 646,
+   "cost_usd": 0.028088899999999997,
+   "steps": [
+    {
+     "id": "s3-part",
+     "facts": 2,
+     "right": 2,
+     "context": 1225,
+     "seconds": 10,
+     "calls": [
+      "Skill",
+      "soseek search \"Amazon S3 multipart upload limits minimum part size maximum number of parts site:docs.aws.amazon.com\""
+     ],
+     "answer": "An S3 multipart upload requires parts of at least 5 MiB (up to 5 GiB each), except the last part, which has no minimum size. The maximum is 10,000 parts per upload.\n\nSource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 7,
+   "pass": 0,
+   "context": 1801,
+   "skill": 637,
+   "cost_usd": 0.0308714,
+   "steps": [
+    {
+     "id": "zh-daxing",
+     "facts": 2,
+     "right": 2,
+     "context": 1801,
+     "seconds": 16,
+     "calls": [
+      "Skill",
+      "soseek search \"北京大兴国际机场 投入运营年份 参与设计的外国建筑师事务所 扎哈·哈迪德\""
+     ],
+     "answer": "北京大兴国际机场于2019年9月25日正式投入运营。参与设计的是已故英国（伊拉克裔）女建筑师扎哈·哈迪德的事务所 Zaha Hadid Architects（ZHA）。\n\n来源：https://www.bbc.com/zhongwen/simp/world-49829765 ，ZHA项目页：https://www.zha.com/projects/architecture/beijing-daxing-international-airport"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 8,
+   "pass": 0,
+   "context": 2329,
+   "skill": 736,
+   "cost_usd": 0.040648800000000006,
+   "steps": [
+    {
+     "id": "zh-curl-retry",
+     "facts": 2,
+     "right": 2,
+     "context": 2329,
+     "seconds": 19,
+     "calls": [
+      "curl -sL --max-time 30 https://curl.se/docs/manpage.html | sed 's/<[^>]*>//g' | grep -A14 -E '^ *(--connect-timeout|-m, --max-time) ' | head -60; curl -sL --max-time 30 https://raw.githubusercontent.com/curl/curl/master/lib/connect.h | grep -n -i timeout",
+      "Skill",
+      "soseek read https://curl.se/docs/manpage.html --about \"--max-time and --connect-timeout: what each limits, default connect timeout in seconds\"",
+      "soseek search \"curl CURLOPT_CONNECTTIMEOUT default 300 seconds\""
+     ],
+     "answer": "- `--connect-timeout` 只限制**连接建立阶段**的最长秒数，在这段时间内连上了，之后的传输就不再受它约束；`-m, --max-time` 限制**每个传输**允许花费的最长总秒数，两者都接受小数（来源：https://curl.se/docs/manpage.html ）。\n- `--connect-timeout` 不设置时默认是 **300 秒**；这个数值出自 libcurl 对应选项 `CURLOPT_CONNECTTIMEOUT` 的文档（来源：https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html ）。"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 9,
+   "pass": 0,
+   "context": 1938,
+   "skill": 637,
+   "cost_usd": 0.0311942,
+   "steps": [
+    {
+     "id": "zh-liu-cixin",
+     "facts": 2,
+     "right": 2,
+     "context": 1938,
+     "seconds": 11,
+     "calls": [
+      "Skill",
+      "soseek search \"《三体》作者 刘慈欣 雨果奖最佳长篇小说奖 获奖年份\""
+     ],
+     "answer": "《三体》的作者是中国科幻作家刘慈欣。该书英文版（刘宇昆翻译）于2015年8月获得第73届雨果奖最佳长篇小说奖，刘慈欣也由此成为首位获得该奖项的亚洲人。\n\n来源：https://www.bbc.com/zhongwen/simp/china/2015/08/150823_china_book_prize"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 10,
+   "pass": 0,
+   "context": 2618,
+   "skill": 648,
+   "cost_usd": 0.038752,
+   "steps": [
+    {
+     "id": "many-editors",
+     "facts": 5,
+     "right": 5,
+     "context": 2618,
+     "seconds": 17,
+     "calls": [
+      "Skill",
+      "soseek search \"first release year of Vim, GNU Emacs, Sublime Text, Visual Studio Code, Notepad++\" --providers all",
+      "soseek search \"GNU Emacs first release 1985; Notepad++ initial release 2003; Sublime Text initial release January 2008\" --providers all"
+     ],
+     "answer": "Vim was first publicly released in 1991 (version 1.14), GNU Emacs in 1985 (version 13), Sublime Text in 2008, Visual Studio Code in 2015, and Notepad++ in 2003. Sources: https://en.wikipedia.org/wiki/Vim_(text_editor), https://gnu.org/software/emacs/history.html, https://en.wikipedia.org/wiki/Comparison_of_text_editors (Sublime Text, Notepad++) and https://stillupsince.com/oldest-in/editors (VS Code)."
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 11,
+   "pass": 0,
+   "context": 2650,
+   "skill": 738,
+   "cost_usd": 0.041749,
+   "steps": [
+    {
+     "id": "many-redis",
+     "facts": 4,
+     "right": 4,
+     "context": 2650,
+     "seconds": 14,
+     "calls": [
+      "curl -sL https://raw.githubusercontent.com/redis/redis/unstable/redis.conf | grep -nE '^#? ?(maxclients|hz|maxmemory-samples|tcp-keepalive|slowlog-log-slower-than) '",
+      "Skill",
+      "soseek search \"redis.conf default maxclients hz maxmemory-samples tcp-keepalive slowlog-log-slower-than raw.githubusercontent.com redis\"",
+      "soseek read https://raw.githubusercontent.com/redis/redis/8.10/redis.conf --about \"default values of maxclients, hz, maxmemory-samples, tcp-keepalive, slowlog-log-slower-than\""
+     ],
+     "answer": "The defaults are `maxclients` **10000**, `hz` **10**, `maxmemory-samples` **5**, `tcp-keepalive` **300** seconds, and `slowlog-log-slower-than` **10000** microseconds (10 ms). `maxclients` and `maxmemory-samples` appear commented out in the file, so those values apply as built-in defaults.\n\nSource (Redis 8.10 `redis.conf`): https://raw.githubusercontent.com/redis/redis/8.10/redis.conf"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 12,
+   "pass": 0,
+   "context": 1650,
+   "skill": 668,
+   "cost_usd": 0.0301341,
+   "steps": [
+    {
+     "id": "many-painters",
+     "facts": 5,
+     "right": 5,
+     "context": 1650,
+     "seconds": 7,
+     "calls": [
+      "Skill",
+      "soseek search \"Who painted The Starry Night, The Night Watch, Guernica, Girl with a Pearl Earring, and The Persistence of Memory?\" --providers all"
+     ],
+     "answer": "- **The Starry Night** is by Vincent van Gogh, and **The Night Watch** is by Rembrandt.\n- **Guernica** is by Pablo Picasso, **Girl with a Pearl Earring** by Johannes Vermeer, and **The Persistence of Memory** by Salvador Dalí.\n\nSource: https://trylearnit.com/en/quizzes/famous-paintings-and-their-artists/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 13,
+   "pass": 0,
+   "context": 3649,
+   "skill": 654,
+   "cost_usd": 0.044356999999999994,
+   "steps": [
+    {
+     "id": "many-ports2",
+     "facts": 5,
+     "right": 5,
+     "context": 3649,
+     "seconds": 16,
+     "calls": [
+      "Skill",
+      "soseek search \"official documentation default port: PostgreSQL, Kafka listener, Cassandra CQL native_transport_port, etcd client, Prometheus web.listen-address\" --providers all",
+      "soseek read https://www.postgresql.org/docs/current/runtime-config-connection.html --about \"default port\"",
+      "soseek read https://kafka.apache.org/quickstart --about \"default broker port 9092 localhost:9092\"",
+      "soseek read https://etcd.io/docs/v3.6/op-guide/configuration/ --about \"listen-client-urls default port\"",
+      "soseek read https://prometheus.io/docs/prometheus/latest/getting_started/ --about \"default port 9090\""
+     ],
+     "answer": "The default ports are **PostgreSQL 5432** (https://www.postgresql.org/docs/current/runtime-config-connection.html), **Kafka 9092** (the port used in the quickstart, https://kafka.apache.org/quickstart) and **Cassandra CQL 9042** (3.11 docs, https://cassandra.apache.org/doc/3.11/cassandra/getting_started/configuring.html). The **etcd client port is 2379** (https://etcd.io/docs/v3.6/op-guide/configuration/) and **Prometheus uses 9090** (https://prometheus.io/docs/prometheus/latest/getting_started/)."
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 14,
+   "pass": 0,
+   "context": 1605,
+   "skill": 632,
+   "cost_usd": 0.029281699999999997,
+   "steps": [
+    {
+     "id": "many-currencies",
+     "facts": 5,
+     "right": 5,
+     "context": 1605,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"official currencies of Switzerland, Poland, South Korea, Brazil, South Africa\" --providers all"
+     ],
+     "answer": "- **Switzerland:** Swiss franc (CHF)\n- **Poland:** Polish złoty (PLN); **South Korea:** South Korean won (KRW)\n- **Brazil:** Brazilian real (BRL); **South Africa:** South African rand (ZAR)\n\nSource: https://eurocambi.com/en/currency-by-country"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 15,
+   "pass": 0,
+   "context": 3329,
+   "skill": 700,
+   "cost_usd": 0.0443868,
+   "steps": [
+    {
+     "id": "many-rfcs2",
+     "facts": 5,
+     "right": 5,
+     "context": 3329,
+     "seconds": 17,
+     "calls": [
+      "Skill",
+      "soseek search \"current RFC status rfc-editor.org: SMTP (RFC 5321 or successor), DNS over HTTPS RFC 8484, QUIC transport RFC 9000, URI generic syntax RFC 3986, HTTP Semantics RFC 9110; obsoleted by 2026\" --providers all",
+      "soseek search \"rfc5321bis published as RFC 2026 Simple Mail Transfer Protocol obsoletes 5321\" --providers all",
+      "soseek read https://www.rfc-editor.org/info/rfc5321 --about \"status, obsoleted by, updated by\""
+     ],
+     "answer": "As of the search results on 2027-01-01, SMTP is [RFC 5321](https://www.rfc-editor.org/info/rfc5321), DNS over HTTPS is [RFC 8484](https://www.rfc-editor.org/info/rfc8484), QUIC transport is [RFC 9000](https://www.rfc-editor.org/info/rfc9000), generic URI syntax is [RFC 3986](https://www.rfc-editor.org/info/rfc3986), and HTTP semantics is [RFC 9110](https://datatracker.ietf.org/doc/rfc9110). A replacement for RFC 5321 is still only an Internet-Draft ([rfc5321bis-45](https://datatracker.ietf.org/doc/draft-ietf-emailcore-rfc5321bis), dated 2 December 2026), so it has not superseded it. I opened only the RFC 5321 page directly; the DoH, QUIC and URI numbers rest on a [secondary reference list](https://alldevtoolshub.com/rfc-reference) and my background knowledge, and their RFC Editor links are for you to confirm status."
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 16,
+   "pass": 0,
+   "context": 1759,
+   "skill": 646,
+   "cost_usd": 0.0303637,
+   "steps": [
+    {
+     "id": "many-euro",
+     "facts": 4,
+     "right": 4,
+     "context": 1759,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"UEFA European Championship winners list 2008 2012 2016 2020 2024; Euro 2024 host country\""
+     ],
+     "answer": "- **Winners:** Spain won in 2008 and 2012, Portugal in 2016, Italy in 2020 (played in 2021), and Spain again in 2024.\n- **2024 host:** Germany.\n\nSource: https://rfef.es/en/noticias/record-spain-become-the-first-in-history-to-win-four-european-championships"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 17,
+   "pass": 0,
+   "context": 1693,
+   "skill": 694,
+   "cost_usd": 0.029694699999999997,
+   "steps": [
+    {
+     "id": "many-elements",
+     "facts": 5,
+     "right": 5,
+     "context": 1693,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"atomic numbers of gold, silver, iron, lead, uranium periodic table NIST PubChem\""
+     ],
+     "answer": "Gold is 79, silver 47, iron 26, lead 82, and uranium 92.\n\nSource: https://pubchem.ncbi.nlm.nih.gov/periodic-table/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 18,
+   "pass": 0,
+   "context": 1871,
+   "skill": 635,
+   "cost_usd": 0.031581200000000004,
+   "steps": [
+    {
+     "id": "zh-many-dynasty",
+     "facts": 5,
+     "right": 5,
+     "context": 1871,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"秦朝建立 前221年；唐朝建立 618年；北宋建立 960年；明朝建立 1368年；皇太极改国号大清 1636年\" --providers all"
+     ],
+     "answer": "秦朝建立于公元前221年，唐朝于618年，北宋于960年，明朝于1368年；皇太极于1636年改国号为“大清”（1644年是清军入关、定都北京之年）。\n来源：前四个年份见 https://www.zlb.gov.cn/2014-01/04/c_125956418.htm ，清朝改国号见 http://www.rhihi.com/fun44.html 。"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 19,
+   "pass": 0,
+   "context": 2385,
+   "skill": 716,
+   "cost_usd": 0.0384292,
+   "steps": [
+    {
+     "id": "zh-many-kafka",
+     "facts": 5,
+     "right": 5,
+     "context": 2385,
+     "seconds": 11,
+     "calls": [
+      "Skill",
+      "soseek read https://kafka.apache.org/documentation/#consumerconfigs --about \"default values of max.poll.records, max.poll.interval.ms, session.timeout.ms, heartbeat.interval.ms, auto.offset.reset consumer configs\"",
+      "soseek read https://kafka.apache.org/41/configuration/consumer-configs/ --about \"default values of max.poll.records, max.poll.interval.ms, session.timeout.ms, heartbeat.interval.ms, auto.offset.reset\""
+     ],
+     "answer": "按 Apache Kafka 4.1 官方文档，默认值为：`max.poll.records`=500，`max.poll.interval.ms`=300000（5 分钟），`session.timeout.ms`=45000（45 秒），`heartbeat.interval.ms`=3000（3 秒），`auto.offset.reset`=`latest`。\n注意后两个超时类参数中，`heartbeat.interval.ms` 仅在 `group.protocol=classic` 时支持（使用 `consumer` 协议时心跳间隔和会话超时由 broker 端控制），旧版本默认值也可能不同（如 3.0 之前 `session.timeout.ms` 为 10 秒）。\n来源：https://kafka.apache.org/41/configuration/consumer-configs/ （“3.0 之前为 10 秒”一点来自我的已有知识，未在本次查到的页面中核实。）"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 0,
+   "pass": 1,
+   "context": 1344,
+   "skill": 620,
+   "cost_usd": 0.025946900000000002,
+   "steps": [
+    {
+     "id": "pg-deadlock",
+     "facts": 1,
+     "right": 1,
+     "context": 1344,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"PostgreSQL deadlock_timeout default value documentation\""
+     ],
+     "answer": "The default value of `deadlock_timeout` in PostgreSQL is one second (`1s`, or 1000 ms). It's how long a session waits on a lock before PostgreSQL checks for a deadlock.\n\nSource: https://www.postgresql.org/docs/current/runtime-config-locks.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 1,
+   "pass": 1,
+   "context": 1420,
+   "skill": 618,
+   "cost_usd": 0.0261104,
+   "steps": [
+    {
+     "id": "rfc-uuid7",
+     "facts": 2,
+     "right": 2,
+     "context": 1420,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"RFC that defines UUID version 7, publication year\""
+     ],
+     "answer": "UUID version 7 is defined in **RFC 9562**, \"Universally Unique IDentifiers (UUIDs)\", which was published in **2024** (May) and obsoletes RFC 4122. Source: https://www.rfc-editor.org/info/rfc9562/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 2,
+   "pass": 1,
+   "context": 1285,
+   "skill": 608,
+   "cost_usd": 0.0254294,
+   "steps": [
+    {
+     "id": "lake-baikal",
+     "facts": 2,
+     "right": 2,
+     "context": 1285,
+     "seconds": 7,
+     "calls": [
+      "Skill",
+      "soseek search \"Lake Baikal maximum depth in metres and country\""
+     ],
+     "answer": "Lake Baikal reaches a maximum depth of 1,642 metres, making it the deepest lake in the world. It is in southern Siberia, Russia.\n\nSource: https://en.wikipedia.org/wiki/Lake_Baikal"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 3,
+   "pass": 1,
+   "context": 1460,
+   "skill": 618,
+   "cost_usd": 0.0262604,
+   "steps": [
+    {
+     "id": "tin-drum",
+     "facts": 2,
+     "right": 2,
+     "context": 1460,
+     "seconds": 6,
+     "calls": [
+      "Skill",
+      "soseek search \"The Tin Drum novel author first published year\""
+     ],
+     "answer": "The Tin Drum (*Die Blechtrommel*) was written by the German author Günter Grass and first published in 1959; Ralph Manheim's English translation followed in the early 1960s.\n\nSource: https://en.wikipedia.org/wiki/The_Tin_Drum"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 4,
+   "pass": 1,
+   "context": 1336,
+   "skill": 602,
+   "cost_usd": 0.0257519,
+   "steps": [
+    {
+     "id": "gallium",
+     "facts": 1,
+     "right": 1,
+     "context": 1336,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"gallium melting point in degrees Celsius\""
+     ],
+     "answer": "Gallium melts at **29.7646 °C** (about 29.76 °C), so a solid piece will melt in your hand.\n\nSource: https://periodic-table.rsc.org/element/31/gallium"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 5,
+   "pass": 1,
+   "context": 1112,
+   "skill": 598,
+   "cost_usd": 0.0246949,
+   "steps": [
+    {
+     "id": "nginx-body",
+     "facts": 1,
+     "right": 1,
+     "context": 1112,
+     "seconds": 7,
+     "calls": [
+      "Skill",
+      "soseek search \"nginx client_max_body_size default value\""
+     ],
+     "answer": "The default is `1m` (1 MiB). nginx rejects larger request bodies with `413 Request Entity Too Large`, and setting the value to `0` disables the check.\n\nSource: http://nginx.org/en/docs/http/ngx_http_core_module.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 6,
+   "pass": 1,
+   "context": 1216,
+   "skill": 646,
+   "cost_usd": 0.0260202,
+   "steps": [
+    {
+     "id": "s3-part",
+     "facts": 2,
+     "right": 2,
+     "context": 1216,
+     "seconds": 9,
+     "calls": [
+      "Skill",
+      "soseek search \"Amazon S3 multipart upload limits minimum part size maximum number of parts site:docs.aws.amazon.com\""
+     ],
+     "answer": "The minimum part size is 5 MiB (parts can be up to 5 GiB, and the last part has no minimum), and an upload can have at most 10,000 parts.\n\nSource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 7,
+   "pass": 1,
+   "context": 1630,
+   "skill": 633,
+   "cost_usd": 0.028747,
+   "steps": [
+    {
+     "id": "zh-daxing",
+     "facts": 2,
+     "right": 2,
+     "context": 1630,
+     "seconds": 12,
+     "calls": [
+      "Skill",
+      "soseek search \"北京大兴国际机场 投入运营年份 外国建筑师事务所 参与设计 扎哈·哈迪德\""
+     ],
+     "answer": "北京大兴国际机场于**2019年**投入运营，启用日期是9月25日（来源：[BBC中文](https://www.bbc.com/zhongwen/simp/world-49829765)）。参与设计的是英国籍建筑师扎哈·哈迪德（Zaha Hadid）的事务所 Zaha Hadid Architects，它与 Buro Happold、法国机场规划公司 ADPI 组成联合体，完成了概念和方案设计（来源：[Buro Happold](https://www.burohappold.com/articles/beijing-daxing-international-airport-design/)）。"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 8,
+   "pass": 1,
+   "context": 2945,
+   "skill": 769,
+   "cost_usd": 0.04154220000000001,
+   "steps": [
+    {
+     "id": "zh-curl-retry",
+     "facts": 2,
+     "right": 2,
+     "context": 2945,
+     "seconds": 20,
+     "calls": [
+      "curl -sL --max-time 30 https://curl.se/docs/manpage.html | sed 's/<[^>]*>//g' | grep -A14 -E '^ *(-m, )?--(max-time|connect-timeout) <'; curl -sL --max-time 30 https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html | sed 's/<[^>]*>//g' | grep -i -B3 -A3 '300'",
+      "Skill",
+      "soseek read https://curl.se/docs/manpage.html --about \"--max-time and --connect-timeout: what each limits, and the default connect timeout in seconds\"",
+      "soseek read https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html --about \"default connection timeout in seconds and what the connection phase includes\""
+     ],
+     "answer": "`--max-time`（`-m`）限制每个传输的总耗时（含连接阶段），`--connect-timeout` 只限制连接阶段（包括 DNS 解析和各种协议握手），连接建立后就不再起作用，两者都以秒为单位且支持小数。`--connect-timeout` 默认是 300 秒，这个数值出自 libcurl 文档，curl 手册的相关段落摘录里没有写明。来源：https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT.html 和 https://curl.se/docs/manpage.html"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 9,
+   "pass": 1,
+   "context": 1917,
+   "skill": 627,
+   "cost_usd": 0.0290826,
+   "steps": [
+    {
+     "id": "zh-liu-cixin",
+     "facts": 2,
+     "right": 2,
+     "context": 1917,
+     "seconds": 12,
+     "calls": [
+      "Skill",
+      "soseek search \"《三体》 刘慈欣 雨果奖最佳长篇小说 获奖年份\""
+     ],
+     "answer": "《三体》的作者是中国科幻作家**刘慈欣**。其英文版（刘宇昆翻译）于**2015年**8月获得第73届雨果奖最佳长篇小说奖，刘慈欣也成为首位获得该奖项的亚洲人。\n\n来源：https://www.bbc.com/zhongwen/simp/china/2015/08/150823_china_book_prize"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 10,
+   "pass": 1,
+   "context": 2496,
+   "skill": 650,
+   "cost_usd": 0.0351439,
+   "steps": [
+    {
+     "id": "many-editors",
+     "facts": 5,
+     "right": 5,
+     "context": 2496,
+     "seconds": 20,
+     "calls": [
+      "Skill",
+      "soseek search \"first release year Vim, GNU Emacs, Sublime Text, Visual Studio Code, Notepad++ initial release date\" --providers all",
+      "soseek search \"GNU Emacs first public release 1985 version 13; Sublime Text initial release January 2008; Notepad++ first released November 2003\" --providers all"
+     ],
+     "answer": "Vim was first released in 1991, GNU Emacs in 1985 (its first public release, version 13; development began in 1984), Sublime Text in 2008, Visual Studio Code in 2015, and Notepad++ in 2003. Sources: https://en.wikipedia.org/wiki/Comparison_of_text_editors (all but the Emacs date) and https://en.wikipedia.org/wiki/GNU_Emacs (Emacs)."
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 11,
+   "pass": 1,
+   "context": 1998,
+   "skill": 742,
+   "cost_usd": 0.0333024,
+   "steps": [
+    {
+     "id": "many-redis",
+     "facts": 4,
+     "right": 4,
+     "context": 1998,
+     "seconds": 15,
+     "calls": [
+      "curl -sL https://raw.githubusercontent.com/redis/redis/unstable/redis.conf | grep -nE '^#? ?(maxclients|hz|maxmemory-samples|tcp-keepalive|slowlog-log-slower-than) ' ",
+      "Skill",
+      "soseek read https://raw.githubusercontent.com/redis/redis/unstable/redis.conf --about \"default values of maxclients, hz, maxmemory-samples, tcp-keepalive, slowlog-log-slower-than\""
+     ],
+     "answer": "The defaults are `maxclients` **10000**, `hz` **10**, `maxmemory-samples` **5**, `tcp-keepalive` **300** seconds and `slowlog-log-slower-than` **10000** microseconds (10 ms). These come from the `unstable` development branch, so an older release you're running could differ.\n\nSource: https://raw.githubusercontent.com/redis/redis/unstable/redis.conf"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 12,
+   "pass": 1,
+   "context": 2287,
+   "skill": 746,
+   "cost_usd": 0.03890540000000001,
+   "steps": [
+    {
+     "id": "many-painters",
+     "facts": 5,
+     "right": 5,
+     "context": 2287,
+     "seconds": 14,
+     "calls": [
+      "for q in \"The_Starry_Night\" \"The_Night_Watch\" \"Guernica_(Picasso)\" \"Girl_with_a_Pearl_Earring\" \"The_Persistence_of_Memory\"; do echo \"== $q\"; curl -sL -A \"generic-client\" \"https://en.wikipedia.org/api/rest_v1/page/summary/$q\" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print(d.get(\"extract\",\"\")[:300]);print(d.get(\"content_urls\",{}).get(\"desktop\",{}).get(\"page\"))'; done",
+      "curl -sL -A \"generic-client\" \"https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&format=json&titles=The_Starry_Night%7CThe_Night_Watch%7CGuernica_(Picasso)%7CGirl_with_a_Pearl_Earring%7CThe_Persistence_of_Memory\"",
+      "Skill",
+      "soseek search \"Who painted The Starry Night, The Night Watch, Guernica, Girl with a Pearl Earring, and The Persistence of Memory?\" --providers all"
+     ],
+     "answer": "The painters are Vincent van Gogh (*The Starry Night*), Rembrandt (*The Night Watch*), Pablo Picasso (*Guernica*), Johannes Vermeer (*Girl with a Pearl Earring*) and Salvador Dalí (*The Persistence of Memory*). Source: https://trylearnit.com/en/quizzes/famous-paintings-and-their-artists/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 13,
+   "pass": 1,
+   "context": 1698,
+   "skill": 660,
+   "cost_usd": 0.030632899999999998,
+   "steps": [
+    {
+     "id": "many-ports2",
+     "facts": 5,
+     "right": 5,
+     "context": 1698,
+     "seconds": 13,
+     "calls": [
+      "Skill",
+      "soseek search \"official docs default port: PostgreSQL 5432, Kafka listeners 9092, Cassandra native_transport_port 9042, etcd client 2379, Prometheus 9090\" --providers all"
+     ],
+     "answer": "PostgreSQL uses **5432**, Kafka **9092**, Cassandra CQL **9042**, etcd client **2379** (2380 is for peers), and Prometheus **9090**. These are defaults that your deployment's configuration can override. Source (a third-party cheat sheet; [Cassandra's official docs](https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html) also confirm 9042): https://backendbench.com/tools/ports-cheat-sheet"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 14,
+   "pass": 1,
+   "context": 1597,
+   "skill": 634,
+   "cost_usd": 0.0275033,
+   "steps": [
+    {
+     "id": "many-currencies",
+     "facts": 5,
+     "right": 5,
+     "context": 1597,
+     "seconds": 8,
+     "calls": [
+      "Skill",
+      "soseek search \"official currencies of Switzerland, Poland, South Korea, Brazil, and South Africa\" --providers all"
+     ],
+     "answer": "- **Switzerland:** Swiss franc (CHF); **Poland:** złoty (PLN); **South Korea:** won (KRW).\n- **Brazil:** real (BRL); **South Africa:** rand (ZAR).\n\nSource: https://eurocambi.com/en/currency-by-country"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 15,
+   "pass": 1,
+   "context": 3990,
+   "skill": 724,
+   "cost_usd": 0.0467625,
+   "steps": [
+    {
+     "id": "many-rfcs2",
+     "facts": 5,
+     "right": 5,
+     "context": 3990,
+     "seconds": 23,
+     "calls": [
+      "Skill",
+      "soseek search \"current RFC for SMTP (RFC 5321 obsoleted? rfc5321bis), DNS over HTTPS RFC 8484, QUIC transport RFC 9000, URI generic syntax RFC 3986, HTTP semantics RFC 9110 — rfc-editor.org status obsoleted by\" --providers all",
+      "soseek read https://www.rfc-editor.org/info/rfc5321 --about \"status, obsoleted by, updated by\"",
+      "soseek read https://www.rfc-editor.org/info/rfc9000 --about \"status, obsoleted by, updated by\"",
+      "soseek read https://www.rfc-editor.org/info/rfc3986 --about \"status, obsoleted by, updated by\"",
+      "soseek read https://www.rfc-editor.org/info/rfc8484 --about \"status, obsoleted by, updated by\""
+     ],
+     "answer": "SMTP is [RFC 5321](https://www.rfc-editor.org/info/rfc5321) (its replacement, [rfc5321bis-45](https://ietf.org/archive/id/draft-ietf-emailcore-rfc5321bis-45.html), was still an Internet-Draft dated 2 December 2026), and DNS over HTTPS is [RFC 8484](https://www.rfc-editor.org/info/rfc8484). QUIC transport is [RFC 9000](https://www.rfc-editor.org/info/rfc9000), and generic URI syntax is [RFC 3986](https://www.rfc-editor.org/info/rfc3986) (STD 66, since updated by later RFCs). HTTP semantics is [RFC 9110](https://www.rfc-editor.org/info/rfc9110/) (STD 97), and I saw no notice that any of these five RFCs has been obsoleted, though the page excerpts I retrieved didn't all include the full status header."
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 16,
+   "pass": 1,
+   "context": 1789,
+   "skill": 646,
+   "cost_usd": 0.028326399999999998,
+   "steps": [
+    {
+     "id": "many-euro",
+     "facts": 4,
+     "right": 4,
+     "context": 1789,
+     "seconds": 12,
+     "calls": [
+      "Skill",
+      "soseek search \"UEFA European Championship winners 2008 2012 2016 2020 2024, Euro 2024 host country\""
+     ],
+     "answer": "Spain won in 2008 and 2012, Portugal in 2016, Italy in 2020 (played in 2021), and Spain again in 2024. Germany hosted the 2024 tournament.\n\nSource: https://en.wikipedia.org/wiki/UEFA_European_Championship"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 17,
+   "pass": 1,
+   "context": 1688,
+   "skill": 618,
+   "cost_usd": 0.0274439,
+   "steps": [
+    {
+     "id": "many-elements",
+     "facts": 5,
+     "right": 5,
+     "context": 1688,
+     "seconds": 10,
+     "calls": [
+      "Skill",
+      "soseek search \"atomic numbers of gold, silver, iron, lead, uranium periodic table\""
+     ],
+     "answer": "Gold is 79, silver 47, iron 26, lead 82, and uranium 92.\n\nSource: https://opentextbc.ca/introductorychemistry/back-matter/appendix-periodic-table-of-the-elements/"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 18,
+   "pass": 1,
+   "context": 2015,
+   "skill": 627,
+   "cost_usd": 0.029666400000000002,
+   "steps": [
+    {
+     "id": "zh-many-dynasty",
+     "facts": 5,
+     "right": 5,
+     "context": 2015,
+     "seconds": 11,
+     "calls": [
+      "Skill",
+      "soseek search \"秦朝公元前221年建立 唐朝618年 北宋960年 明朝1368年 清朝1636年皇太极改国号大清\" --providers all"
+     ],
+     "answer": "秦朝建立于公元前221年，唐朝于618年，北宋于960年，明朝于1368年。清朝是皇太极在1636年改国号“大清”（此前为努尔哈赤1616年建立的后金），1644年才入关。来源：https://zh.wikipedia.org/wiki/中国开国皇帝列表"
+    }
+   ]
+  },
+  {
+   "arm": "soseek",
+   "group": 19,
+   "pass": 1,
+   "context": 2321,
+   "skill": 710,
+   "cost_usd": 0.0355829,
+   "steps": [
+    {
+     "id": "zh-many-kafka",
+     "facts": 5,
+     "right": 5,
+     "context": 2321,
+     "seconds": 12,
+     "calls": [
+      "Skill",
+      "soseek read https://kafka.apache.org/documentation/#consumerconfigs --about \"default values of max.poll.records, max.poll.interval.ms, session.timeout.ms, heartbeat.interval.ms, auto.offset.reset\"",
+      "soseek read https://kafka.apache.org/41/configuration/consumer-configs/ --about \"default values of max.poll.records, max.poll.interval.ms, session.timeout.ms, heartbeat.interval.ms, auto.offset.reset\""
+     ],
+     "answer": "按 Kafka 4.1 官方文档，默认值为：`max.poll.records`=500，`max.poll.interval.ms`=300000（5 分钟），`session.timeout.ms`=45000（45 秒），`heartbeat.interval.ms`=3000（3 秒），`auto.offset.reset`=`latest`。若 `group.protocol` 设为 `consumer`（新版再均衡协议），客户端不支持配置 `heartbeat.interval.ms`，心跳间隔和会话超时改由 Broker 端的 `group.consumer.*` 参数控制。来源：https://kafka.apache.org/41/configuration/consumer-configs/"
+    }
+   ]
+  }
+ ]
+}

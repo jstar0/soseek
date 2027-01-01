@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `soseek operations PROVIDER.OPERATION` shows the options of one operation.
+- `soseek skill more` prints what an agent needs only now and then, such as set-up,
+  options of a service, long tasks, and costs.
+
+### Changed
+- The skill is a third of its former size. Each agent session loads it once.
+- `read --about` finds more of what a page says. It returns single rows of a table with the
+  names of the columns, looks for whole names such as `gc.auto`, `--retry-delay`, or `%h`,
+  and keeps the name of an option together with its description. Where documentation has a
+  small table for each setting, it returns the line you ask for, such as the default.
+- Pages are kept up to 400,000 bytes instead of 60,000, and `read` says when a page is
+  longer. A `max_chars` in the settings of your own server stays as it is.
+- Chinese, Japanese, and Korean characters count twice in excerpts, which makes these
+  results about as long as English ones. Addresses show such letters instead of `%E4%BA%AC`.
+- `soseek providers`, `operations`, and `usage` print short text. The list of services is
+  about 90% shorter and the options of a service about 85% shorter than the JSON, which
+  `--json` still returns.
+- A combined search also looks at the question when services rank different pages equally.
+  Before, the alphabetical order of their addresses decided.
+- A combined search gives the other services eight more seconds after the first one has
+  answered, and then returns what it has. Grok is still waited for.
+- A search with `--providers all` is complete when one of the services cannot take part. A
+  note names it. A search with named services still counts as partial.
+- Costs say "at most" when a service reported neither a cost nor anything that has a price.
+  They said "about", although the amount was the highest possible cost.
+
+### Fixed
+- In configuration files and scripts, lines that start with `#` counted as titles, and
+  `read --about` left them out.
+- One page with and without `.html` in its address counted as two results.
+- Excerpts without the end of a sentence no longer stop in the middle of a word.
+- Research stopped when the model asked for more than eight searches or pages at once. Now
+  the first eight run, and the model is told to send the others again if it needs them.
+- A complete answer counted as partial when a page could not be opened, or when the research
+  model had made a call that could not run.
+- Asking for a service that is not set up says so.
+
 ## 0.5.0
 
 ### Added

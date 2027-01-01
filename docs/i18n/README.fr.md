@@ -129,30 +129,40 @@ soseek answer "What failure modes should a small job service test?"
 
 ## Mesures de performance
 
-### Combien de pages la recherche a-t-elle trouvées ?
+### Quand est-il utile d’interroger plusieurs services de recherche ?
 
-Sur 13 questions portant sur des versions et des paramètres de logiciels, les trois services réunis ont trouvé **17 pages distinctes** par question en médiane. Les deux configurations affichent par défaut cinq résultats au maximum. Le volume médian de texte transmis à l’agent était similaire, mais la recherche combinée a pris plus de temps.
+Interroger plusieurs services à la fois évite d’avoir à deviner lequel conviendra le mieux à chaque question. Dans notre test, la recherche combinée s’est révélée particulièrement utile lorsqu’une question demandait plusieurs renseignements.
 
-| Services | Pages trouvées | Caractères transmis à l’agent | Durée |
-| --- | ---: | ---: | ---: |
-| A | 6 | 1 477 | 0,8 s |
-| A, B et C | 17 | 1 413 | 6,3 s |
+Sur 33 questions qui demandaient au moins quatre renseignements chacune, les trois services réunis ont fourni **148 des 172 éléments de réponse** recensés à l’avance. A en a fourni 144, B 137 et C 120. Sur les 75 autres questions, plus simples, la recherche combinée a fourni 112 des 114 éléments attendus, soit un de moins que B seul.
 
-Toutes les valeurs sont des médianes. Le décompte des pages repose sur les services indiqués dans les résultats combinés. Une exécution distincte avec A seul a permis de mesurer la longueur du texte et la durée. Ce test n’évalue pas l’exactitude des réponses. [Méthode et données](../../evals/COMBINED.md)
+| Services | Questions avec tous les éléments attendus | Éléments trouvés | Pages trouvées | Durée |
+| --- | ---: | ---: | ---: | ---: |
+| A | 92/108 | 254/286 | 7 | 0,63 s |
+| B | 87/108 | 250/286 | 8 | 0,46 s |
+| C | 70/108 | 221/286 | 8 | 0,68 s |
+| A, B et C | 93/108 | 260/286 | 20 | 1,13 s |
 
-### De combien le contexte de l’agent a-t-il augmenté ?
+Le nombre de pages et la durée sont des médianes par question. Les quatre configurations affichaient par défaut cinq résultats au maximum et transmettaient à l’agent un volume de texte comparable. Les frais des services interrogés s’additionnent.
 
-Dans un autre test, Claude Code a répondu deux fois aux mêmes 13 questions avec chacune des trois méthodes. Avec `soseek answer`, la croissance médiane du contexte a été **inférieure de 42 %** à celle observée avec les outils web intégrés.
+Sur les 20 questions que nous n’avions jamais utilisées pour améliorer soseek, la recherche combinée et A ont fourni chacun 58 des 65 éléments attendus. A a fourni tous les éléments pour 17 questions, contre 15 pour la recherche combinée.
 
-| Méthode | Tokens ajoutés (médiane) | Maximum par exécution | Durée médiane |
-| --- | ---: | ---: | ---: |
-| `soseek answer` | **765** | 1 231 | 28 s |
-| `soseek search` et `read` | 829 | 3 494 | **14 s** |
-| Outils web intégrés | 1 320 | 6 464 | 24 s |
+Nous avons vérifié quels éléments figuraient dans le texte transmis à l’agent, sans évaluer ses réponses finales. Chaque configuration a été testée une fois par question. [Méthode et données](../../evals/COMBINED.md)
 
-Les 78 réponses ont satisfait aux critères de vérification factuelle définis à l’avance. Pour vérifier un ou deux faits, `search` et `read` ont été les plus rapides. Pour les questions en plusieurs parties, ces commandes ont utilisé davantage de contexte que les outils intégrés.
+### Combien de contexte Claude Code a-t-il utilisé ?
 
-La mesure porte uniquement sur le contexte de Claude Code. Elle exclut les tokens consommés par le modèle de recherche de soseek. Ces questions ont aussi servi à améliorer les sorties de soseek. L’écart pourrait être moindre sur d’autres tâches. [Méthode, limites et réponses](../../evals/COMPARISON.md)
+Pour des sessions de cinq questions, la médiane du nombre de tokens ajoutés au contexte de Claude Code était **inférieure de 68 % avec `soseek answer`** et **de 54 % avec `soseek search` et `read`** par rapport aux outils web intégrés. Ces chiffres incluent les quelque 619 tokens utilisés pour charger le skill soseek une fois par session.
+
+| Méthode | Tokens ajoutés par session, médiane | Maximum par session | Durée par question, médiane | Réponses ayant passé les vérifications |
+| --- | ---: | ---: | ---: | ---: |
+| `soseek answer` | 4 655 | 6 756 | 35 s | 80/80 |
+| `soseek search` et `read` | 6 678 | 9 174 | 6 s | 80/80 |
+| Outils web intégrés | 14 413 | 21 661 | 11 s | 80/80 |
+
+Avec une question par session, `search` et `read` ont ajouté davantage de tokens en médiane (1 724 contre 1 555), mais moins en moyenne (1 911 contre 2 243). Le skill est chargé à chaque nouvelle session.
+
+Nous avons testé Claude Code avec Sonnet en quatre séries de 20 questions que nous n’avions jamais utilisées pour améliorer soseek. Les vérifications automatiques portaient sur des faits définis à l’avance. Les chiffres mesurent le contexte de Claude Code et excluent les tokens du modèle de recherche utilisé par `soseek answer`.
+
+Le test précédent, réalisé le 24 décembre sur 13 questions relatives aux logiciels, ne tenait pas compte du chargement du skill. [Méthode et données](../../evals/COMPARISON.md)
 
 ## Historique et dépenses
 

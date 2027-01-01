@@ -328,6 +328,51 @@ func TestStuckServiceLeavesTimeForTheNext(t *testing.T) {
 	}
 }
 
+func TestOneHangingServiceDoesNotHoldBackTheOthers(t *testing.T) {
+	e, _, up := fixture()
+	e.patience = 30 * time.Millisecond
+	up.call = func(ctx context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider == "exa" {
+			<-ctx.Done()
+			return core.Output{}, ctx.Err()
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	started := time.Now()
+	r := run(t, e, core.Request{Query: "q", Profile: "broad"}, "r", "one")
+	if r.Status != "succeeded" || len(r.Results) != 1 || r.Usage.UnsettledAttempts != 1 || !strings.Contains(strings.Join(r.Warnings, " "), "exa did not take part") {
+		t.Fatalf("%+v", r)
+	}
+	if named := run(t, e, core.Request{Query: "q2", Providers: []string{"exa", "tavily"}}, "r2", "one"); named.Status != "partial" || len(named.Results) != 1 {
+		t.Fatalf("a named service is part of the result: %+v", named)
+	}
+	if time.Since(started) > 2*time.Second {
+		t.Fatalf("waited %s", time.Since(started))
+	}
+}
+
+func TestAServiceThatIsNotSetUpIsNamed(t *testing.T) {
+	e, _, _ := fixture()
+	_, err := e.Plan(core.Request{Operation: "search", Query: "q", Provider: "serper"}, core.Principal{ID: "p"})
+	if err == nil || !strings.Contains(err.Error(), "serper is not set up for search") {
+		t.Fatal(err)
+	}
+}
+
+func TestAllMeansTheServicesThatCanTakePart(t *testing.T) {
+	e, _, up := fixture()
+	up.call = func(_ context.Context, ch core.Channel, _ core.Call) (core.Output, error) {
+		if ch.Provider == "exa" {
+			return core.Output{}, core.E("upstream_quota", "upstream returned HTTP 402")
+		}
+		return core.Output{Sources: []core.Source{{URL: "https://example.org"}}, Usage: core.Usage{CostKnown: true}}, nil
+	}
+	r := run(t, e, core.Request{Query: "q", Profile: "broad"}, "r", "one")
+	if r.Status != "succeeded" || !strings.Contains(strings.Join(r.Warnings, " "), "exa did not take part: upstream_quota") {
+		t.Fatalf("%+v", r)
+	}
+}
+
 func TestFullMinuteDoesNotHoldASearchUp(t *testing.T) {
 	e, _, up := fixture()
 	e.cfg.Channels[0].RPM = 1

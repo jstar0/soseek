@@ -186,7 +186,11 @@ func (s *execution) result(ctx context.Context) core.Result {
 	if s.run.Request.Operation == "read" || strings.Contains(s.run.Request.Operation, ".") {
 		limit = 0
 	}
-	sources := fusion.Merge(s.sources, limit, domainLimit(s.run.Request))
+	question := ""
+	if s.run.Request.Operation == "search" {
+		question = s.run.Request.Query
+	}
+	sources := fusion.Rank(question, s.sources, limit, domainLimit(s.run.Request))
 	if s.run.Request.Operation == "answer" || s.run.Request.Operation == "research" {
 		sources = s.selectedSources()
 	}
@@ -195,7 +199,9 @@ func (s *execution) result(ctx context.Context) core.Result {
 		sources = []core.Source{}
 	}
 	r := core.Result{SchemaVersion: core.SchemaVersion, RunID: s.run.ID, Status: "succeeded", Operation: s.run.Request.Operation, Results: sources, Answer: s.answer, Routing: s.routing, Queries: s.queries, Citations: append([]core.Citation{}, s.citations...), RetrievalEvents: append([]core.RetrievalEvent{}, s.retrievalEvents...), Warnings: unique(s.warnings), Gaps: append([]string{}, s.gaps...), StopReason: s.stop, Raw: s.raw}
-	if s.errors > 0 {
+	// The model knew what had failed when it called its answer complete.
+	complete := s.run.Request.Operation == "answer" && s.answer != "" && s.stop == "goal_completed"
+	if s.errors > 0 && !complete {
 		if len(sources) > 0 || s.raw != nil {
 			r.Status = "partial"
 		} else {
@@ -543,6 +549,9 @@ func (s *execution) fail(err error) {
 	}
 }
 
+// searchChars limits the page text that the search results of one task bring along.
+const searchChars = 60_000
+
 func (s *execution) ingest(out core.Output, c core.Channel, qid string) {
 	s.store(out, c, qid, false)
 }
@@ -607,7 +616,8 @@ func (s *execution) store(out core.Output, c core.Channel, qid string, page bool
 			source.FoundBy = append(source.FoundBy, c.Provider)
 		}
 		existingSize := s.contentSizes[key]
-		available := existingSize + max(0, s.e.cfg.Limits.MaxChars-(s.chars-s.pageChars))
+		// Search results can carry whole pages that nobody asked to read.
+		available := existingSize + max(0, min(s.e.cfg.Limits.MaxChars, searchChars)-(s.chars-s.pageChars))
 		if page {
 			available = max(existingSize, s.e.cfg.Limits.MaxChars)
 		}
@@ -719,19 +729,34 @@ func (s *execution) search(ctx context.Context, req core.Request, qid string, br
 	if parallel {
 		var wg sync.WaitGroup
 		failures := make([]error, len(cs))
+		// One service that hangs must not hold back what the others found. A
+		// search by a model is slow without being stuck, so it is waited for.
+		others, giveUp := context.WithCancel(ctx)
+		defer giveUp()
+		var first sync.Once
 		for i, c := range cs {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				if failures[i] = s.busy(ctx, c, len(cs) > 1); failures[i] == nil {
-					failures[i], _ = invoke(ctx, c, 0)
+				turn := others
+				if provider.CanPlan(c.Provider) {
+					turn = ctx
+				}
+				if failures[i] = s.busy(turn, c, len(cs) > 1); failures[i] == nil {
+					failures[i], _ = invoke(turn, c, 0)
+				}
+				if failures[i] == nil && turn == others {
+					first.Do(func() { time.AfterFunc(s.e.patience, giveUp) })
+				} else if failures[i] != nil && turn == others && others.Err() != nil && ctx.Err() == nil && asError(failures[i]).Uncertain {
+					failures[i] = &core.Error{Code: "upstream_timeout", Message: fmt.Sprintf("no answer within %d seconds after another service had answered", int(s.e.patience.Seconds())), Uncertain: true}
 				}
 			}()
 		}
 		wg.Wait()
-		// An answer does not depend on one of several services. In a search the
-		// services are the result, so a missing one makes it incomplete.
-		covered := len(found) > 0 && s.run.Request.Operation == "answer"
+		// An answer does not depend on one of several services, and "all" means
+		// those that can take part. In a search with named services, they are the
+		// result, so a missing one makes it incomplete.
+		covered := len(found) > 0 && (s.run.Request.Operation == "answer" || len(req.Providers) == 0)
 		for i, err := range failures {
 			if err == nil {
 				continue
