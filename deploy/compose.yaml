@@ -3,7 +3,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: ${SOSEEK_IMAGE:-soseek:0.5.0}
+    image: ${SOSEEK_IMAGE:-soseek:0.6.0}
     restart: unless-stopped
     init: true
     ports:
