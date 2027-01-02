@@ -1,4 +1,4 @@
-# soseek 文档
+# <img src="images/mark.svg" width="28" height="28" alt=""> soseek 文档
 
 [English](README.md) · [项目首页](../README.zh-CN.md)
 
@@ -27,3 +27,9 @@
 - [连接团队服务器](getting-started.zh-CN.md#连接服务器)需要服务器地址和个人访问令牌。
 - [部署指南（英文）](../deploy/README.md)介绍自建服务、配置 HTTPS 和发放令牌。[备份与恢复测试（英文）](BACKUP-ACCEPTANCE.md)记录了一次恢复过程。
 - [从源码构建](getting-started.zh-CN.md#从源码构建) · [设计](../DESIGN.md) · [参与贡献](../CONTRIBUTING.md) · [更新日志](../CHANGELOG.md) · [报告安全问题](../SECURITY.md)
+
+## 参与开发
+
+[使用场景](SCENARIOS.md) · [Grok 接入](GROK.md) · [验收记录](ACCEPTANCE.md) · [早期评测](../evals/RESULTS.md) · [配图来源](images/README.md)
+
+开发时运行 `go test ./...`、`go test -race ./...` 和 `go vet ./...`。测试使用本地样例。运行 `scripts/release.sh VERSION` 可以在本机构建发行包和校验文件，发布需要另外操作。

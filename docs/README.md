@@ -1,4 +1,4 @@
-# soseek documentation
+# <img src="images/mark.svg" width="28" height="28" alt=""> soseek documentation
 
 [简体中文](README.zh-CN.md) · [Project README](../README.md)
 
@@ -27,3 +27,9 @@
 - [Connect to a team server](getting-started.md#connect-to-a-server) with a URL and a personal access token.
 - [Self-hosting](../deploy/README.md) covers deployment, HTTPS, and credentials. [Backup and restore](BACKUP-ACCEPTANCE.md) records a recovery test.
 - [Build from source](getting-started.md#build-from-source) and [contribute](../CONTRIBUTING.md). See [Design](../DESIGN.md), [Changelog](../CHANGELOG.md), and [Security](../SECURITY.md).
+
+## For contributors
+
+[Design scenarios](SCENARIOS.md) · [Grok integration](GROK.md) · [Live acceptance](ACCEPTANCE.md) · [Initial evaluation](../evals/RESULTS.md) · [Illustration sources](images/README.md)
+
+Run `go test ./...`, `go test -race ./...` and `go vet ./...` during development. The tests use fixtures. Run `scripts/release.sh VERSION` to build distribution archives and checksums locally. Publishing is a separate step.
