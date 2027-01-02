@@ -69,9 +69,9 @@ soseek setup
 
 ## 질문에서 출처까지
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35초 데모 보기(영어)</a><br>영상 속 42%는 2026년 12월 소프트웨어 질문 13개로 측정한 결과입니다. 아래 실험은 다른 질문을 사용하고 스킬 로딩 비용도 포함했습니다. <a href="../../evals/COMPARISON.md">측정 방법</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35초 데모 보기(영어)</a><br>세션마다 질문을 5개씩 했을 때 <code>soseek answer</code>를 쓰면 Claude Code의 컨텍스트에 추가된 토큰 수의 중앙값이 내장 웹 도구를 쓸 때보다 68% 낮았습니다. <a href="../../evals/COMPARISON.md">측정 방법</a></sub></p>
 
 ### 여러 서비스에서 검색하기
 
