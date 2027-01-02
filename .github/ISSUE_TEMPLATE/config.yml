@@ -6,6 +6,3 @@ contact_links:
   - name: 安装和使用帮助
     url: https://github.com/jstar0/soseek/blob/main/docs/troubleshooting.zh-CN.md
     about: 查看安装、Skill、搜索服务和服务器连接的常见问题。
-  - name: Report a vulnerability privately
-    url: https://github.com/jstar0/soseek/security/advisories/new
-    about: Send security reports through a private advisory.
