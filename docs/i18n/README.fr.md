@@ -69,9 +69,9 @@ Pour désactiver l’accès sans clé, remplacez `soseek setup` par `soseek setu
 
 ## De la question à la source
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Voir la démo de 35 secondes</a><br>Les 42 % de la vidéo proviennent de 13 questions sur les logiciels en décembre 2026. Le test ci-dessous utilise d’autres questions et inclut le chargement de la compétence. <a href="../../evals/COMPARISON.md">Protocole de test</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Voir la démo de 35 secondes</a><br>À cinq questions par session, le nombre médian de tokens ajoutés au contexte de Claude Code était inférieur de 68 % avec <code>soseek answer</code> par rapport aux outils web intégrés. <a href="../../evals/COMPARISON.md">Protocole de test</a></sub></p>
 
 ### Interroger plusieurs services
 

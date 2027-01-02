@@ -69,9 +69,9 @@ soseek setup
 
 ## 質問から出典まで
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35 秒のデモを見る（英語）</a><br>動画の 42% は 2026 年 12 月のソフトウェアに関する 13 問の結果です。下のテストでは別の問題を使い、スキルの読み込みも含めました。 <a href="../../evals/COMPARISON.md">測定方法</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35 秒のデモを見る（英語）</a><br>1 セッションで 5 問続けて質問したところ、Claude Code のコンテキストに追加されたトークン数の中央値は、<code>soseek answer</code> を使うと標準のウェブツールより 68% 少なくなりました。 <a href="../../evals/COMPARISON.md">測定方法</a></sub></p>
 
 ### 複数のサービスで検索する
 

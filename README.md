@@ -69,9 +69,9 @@ To skip keyless access, use `soseek setup --no-keyless` in place of `soseek setu
 
 ## From a question to the source
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Watch the 35-second demo</a><br>The 42% in the film comes from 13 software questions in December 2026. The test below uses different questions and counts skill loading. <a href="evals/COMPARISON.md">How we tested</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Watch the 35-second demo</a><br>With five questions per session, median context growth in Claude Code was 68% lower with <code>soseek answer</code> than with the built-in web tools. <a href="evals/COMPARISON.md">How we tested</a></sub></p>
 
 ### Search several services
 

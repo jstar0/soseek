@@ -69,9 +69,9 @@ Para dispensar o acesso sem chave, substitua `soseek setup` por `soseek setup --
 
 ## Da pergunta à fonte
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Assistir à demonstração de 35 segundos</a><br>Os 42% do vídeo vêm de 13 perguntas sobre software em dezembro de 2026. O teste abaixo usa outras perguntas e inclui o carregamento da skill. <a href="../../evals/COMPARISON.md">Como foi o teste</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">Assistir à demonstração de 35 segundos</a><br>Com cinco perguntas por sessão, a mediana de tokens adicionados ao contexto do Claude Code foi 68% menor com <code>soseek answer</code> do que com as ferramentas web integradas. <a href="../../evals/COMPARISON.md">Como foi o teste</a></sub></p>
 
 ### Buscar em vários serviços
 

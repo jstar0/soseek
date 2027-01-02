@@ -69,9 +69,9 @@ soseek setup
 
 ## 从问题到原文
 
-<div align="center"><video src="https://github.com/user-attachments/assets/30257e56-17a5-480f-9b71-0ad8dedc2f98" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/5b0c9b54-93ad-4540-8d14-11b093ab2943" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/zh-cn/#film">观看 35 秒演示</a><br>片中的 42% 来自 2026 年 12 月的 13 道软件题。下方实测换了题目，也计入了加载 Skill 的开销。 <a href="evals/COMPARISON.md">测试方法与数据</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/zh-cn/#film">观看 35 秒演示</a><br>每个会话连问 5 题，Claude Code 使用 <code>soseek answer</code> 时新增的 token 中位数比用自带网页工具时少了 68%。 <a href="evals/COMPARISON.md">测试方法与数据</a></sub></p>
 
 ### 一次搜多家
 

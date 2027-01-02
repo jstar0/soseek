@@ -69,9 +69,9 @@ Um den Zugang ohne API-Schlüssel zu überspringen, ersetze `soseek setup` durch
 
 ## Von der Frage zur Quelle
 
-<div align="center"><video src="https://github.com/user-attachments/assets/5d5d6aaf-19a6-4d1c-b924-cd8af61ac535" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/4f33106c-e51e-482d-8c1f-f337b704bf1f" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35-Sekunden-Demo ansehen</a><br>Die 42 % im Video stammen aus 13 Softwarefragen vom Dezember 2026. Der Test unten verwendet andere Fragen und berücksichtigt das Laden des Skills. <a href="../../evals/COMPARISON.md">Testaufbau</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/en/#film">35-Sekunden-Demo ansehen</a><br>Bei fünf Fragen pro Sitzung kamen mit <code>soseek answer</code> im Median 68 % weniger Tokens zum Kontext von Claude Code hinzu als mit den integrierten Webtools. <a href="../../evals/COMPARISON.md">Testaufbau</a></sub></p>
 
 ### Mehrere Dienste durchsuchen
 

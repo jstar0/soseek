@@ -69,9 +69,9 @@ soseek setup
 
 ## 從問題到原文
 
-<div align="center"><video src="https://github.com/user-attachments/assets/30257e56-17a5-480f-9b71-0ad8dedc2f98" controls></video></div>
+<div align="center"><video src="https://github.com/user-attachments/assets/5b0c9b54-93ad-4540-8d14-11b093ab2943" controls></video></div>
 
-<p align="center"><sub><a href="https://soseek.jstar0.com/zh-cn/#film">觀看 35 秒示範影片（簡體中文）</a><br>影片中的 42% 來自 2026 年 12 月的 13 道軟體題。下方實測換了題目，也計入載入 Skill 的用量。 <a href="../../evals/COMPARISON.md">測試方法</a></sub></p>
+<p align="center"><sub><a href="https://soseek.jstar0.com/zh-cn/#film">觀看 35 秒示範影片（簡體中文）</a><br>每個工作階段連問 5 題，使用 <code>soseek answer</code> 時，Claude Code 新增的 token 數中位數比使用內建網頁工具時少了 68%。 <a href="../../evals/COMPARISON.md">測試方法</a></sub></p>
 
 ### 同時搜尋多家服務
 
