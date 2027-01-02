@@ -1,0 +1,10 @@
+$ soseek read https://sqlite.org/wal.html --about 'can readers and a writer run at the same time and how many writers can there be simultaneously'
+
+[S1] Write-Ahead Logging (2026-08-25)
+https://sqlite.org/wal.html
+
+## 2.2. Concurrency
+Writers merely append new content to the end of the WAL file. Because writers do nothing that would interfere with the actions of readers, writers and readers can run at the same time. However, since there is only one WAL file, there can only be one writer at a time.
+
+## 6. Avoiding Excessively Large WAL Files
+However, if a database has many concurrent overlapping readers and there is always at least one active reader, then no checkpoints will be able to complete and hence the WAL file will grow without bound.

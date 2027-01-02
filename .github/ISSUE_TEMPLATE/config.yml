@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Installation and usage help
+    url: https://github.com/jstar0/soseek/blob/main/docs/troubleshooting.md
+    about: Find help with setup, skills, search providers and team server connections.
+  - name: 安装和使用帮助
+    url: https://github.com/jstar0/soseek/blob/main/docs/troubleshooting.zh-CN.md
+    about: 查看安装、Skill、搜索服务和服务器连接的常见问题。
+  - name: Report a vulnerability privately
+    url: https://github.com/jstar0/soseek/security/advisories/new
+    about: Send security reports through a private advisory.
