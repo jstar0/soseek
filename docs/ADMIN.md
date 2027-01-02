@@ -44,6 +44,38 @@ A token or sign-in code is only used to start a session. After that the browser 
 
 The administration API accepts requests from its own origin only. Changes require the exact `Origin` and an administration header, and there is no CORS. Plain HTTP is allowed on loopback addresses only; use HTTPS for remote access. Do not host the page on another domain and call the API across origins.
 
+## Follow a query through the console
+
+The console below uses [sample data](images/ui/README.md). All amounts and accounts are illustrative.
+
+### Find a search in the log
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/log-en-dark.webp">
+  <img src="images/ui/log-en-light.webp" width="100%" alt="Searches, page reads and answers in chronological order.">
+</picture>
+
+### Trace an answer to its sources
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/console-dark.webp">
+  <img src="images/console-light.webp" width="100%" alt="An answer with three citations and the supporting sources.">
+</picture>
+
+### Compare spending by service
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/spending-en-dark.webp">
+  <img src="images/ui/spending-en-light.webp" width="100%" alt="Thirty days of sample spending broken down by service.">
+</picture>
+
+### Check services and members
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/settings-en-dark.webp">
+  <img src="images/ui/settings-en-light.webp" width="100%" alt="Service and member lists from the demonstration server.">
+</picture>
+
 ## What you can do
 
 | Page | Actions | Notes |

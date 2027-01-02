@@ -1,19 +1,38 @@
 name: Bug report
 description: Something does not work as described
 body:
-  - type: textarea
+  - type: markdown
     attributes:
-      label: What happened
-      description: The command, what you expected, and what you got. Remove keys and private queries.
-    validations:
-      required: true
+      value: |
+        Start with the [troubleshooting guide](https://github.com/jstar0/soseek/blob/main/docs/troubleshooting.md) if you need help using or installing soseek.
+        Report possible vulnerabilities through [private security reporting](https://github.com/jstar0/soseek/security/advisories/new).
+        GitHub issues are public. Leave out keys, access tokens, sign-in links, private prompts and URLs, and full logs.
   - type: input
+    id: version
     attributes:
-      label: Version and system
-      description: Output of `soseek version`, and your operating system
+      label: Version and operating system
+      description: Paste the output of `soseek version` and name your operating system. If installation failed, name the release you tried.
     validations:
       required: true
   - type: dropdown
+    id: mode
     attributes:
       label: Where the service runs
-      options: [On my computer, On a server]
+      options:
+        - On my computer
+        - On a team server
+        - Installation or setup has not finished
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Show the command or sequence of actions using a public example. Name the provider if the problem only occurs with one.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected result and what happened
+      description: Include only the relevant part of the error after removing private values.
+    validations:
+      required: true

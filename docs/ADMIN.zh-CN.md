@@ -40,6 +40,38 @@ soseekd admin token-create --config /etc/soseek/config.json --name owner
 
 管理 API 要求同源访问。写操作校验准确的 `Origin` 和管理请求头，不提供跨域 CORS。开发时只允许回环地址的 HTTP；远程访问使用 HTTPS。不要通过另一个域名承载静态页面再跨域调用管理 API。
 
+## 看一笔查询的来龙去脉
+
+下面用[演示数据](images/ui/README.md)展示控制台。费用和成员均为示例。
+
+### 在记录里找到一次搜索
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/log-zh-cn-dark.webp">
+  <img src="images/ui/log-zh-cn-light.webp" width="100%" alt="按时间查看搜索、阅读和回答记录。">
+</picture>
+
+### 从答案回到出处
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/console-dark.webp">
+  <img src="images/console-light.webp" width="100%" alt="一条回答引用了三个网页，右侧列出对应的原文。">
+</picture>
+
+### 按服务查看费用
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/spending-zh-cn-dark.webp">
+  <img src="images/ui/spending-zh-cn-light.webp" width="100%" alt="查看过去 30 天的费用及各项服务的用量。">
+</picture>
+
+### 查看服务和成员设置
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ui/settings-zh-cn-dark.webp">
+  <img src="images/ui/settings-zh-cn-light.webp" width="100%" alt="演示环境中的服务和成员列表。">
+</picture>
+
 ## 能管理什么
 
 | 页面 | 可以做什么 | 说明 |

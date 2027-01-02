@@ -1,12 +1,31 @@
 name: New search service or model
-description: Ask for a service that soseek does not support yet
+description: Suggest a new provider or a missing capability
 body:
-  - type: input
+  - type: markdown
     attributes:
-      label: Service and API documentation
+      value: |
+        Check the [supported services and models](https://github.com/jstar0/soseek/blob/main/docs/PROVIDERS.md) first.
+        Share public documentation links. Keep API keys, tokens, private URLs and customer data out of the issue.
+  - type: input
+    id: service
+    attributes:
+      label: Service and public API documentation
     validations:
       required: true
-  - type: textarea
+  - type: dropdown
+    id: capability
     attributes:
-      label: What you need it for
-      description: If it has a JSON API, you may be able to add it yourself with one file; see docs/PROVIDERS.md.
+      label: What should it do?
+      multiple: true
+      options:
+        - Search the web
+        - Read a page
+        - Research or write an answer
+        - Other
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Example use case
+      description: Describe a public example of what you want the service to do in soseek.
+    validations:
+      required: true
